@@ -1,66 +1,129 @@
 # SmartWorld — English Learning Management Platform
 
-**SmartWorld** is an original, modern English Learning Management Platform built with **Clean Architecture** on **C# ASP.NET Core Web API (.NET 10)**, **PostgreSQL**, **Entity Framework Core**, and a **React + TypeScript + Vite + Tailwind CSS** frontend located in the root solution directory.
+**SmartWorld** is an English Learning Management Platform with a **C# ASP.NET Core Web API (.NET 10)** backend built on **Clean Architecture** (PostgreSQL + Entity Framework Core) and a **React + TypeScript + Vite + Tailwind CSS** frontend.
 
 ## Project Structure
 
 ```text
 SmartWorld/
-├── SmartWorld.sln
-├── SmartWorld.Domain/           # Pure entities, enums, base abstractions, domain exceptions
-├── SmartWorld.Application/      # DTOs, independent interfaces, validators, common ApiResponse/Pagination
-├── SmartWorld.Infrastructure/   # AppDbContext, EF Core Fluent API configurations, Identity, JWT, IdentitySeeder
-├── SmartWorld.WebAPI/           # Controllers (Auth, Health), GlobalExceptionMiddleware, Swagger ("SmartWorld API")
-├── src/                         # React + TypeScript + Vite + Tailwind CSS frontend
-│   ├── components/              # Reusable UI design system & AppShell/ProtectedRoute
-│   ├── context/                 # AuthContext (JWT + Refresh), ThemeContext (Light/Dark), LanguageContext (EN/RU/TJ), ToastContext
-│   ├── lib/                     # Axios JWT interceptor, i18n dictionary, formatters
-│   ├── pages/                   # Auth, Student, Teacher, Admin, SuperAdmin, Shared Profile pages
-│   └── types/                   # TypeScript domain & API interfaces
-├── package.json
-├── vite.config.ts               # Proxies /api to SmartWorld.WebAPI
+├── backend/
+│   ├── SmartWorld.sln
+│   ├── src/
+│   │   ├── SmartWorld.Domain/          # Entities, enums, base abstractions, domain exceptions
+│   │   ├── SmartWorld.Application/     # DTOs, service interfaces, validators, ApiResponse/Pagination
+│   │   ├── SmartWorld.Infrastructure/  # AppDbContext, EF Core configurations, Migrations/, Identity, JWT,
+│   │   │                               # services, IdentitySeeder
+│   │   └── SmartWorld.WebAPI/          # Controllers, middleware, Program.cs, appsettings*.json (startup project)
+│   ├── Dockerfile
+│   └── .dockerignore
+├── frontend/
+│   ├── src/
+│   │   ├── components/                 # UI design system, layout (AppShell, ProtectedRoute), record tables
+│   │   ├── context/                    # Auth (JWT + refresh), Theme, Language (EN/RU/TJ), Toast, ExerciseGuard
+│   │   ├── lib/                        # Axios client + typed API, i18n, formatters, useApi hook
+│   │   ├── pages/                      # Auth, Student, Teacher, Admin, SuperAdmin, shared Profile pages
+│   │   └── types/                      # TypeScript API types
+│   ├── index.html
+│   ├── package.json, package-lock.json
+│   ├── vite.config.ts                  # Dev server on :5173, proxies /api to the backend
+│   ├── tsconfig.json, tsconfig.app.json, tsconfig.node.json
+│   └── .env.example
+├── .gitignore
 └── README.md
 ```
 
-## Phase Progress
+## Prerequisites
 
-- [x] **Phase 1 — Project Setup & Database Design**: Solution structure, 30 Domain entities, 11 enums, domain exceptions, `AppDbContext`, 32 EF Core configurations, PostgreSQL connection, Global Exception Middleware, Swagger (`SmartWorld API`), and `InitialCreate` migration.
-- [x] **Phase 2 — Authentication & Authorization**: ASP.NET Core Identity + JWT Bearer + Refresh Token rotation (`AuthController`, `AuthService`, `TokenService`, `RefreshTokenRepository`), Role policies (`SuperAdmin`, `Admin`, `Teacher`, `Student`), and `IdentitySeeder`.
-- [x] **SmartWorld Frontend (Role-Based SaaS Workspace)**: Complete React + TypeScript + Vite + Tailwind CSS application integrated with `SmartWorld.WebAPI` (`/api/auth/*`, `/api/health`) and full role-based dashboards & workflows for Student, Teacher, Admin, and SuperAdmin (including Light/Dark theme and EN/RU/TJ localization).
-- [x] **Users, Groups, Courses, Lessons, Exercises & Progress**: role-scoped controllers (SuperAdmin, Admin, Teacher, Student) with real data only.
-- [ ] **Write workflows for schedules, attendance, homework, exams, payments, expenses, messages**: currently read-only lists (empty until data exists).
+- .NET SDK 10
+- Node.js 20+ and npm
+- PostgreSQL (local default: `localhost:5432`, database `smartworld_db`)
+- Optional, for migrations by hand: `dotnet tool install --global dotnet-ef`
 
 ## Running Locally
 
-### 1. Backend (ASP.NET Core Web API + PostgreSQL)
+All commands below are run from the repository root unless a `cd` is shown.
 
-1. Update `ConnectionStrings:DefaultConnection` in `SmartWorld.WebAPI/appsettings.json` (or via `dotnet user-secrets`) with your local PostgreSQL credentials.
-2. Apply EF Core migrations:
-   ```bash
-   dotnet ef database update --project SmartWorld.Infrastructure --startup-project SmartWorld.WebAPI
-   ```
-3. Start the API:
-   ```bash
-   dotnet run --project SmartWorld.WebAPI
-   ```
-   - API runs on `http://localhost:5008` (and `https://localhost:7067`).
-   - Swagger UI is available at `http://localhost:5008/swagger` (**SmartWorld API Documentation**).
-   - On startup the API applies migrations and creates **one** SuperAdmin account and nothing else (no demo data).
-     Credentials come from configuration: `Seed:SuperAdmin:Email` (appsettings.json) and `Seed:SuperAdmin:Password`
-     (appsettings.Development.json in development; use the environment variables `Seed__SuperAdmin__Email` /
-     `Seed__SuperAdmin__Password` elsewhere). If a SuperAdmin already exists, nothing is created.
-   - Roles: SuperAdmin manages Admins; Admin manages Students, Teachers, Courses (with lessons) and Groups;
-     Teacher manages students in own groups and creates exercises per CEFR level (RU/TJ prompts, typed English answers);
-     Student sees only own courses, lessons, exercises and progress. All checks are enforced by the API.
+### 1. Backend (ASP.NET Core Web API)
 
-### 2. Frontend (React + TypeScript + Vite + Tailwind CSS)
+1. Set your PostgreSQL connection in `backend/src/SmartWorld.WebAPI/appsettings.json`
+   (`ConnectionStrings:DefaultConnection`) or override it with an environment variable (see below).
+2. Start the API:
+   ```bash
+   dotnet run --project backend/src/SmartWorld.WebAPI
+   ```
+   - API: `http://localhost:5008` · Swagger UI: `http://localhost:5008/swagger` · health check: `GET /api/health`
+   - On startup the API creates the database if needed, applies pending EF Core migrations, and creates
+     **one** SuperAdmin account and nothing else (no demo data). If a SuperAdmin already exists, nothing is created.
+3. Build the whole solution:
+   ```bash
+   cd backend
+   dotnet build
+   ```
+
+#### EF Core migrations
+
+Migrations live in `backend/src/SmartWorld.Infrastructure/Migrations/`; the startup project is `SmartWorld.WebAPI`.
+Run from `backend/`:
 
 ```bash
-npm install
-npm run dev
+cd backend
+dotnet ef migrations add <Name> --project src/SmartWorld.Infrastructure --startup-project src/SmartWorld.WebAPI
+dotnet ef database update      --project src/SmartWorld.Infrastructure --startup-project src/SmartWorld.WebAPI
 ```
-- Frontend runs on `http://localhost:5173` and proxies `/api/*` to `http://localhost:5008`.
-- Production build check:
-  ```bash
-  npm run build
-  ```
+
+#### Backend configuration
+
+Backend settings live in `appsettings.json` / `appsettings.Development.json` under
+`backend/src/SmartWorld.WebAPI/`. Any setting can be overridden with an environment variable
+(use `__` for nesting), which is how secrets should be provided outside development:
+
+| Setting | Environment variable |
+|---|---|
+| PostgreSQL connection string | `ConnectionStrings__DefaultConnection` |
+| JWT signing key (min. 32 chars) | `Jwt__Key` |
+| SuperAdmin email | `Seed__SuperAdmin__Email` |
+| SuperAdmin password | `Seed__SuperAdmin__Password` |
+| Allowed CORS origins | `Cors__AllowedOrigins__0`, `Cors__AllowedOrigins__1`, … |
+
+#### Docker (backend)
+
+```bash
+docker build -t smartworld-api ./backend
+docker run -p 8080:8080 -e ConnectionStrings__DefaultConnection="Host=...;Database=smartworld_db;Username=...;Password=..." \
+  -e Seed__SuperAdmin__Password="..." smartworld-api
+```
+
+### 2. Frontend (React + Vite)
+
+```bash
+cd frontend
+npm install
+npm run dev        # http://localhost:5173, proxies /api/* to http://localhost:5008
+npm run build      # type-check + production build into frontend/dist/
+```
+
+#### Frontend configuration
+
+Copy `frontend/.env.example` to `frontend/.env` to change the defaults (`.env` files are git-ignored):
+
+| Variable | Default | Used for |
+|---|---|---|
+| `VITE_API_BASE_URL` | `/api` | Base URL the browser app calls |
+| `VITE_BACKEND_URL` | `http://localhost:5008` | Target of the Vite dev-server `/api` proxy |
+
+## Roles
+
+- **SuperAdmin** (exactly one, seeded): creates, edits and deletes Admins; branches; system overview.
+- **Admin**: manages Students, Teachers, Courses (with lessons) and Groups.
+- **Teacher**: adds/removes students in own groups, views their profiles, creates exercises per CEFR level
+  (questions in Russian/Tajik, the student types the English answer).
+- **Student**: sees only own courses, lessons, exercises and real progress.
+
+All permissions are enforced by the API, not only by the UI.
+
+## Status
+
+- [x] Authentication & authorization (Identity + JWT + refresh-token rotation, four roles)
+- [x] Users, groups, courses, lessons, exercises and progress with real data only
+- [ ] Write workflows for schedules, attendance, homework, exams, payments, expenses and messages
+      (currently read-only lists, empty until data exists)
