@@ -45,6 +45,11 @@ public interface IAcademicService
     Task<CourseDto> UpdateCourseAsync(Guid id, CourseRequest request, Actor actor, CancellationToken ct = default);
     Task DeleteCourseAsync(Guid id, Actor actor, CancellationToken ct = default);
 
+    Task<CourseDto> AddLevelAsync(Guid courseId, CourseLevelRequest request, Actor actor, CancellationToken ct = default);
+    Task<CourseDto> UpdateLevelAsync(Guid levelId, CourseLevelRequest request, Actor actor, CancellationToken ct = default);
+    Task<CourseDto> DeleteLevelAsync(Guid levelId, Actor actor, CancellationToken ct = default);
+    Task<CourseDto> ReorderLevelsAsync(Guid courseId, ReorderLevelsRequest request, Actor actor, CancellationToken ct = default);
+
     Task<List<LessonDto>> GetLessonsAsync(Guid courseId, CancellationToken ct = default);
     Task<LessonDto> CreateLessonAsync(Guid courseId, LessonRequest request, Actor actor, CancellationToken ct = default);
     Task<LessonDto> UpdateLessonAsync(Guid lessonId, LessonRequest request, Actor actor, CancellationToken ct = default);
@@ -55,14 +60,21 @@ public interface IAcademicService
     Task<GroupDto> UpdateGroupAsync(Guid id, GroupRequest request, Actor actor, CancellationToken ct = default);
     Task DeleteGroupAsync(Guid id, Actor actor, CancellationToken ct = default);
 
-    /// <summary>Groups taught by the teacher identified by the actor.</summary>
+    /// <summary>Groups taught by the teacher identified by the actor (without member lists).</summary>
     Task<List<GroupDto>> GetTeacherGroupsAsync(Actor actor, CancellationToken ct = default);
+
+    /// <summary>One of the teacher's own groups, with its members. Other groups are forbidden.</summary>
+    Task<GroupDto> GetTeacherGroupAsync(Guid groupId, Actor actor, CancellationToken ct = default);
 
     /// <summary>Admin: any group. Teacher: only own groups.</summary>
     Task<GroupDto> AddStudentToGroupAsync(Guid groupId, Guid studentId, Actor actor, CancellationToken ct = default);
     Task<GroupDto> RemoveStudentFromGroupAsync(Guid groupId, Guid studentId, Actor actor, CancellationToken ct = default);
 
-    Task<List<StudentLookupDto>> SearchStudentsAsync(string query, CancellationToken ct = default);
+    /// <summary>
+    /// Teacher: only students who are not in any group, plus an exact e-mail match (never browses other teachers' students).
+    /// Admin: all students.
+    /// </summary>
+    Task<List<StudentLookupDto>> SearchStudentsAsync(string query, Actor actor, CancellationToken ct = default);
 }
 
 public interface IExerciseService

@@ -66,6 +66,7 @@ public class StudentLearningService : IStudentLearningService
                 g.Course.Title,
                 g.Course.Code,
                 g.Course.LevelTag,
+                g.Course.Color,
                 g.Course.Description,
                 GroupName = g.Name,
                 TeacherName = g.Teacher.FirstName + " " + g.Teacher.LastName,
@@ -83,6 +84,7 @@ public class StudentLearningService : IStudentLearningService
                 Title = r.Title,
                 Code = r.Code,
                 LevelTag = r.LevelTag,
+                Color = r.Color,
                 Description = r.Description,
                 GroupName = r.GroupName,
                 TeacherName = r.TeacherName,
@@ -121,7 +123,7 @@ public class StudentLearningService : IStudentLearningService
     {
         var studentId = await GetStudentIdAsync(_db, userId, ct);
         if (!await AccessibleLessons(studentId).AnyAsync(l => l.Id == lessonId, ct))
-            throw new ForbiddenException("This lesson is not part of your courses.");
+            throw new ForbiddenException("This lesson is not part of your courses.", "lesson_not_available");
 
         if (!await _db.LessonCompletions.AnyAsync(c => c.StudentId == studentId && c.LessonId == lessonId, ct))
         {
@@ -183,7 +185,7 @@ public class StudentLearningService : IStudentLearningService
             })
             .FirstOrDefaultAsync(ct);
 
-        return exercise ?? throw new ForbiddenException("This exercise is not available to you.");
+        return exercise ?? throw new ForbiddenException("This exercise is not available to you.", "exercise_not_available");
     }
 
     public async Task<ExerciseResultDto> SubmitExerciseAsync(Guid userId, Guid exerciseId, SubmitExerciseRequest request, CancellationToken ct = default)
@@ -193,7 +195,7 @@ public class StudentLearningService : IStudentLearningService
             .Include(e => e.Questions)
             .AsNoTracking()
             .FirstOrDefaultAsync(e => e.Id == exerciseId, ct)
-            ?? throw new ForbiddenException("This exercise is not available to you.");
+            ?? throw new ForbiddenException("This exercise is not available to you.", "exercise_not_available");
 
         var questions = exercise.Questions.OrderBy(q => q.OrderIndex).ToList();
         var answers = (request.Answers ?? [])
@@ -202,7 +204,7 @@ public class StudentLearningService : IStudentLearningService
 
         if (questions.Count == 0 || questions.Any(q => !answers.ContainsKey(q.Id)) || answers.Keys.Any(k => questions.All(q => q.Id != k)))
         {
-            throw new ValidationException("Answer every question of the exercise before submitting.");
+            throw new ValidationException("Answer every question of the exercise before submitting.", "answer_all");
         }
 
         var attempt = new ExerciseAttempt
@@ -298,67 +300,188 @@ public class StudentLearningService : IStudentLearningService
         return await ComputeProgressAsync(studentId, ct);
     }
 
-    internal async Task<StudentProgressDto> ComputeProgressAsync(Guid studentId, CancellationToken ct)
+    internal async Task<StudentProgressDto> ComputeProgressAsync(Guid studentId, CancellationToken ct) =>
+        (await ComputeProgressBatchAsync([studentId], ct))[studentId];
+
+    /// <summary>
+    /// Computes progress for many students with a fixed number of queries (no per-student round trips).
+    /// Rules are the same for every caller: only published lessons of the student's active groups' courses,
+    /// and only published exercises (with questions) written by the teacher of one of those groups at that group's level.
+    /// </summary>
+    internal async Task<Dictionary<Guid, StudentProgressDto>> ComputeProgressBatchAsync(IReadOnlyCollection<Guid> studentIds, CancellationToken ct)
     {
-        var student = await _db.Students.AsNoTracking().FirstAsync(s => s.Id == studentId, ct);
+        var ids = studentIds.Distinct().ToList();
+        if (ids.Count == 0) return [];
 
-        var lessons = AccessibleLessons(studentId);
-        var totalLessons = await lessons.CountAsync(ct);
-        var completedLessons = await lessons.CountAsync(l => l.Completions.Any(c => c.StudentId == studentId), ct);
+        var students = await _db.Students.AsNoTracking()
+            .Where(s => ids.Contains(s.Id))
+            .Select(s => new { s.Id, s.TotalCoins, s.CurrentStreak, s.LongestStreak, s.LastActivityDate })
+            .ToListAsync(ct);
 
-        var exercises = AccessibleExercises(studentId);
-        var totalExercises = await exercises.CountAsync(ct);
-        var completedExercises = await exercises.CountAsync(e => e.Attempts.Any(a => a.StudentId == studentId && a.IsPassed), ct);
-
-        var answers = _db.StudentAnswers.Where(a => a.ExerciseAttempt.StudentId == studentId);
-        var totalAnswers = await answers.CountAsync(ct);
-        var correctAnswers = await answers.CountAsync(a => a.IsCorrect, ct);
-
-        var totalItems = totalLessons + totalExercises;
-        var doneItems = completedLessons + completedExercises;
-
-        var recent = await _db.ExerciseAttempts.AsNoTracking()
-            .Where(a => a.StudentId == studentId)
-            .OrderByDescending(a => a.CompletedAt)
-            .Take(10)
-            .Select(a => new AttemptHistoryDto
+        var memberships = await _db.GroupStudents.AsNoTracking()
+            .Where(gs => ids.Contains(gs.StudentId) && gs.IsActive && gs.Group.IsActive)
+            .OrderBy(gs => gs.JoinedAt)
+            .Select(gs => new
             {
-                Id = a.Id,
-                ExerciseId = a.ExerciseId,
-                ExerciseTitle = a.Exercise.Title,
-                CefrLevel = a.Exercise.CefrLevel,
-                TotalQuestions = a.TotalQuestions,
-                CorrectAnswers = a.CorrectAnswers,
-                ScorePercent = a.ScorePercent,
-                IsPassed = a.IsPassed,
-                CompletedAt = a.CompletedAt
+                gs.StudentId,
+                GroupName = gs.Group.Name,
+                gs.Group.TeacherId,
+                TeacherName = gs.Group.Teacher.FirstName + " " + gs.Group.Teacher.LastName,
+                Level = gs.Group.LevelName ?? gs.Group.Course.LevelTag,
+                CourseId = gs.Group.Course.Id,
+                CourseTitle = gs.Group.Course.Title,
+                CourseCode = gs.Group.Course.Code,
+                CourseLevel = gs.Group.Course.LevelTag,
+                CourseColor = gs.Group.Course.Color,
+                CourseDescription = gs.Group.Course.Description
             })
             .ToListAsync(ct);
 
-        return new StudentProgressDto
+        var courseIds = memberships.Select(m => m.CourseId).Distinct().ToList();
+        var teacherIds = memberships.Select(m => m.TeacherId).Distinct().ToList();
+
+        var lessons = await _db.Lessons.AsNoTracking()
+            .Where(l => l.IsPublished && courseIds.Contains(l.CourseId))
+            .Select(l => new { l.Id, l.CourseId })
+            .ToListAsync(ct);
+
+        var completions = (await _db.LessonCompletions.AsNoTracking()
+                .Where(c => ids.Contains(c.StudentId))
+                .Select(c => new { c.StudentId, c.LessonId })
+                .ToListAsync(ct))
+            .ToLookup(c => c.StudentId, c => c.LessonId);
+
+        var exercises = await _db.Exercises.AsNoTracking()
+            .Where(e => e.IsPublished && e.Questions.Any() && teacherIds.Contains(e.TeacherId))
+            .Select(e => new { e.Id, e.TeacherId, e.CefrLevel })
+            .ToListAsync(ct);
+
+        var passed = (await _db.ExerciseAttempts.AsNoTracking()
+                .Where(a => ids.Contains(a.StudentId) && a.IsPassed)
+                .Select(a => new { a.StudentId, a.ExerciseId })
+                .Distinct()
+                .ToListAsync(ct))
+            .ToLookup(a => a.StudentId, a => a.ExerciseId);
+
+        var answerStats = await _db.StudentAnswers.AsNoTracking()
+            .Where(a => ids.Contains(a.ExerciseAttempt.StudentId))
+            .GroupBy(a => a.ExerciseAttempt.StudentId)
+            .Select(g => new { StudentId = g.Key, Total = g.Count(), Correct = g.Count(a => a.IsCorrect) })
+            .ToDictionaryAsync(x => x.StudentId, ct);
+
+        var recent = (await _db.Students.AsNoTracking()
+                .Where(s => ids.Contains(s.Id))
+                .SelectMany(s => s.ExerciseAttempts
+                    .OrderByDescending(a => a.CompletedAt)
+                    .Take(10)
+                    .Select(a => new
+                    {
+                        a.StudentId,
+                        Dto = new AttemptHistoryDto
+                        {
+                            Id = a.Id,
+                            ExerciseId = a.ExerciseId,
+                            ExerciseTitle = a.Exercise.Title,
+                            CefrLevel = a.Exercise.CefrLevel,
+                            TotalQuestions = a.TotalQuestions,
+                            CorrectAnswers = a.CorrectAnswers,
+                            ScorePercent = a.ScorePercent,
+                            IsPassed = a.IsPassed,
+                            CompletedAt = a.CompletedAt
+                        }
+                    }))
+                .ToListAsync(ct))
+            .ToLookup(x => x.StudentId, x => x.Dto);
+
+        var result = new Dictionary<Guid, StudentProgressDto>();
+        foreach (var student in students)
         {
-            TotalCoins = student.TotalCoins,
-            CurrentStreak = EffectiveStreak(student.CurrentStreak, student.LastActivityDate),
-            LongestStreak = student.LongestStreak,
-            CompletedLessons = completedLessons,
-            TotalLessons = totalLessons,
-            CompletedExercises = completedExercises,
-            TotalExercises = totalExercises,
-            ProgressPercent = totalItems == 0 ? 0 : (int)Math.Round(doneItems * 100.0 / totalItems),
-            CorrectAnswers = correctAnswers,
-            TotalAnswers = totalAnswers,
-            AccuracyPercent = totalAnswers == 0 ? 0 : (int)Math.Round(correctAnswers * 100.0 / totalAnswers),
-            Courses = await GetCoursesForStudentAsync(studentId, ct),
-            RecentAttempts = recent
-        };
+            var groups = memberships.Where(m => m.StudentId == student.Id).ToList();
+            var studentCourseIds = groups.Select(g => g.CourseId).ToHashSet();
+            var accessibleLessons = lessons.Where(l => studentCourseIds.Contains(l.CourseId)).ToList();
+            var completedLessonIds = completions[student.Id].ToHashSet();
+
+            var accessibleExercises = exercises
+                .Where(e => groups.Any(g => g.TeacherId == e.TeacherId && g.Level == e.CefrLevel))
+                .Select(e => e.Id)
+                .ToList();
+            var passedIds = passed[student.Id].ToHashSet();
+
+            var totalLessons = accessibleLessons.Count;
+            var completedLessons = accessibleLessons.Count(l => completedLessonIds.Contains(l.Id));
+            var totalExercises = accessibleExercises.Count;
+            var completedExercises = accessibleExercises.Count(passedIds.Contains);
+            var totalItems = totalLessons + totalExercises;
+            var doneItems = completedLessons + completedExercises;
+            answerStats.TryGetValue(student.Id, out var answers);
+            var totalAnswers = answers?.Total ?? 0;
+            var correctAnswers = answers?.Correct ?? 0;
+
+            var courses = groups
+                .GroupBy(g => g.CourseId)
+                .Select(cg => cg.First())
+                .Select(g =>
+                {
+                    var courseLessons = accessibleLessons.Where(l => l.CourseId == g.CourseId).ToList();
+                    var done = courseLessons.Count(l => completedLessonIds.Contains(l.Id));
+                    return new StudentCourseDto
+                    {
+                        Id = g.CourseId,
+                        Title = g.CourseTitle,
+                        Code = g.CourseCode,
+                        LevelTag = g.CourseLevel,
+                        Color = g.CourseColor,
+                        Description = g.CourseDescription,
+                        GroupName = g.GroupName,
+                        TeacherName = g.TeacherName,
+                        TotalLessons = courseLessons.Count,
+                        CompletedLessons = done,
+                        ProgressPercent = courseLessons.Count == 0 ? 0 : (int)Math.Round(done * 100.0 / courseLessons.Count)
+                    };
+                })
+                .OrderBy(c => c.Title)
+                .ToList();
+
+            result[student.Id] = new StudentProgressDto
+            {
+                TotalCoins = student.TotalCoins,
+                CurrentStreak = EffectiveStreak(student.CurrentStreak, student.LastActivityDate),
+                LongestStreak = student.LongestStreak,
+                CompletedLessons = completedLessons,
+                TotalLessons = totalLessons,
+                CompletedExercises = completedExercises,
+                TotalExercises = totalExercises,
+                ProgressPercent = totalItems == 0 ? 0 : (int)Math.Round(doneItems * 100.0 / totalItems),
+                CorrectAnswers = correctAnswers,
+                TotalAnswers = totalAnswers,
+                AccuracyPercent = totalAnswers == 0 ? 0 : (int)Math.Round(correctAnswers * 100.0 / totalAnswers),
+                Courses = courses,
+                RecentAttempts = recent[student.Id].OrderByDescending(a => a.CompletedAt).ToList()
+            };
+        }
+
+        return result;
     }
 
     public async Task<List<CoinTransactionDto>> GetMyCoinTransactionsAsync(Guid userId, CancellationToken ct = default)
     {
         var studentId = await GetStudentIdAsync(_db, userId, ct);
-        var rows = await _db.CoinTransactions.AsNoTracking()
-            .Where(c => c.StudentId == studentId)
-            .OrderByDescending(c => c.CreatedAt)
+        var rows = await (from c in _db.CoinTransactions.AsNoTracking()
+                          where c.StudentId == studentId
+                          orderby c.CreatedAt descending
+                          select new
+                          {
+                              c.Id,
+                              c.Amount,
+                              c.Type,
+                              c.Description,
+                              c.BalanceAfter,
+                              c.CreatedAt,
+                              ReferenceTitle = _db.Exercises.IgnoreQueryFilters()
+                                  .Where(e => e.Id == c.ReferenceId)
+                                  .Select(e => e.Title)
+                                  .FirstOrDefault()
+                          })
             .ToListAsync(ct);
         return rows.Select(c => new CoinTransactionDto
         {
@@ -366,6 +489,7 @@ public class StudentLearningService : IStudentLearningService
             Amount = c.Amount,
             Type = c.Type.ToString(),
             Description = c.Description,
+            ReferenceTitle = c.ReferenceTitle,
             BalanceAfter = c.BalanceAfter,
             CreatedAt = c.CreatedAt
         }).ToList();
@@ -382,12 +506,7 @@ public class StudentLearningService : IStudentLearningService
             .Distinct()
             .ToListAsync(ct);
 
-        var list = new List<StudentProfileDto>();
-        foreach (var id in studentIds)
-        {
-            list.Add(await BuildProfileAsync(id, teacherId, ct));
-        }
-        return list.OrderBy(s => s.FullName).ToList();
+        return (await BuildProfilesAsync(studentIds, teacherId, ct)).OrderBy(s => s.FullName).ToList();
     }
 
     public async Task<StudentProfileDto> GetStudentProfileAsync(Guid studentId, Actor actor, CancellationToken ct = default)
@@ -399,37 +518,81 @@ public class StudentLearningService : IStudentLearningService
             var teacherId = await GetTeacherIdAsync(_db, actor.UserId, ct);
             var inOwnGroup = await _db.GroupStudents.AnyAsync(gs =>
                 gs.StudentId == studentId && gs.IsActive && gs.Group.TeacherId == teacherId, ct);
-            if (!inOwnGroup) throw new ForbiddenException("You can only view students from your own groups.");
-            return await BuildProfileAsync(studentId, teacherId, ct);
+            if (!inOwnGroup) throw new ForbiddenException("You can only view students from your own groups.", "forbidden_student_view");
+            return (await BuildProfilesAsync([studentId], teacherId, ct)).Single();
         }
 
-        if (actor.Role == Roles.Admin) return await BuildProfileAsync(studentId, null, ct);
+        if (actor.Role == Roles.Admin) return (await BuildProfilesAsync([studentId], null, ct)).Single();
 
-        throw new ForbiddenException("You are not allowed to view this student.");
+        throw new ForbiddenException("You are not allowed to view this student.", "forbidden_student_view");
     }
 
-    private async Task<StudentProfileDto> BuildProfileAsync(Guid studentId, Guid? teacherId, CancellationToken ct)
+    /// <summary>Builds profiles for several students with a fixed number of queries.</summary>
+    private async Task<List<StudentProfileDto>> BuildProfilesAsync(IReadOnlyCollection<Guid> studentIds, Guid? teacherId, CancellationToken ct)
     {
-        var info = await (from s in _db.Students.AsNoTracking()
-                          join u in _db.Users on s.UserId equals u.Id
-                          where s.Id == studentId
-                          select new { s.Id, s.FirstName, s.LastName, u.Email, s.PhoneNumber, u.IsActive })
-            .FirstAsync(ct);
+        if (studentIds.Count == 0) return [];
 
-        var groups = await _db.GroupStudents
-            .Where(gs => gs.StudentId == studentId && gs.IsActive && (teacherId == null || gs.Group.TeacherId == teacherId))
-            .Select(gs => gs.Group.Name + " (" + (gs.Group.LevelName ?? gs.Group.Course.LevelTag) + ")")
+        var infos = await (from s in _db.Students.AsNoTracking()
+                           join u in _db.Users on s.UserId equals u.Id
+                           where studentIds.Contains(s.Id)
+                           select new { s.Id, s.FirstName, s.LastName, u.Email, s.PhoneNumber, u.IsActive, s.CreatedAt, s.ParentName, s.ParentPhoneNumber })
             .ToListAsync(ct);
 
-        return new StudentProfileDto
+        // A teacher only sees the student's groups that the teacher leads.
+        var groups = (await _db.GroupStudents.AsNoTracking()
+                .Where(gs => studentIds.Contains(gs.StudentId) && gs.IsActive && (teacherId == null || gs.Group.TeacherId == teacherId))
+                .OrderBy(gs => gs.JoinedAt)
+                .Select(gs => new
+                {
+                    gs.StudentId,
+                    Dto = new ProfileGroupDto
+                    {
+                        GroupId = gs.GroupId,
+                        GroupName = gs.Group.Name,
+                        CourseTitle = gs.Group.Course.Title,
+                        CourseColor = gs.Group.Course.Color,
+                        Level = gs.Group.LevelName ?? gs.Group.Course.LevelTag,
+                        TeacherName = gs.Group.Teacher.FirstName + " " + gs.Group.Teacher.LastName,
+                        JoinedAt = gs.JoinedAt
+                    }
+                })
+                .ToListAsync(ct))
+            .ToLookup(g => g.StudentId, g => g.Dto);
+
+        var attendance = await _db.Attendances.AsNoTracking()
+            .Where(a => studentIds.Contains(a.StudentId))
+            .GroupBy(a => new { a.StudentId, a.Status })
+            .Select(g => new { g.Key.StudentId, g.Key.Status, Count = g.Count() })
+            .ToListAsync(ct);
+        AttendanceSummaryDto Summary(Guid id)
+        {
+            var rows = attendance.Where(a => a.StudentId == id).ToList();
+            int Of(Domain.Enums.AttendanceStatus st) => rows.Where(r => r.Status == st).Sum(r => r.Count);
+            return new AttendanceSummaryDto
+            {
+                Total = rows.Sum(r => r.Count),
+                Present = Of(Domain.Enums.AttendanceStatus.Present),
+                Absent = Of(Domain.Enums.AttendanceStatus.Absent),
+                Late = Of(Domain.Enums.AttendanceStatus.Late),
+                Excused = Of(Domain.Enums.AttendanceStatus.Excused)
+            };
+        }
+
+        var progress = await ComputeProgressBatchAsync(studentIds, ct);
+
+        return infos.Select(info => new StudentProfileDto
         {
             Id = info.Id,
             FullName = $"{info.FirstName} {info.LastName}".Trim(),
             Email = info.Email ?? string.Empty,
             PhoneNumber = info.PhoneNumber,
             IsActive = info.IsActive,
-            Groups = groups,
-            Progress = await ComputeProgressAsync(studentId, ct)
-        };
+            JoinedAt = info.CreatedAt,
+            ParentName = info.ParentName,
+            ParentPhoneNumber = info.ParentPhoneNumber,
+            Groups = groups[info.Id].ToList(),
+            Attendance = Summary(info.Id),
+            Progress = progress[info.Id]
+        }).ToList();
     }
 }

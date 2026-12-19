@@ -29,6 +29,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<GroupStudent> GroupStudents => Set<GroupStudent>();
     public DbSet<StudentCourseEnrollment> StudentCourseEnrollments => Set<StudentCourseEnrollment>();
     public DbSet<Lesson> Lessons => Set<Lesson>();
+    public DbSet<CourseLevel> CourseLevels => Set<CourseLevel>();
     public DbSet<Question> Questions => Set<Question>();
     public DbSet<Exercise> Exercises => Set<Exercise>();
     public DbSet<LessonCompletion> LessonCompletions => Set<LessonCompletion>();

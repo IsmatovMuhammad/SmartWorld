@@ -7,7 +7,8 @@ import { useApi } from '../../lib/useApi';
 import { extractApiError } from '../../lib/axios';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
-import { LEAVE_EXERCISE_MESSAGE, useExerciseGuard } from '../../context/ExerciseGuardContext';
+import { useExerciseGuard } from '../../context/ExerciseGuardContext';
+import { useLanguage } from '../../context/LanguageContext';
 import type { ExerciseResult, StudentExercise } from '../../types';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -22,20 +23,21 @@ export const StudentExercisePage: React.FC = () => {
 };
 
 const ExerciseList: React.FC = () => {
+  const { t } = useLanguage();
   const state = useApi(() => studentApi.exercises());
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Exercises & Quizzes"
-        description="Exercises from your teachers for your level. Read the question in Russian or Tajik and type the English answer."
+        title={t('student.exercises.title')}
+        description={t('student.exercises.subtitle')}
       />
       <AsyncView state={state}>
         {(list) =>
           list.length === 0 ? (
             <EmptyState
               icon={<Sparkles className="h-6 w-6" />}
-              title="No data yet"
-              description="Your teachers have not published exercises for your level yet."
+              title={t('empty.exercises.student.title')}
+              description={t('empty.exercises.student.desc')}
             />
           ) : (
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -46,16 +48,16 @@ const ExerciseList: React.FC = () => {
                       <h2 className="text-base font-semibold text-slate-900 dark:text-white">{e.title}</h2>
                       <Badge variant="indigo">{e.cefrLevel}</Badge>
                     </div>
-                    <p className="mt-1 text-xs text-slate-500">{e.teacherName} · {e.questionsCount} questions</p>
+                    <p className="mt-1 text-xs text-slate-500">{t('student.exercises.byTeacher', { teacher: e.teacherName, n: e.questionsCount })}</p>
                     {e.description && <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{e.description}</p>}
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap gap-1.5">
-                      {e.isCompleted ? <Badge variant="emerald">Completed</Badge> : <Badge>Not completed</Badge>}
-                      {e.bestScorePercent != null && <Badge variant="sky">Best {Math.round(e.bestScorePercent)}%</Badge>}
+                      {e.isCompleted ? <Badge variant="emerald">{t('student.exercises.completed')}</Badge> : <Badge>{t('student.exercises.notCompleted')}</Badge>}
+                      {e.bestScorePercent != null && <Badge variant="sky">{t('student.exercises.best', { pct: Math.round(e.bestScorePercent) })}</Badge>}
                     </div>
                     <Link to={`/student/exercises/${e.id}`}>
-                      <Button size="sm">{e.attemptsCount > 0 ? 'Try again' : 'Start'}</Button>
+                      <Button size="sm">{e.attemptsCount > 0 ? t('common.tryAgain') : t('student.exercises.start')}</Button>
                     </Link>
                   </div>
                 </Card>
@@ -69,11 +71,12 @@ const ExerciseList: React.FC = () => {
 };
 
 const ExerciseRunner: React.FC<{ exerciseId: string }> = ({ exerciseId }) => {
+  const { t } = useLanguage();
   const state = useApi(() => studentApi.exercise(exerciseId), [exerciseId]);
   return (
     <div className="space-y-6">
       <Link to="/student/exercises" className="inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:underline">
-        <ArrowLeft className="h-4 w-4" /> All exercises
+        <ArrowLeft className="h-4 w-4" /> {t('student.exercises.all')}
       </Link>
       <AsyncView state={state}>{(exercise) => <ExerciseSession exercise={exercise} />}</AsyncView>
     </div>
@@ -81,6 +84,7 @@ const ExerciseRunner: React.FC<{ exerciseId: string }> = ({ exerciseId }) => {
 };
 
 const ExerciseSession: React.FC<{ exercise: StudentExercise }> = ({ exercise }) => {
+  const { t } = useLanguage();
   const { toast } = useToast();
   const { refreshProfile } = useAuth();
   const navigate = useNavigate();
@@ -107,7 +111,7 @@ const ExerciseSession: React.FC<{ exercise: StudentExercise }> = ({ exercise }) 
   );
 
   if (questions.length === 0) {
-    return <EmptyState title="No data yet" description="This exercise has no questions yet." />;
+    return <EmptyState icon={<Sparkles className="h-6 w-6" />} title={t('empty.exerciseQuestions.title')} description={t('empty.exerciseQuestions.desc')} />;
   }
 
   const current = questions[index];
@@ -124,7 +128,7 @@ const ExerciseSession: React.FC<{ exercise: StudentExercise }> = ({ exercise }) 
       guard.setActive(false);
       setResult(res);
       void refreshProfile();
-      if (res.coinsAwarded > 0) toast(`Exercise passed! +${res.coinsAwarded} coin`, 'success');
+      if (res.coinsAwarded > 0) toast(t('student.exercises.passedToast', { n: res.coinsAwarded }), 'success');
     } catch (err) {
       toast(extractApiError(err), 'error');
     } finally {
@@ -142,26 +146,26 @@ const ExerciseSession: React.FC<{ exercise: StudentExercise }> = ({ exercise }) 
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Badge variant="indigo">{exercise.cefrLevel} · {questions.length} questions</Badge>
+          <Badge variant="indigo">{t('student.exercises.levelQuestions', { level: exercise.cefrLevel, n: questions.length })}</Badge>
           <h1 className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{exercise.title}</h1>
-          <p className="text-xs text-slate-500">{exercise.teacherName} · pass with {exercise.passThresholdPercent}% or more</p>
+          <p className="text-xs text-slate-500">{t('student.exercises.passHint', { teacher: exercise.teacherName, pct: exercise.passThresholdPercent })}</p>
         </div>
         <Badge variant={exercise.isCompleted ? 'emerald' : 'amber'}>
           <Coins className="h-3.5 w-3.5" />
-          {exercise.isCompleted ? 'Already passed (coin already received)' : 'Pass to earn +1 coin'}
+          {exercise.isCompleted ? t('student.exercises.alreadyPassed') : t('student.exercises.earnCoin')}
         </Badge>
       </div>
 
       {result ? (
         <Card padding="lg" className="mx-auto max-w-3xl space-y-5">
           <div className="text-center">
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Result: {Math.round(result.scorePercent)}%</h2>
+            <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{t('student.exercises.result', { pct: Math.round(result.scorePercent) })}</h2>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-              {result.correctAnswers} of {result.totalQuestions} correct
+              {t('student.exercises.correctOf', { correct: result.correctAnswers, total: result.totalQuestions })}
             </p>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
-              <Badge variant={result.isPassed ? 'emerald' : 'rose'}>{result.isPassed ? 'Passed' : 'Not passed'}</Badge>
-              <Badge variant="amber"><Coins className="h-3.5 w-3.5" /> +{result.coinsAwarded} coin · total {result.totalCoins}</Badge>
+              <Badge variant={result.isPassed ? 'emerald' : 'rose'}>{result.isPassed ? t('student.exercises.passed') : t('student.exercises.notPassed')}</Badge>
+              <Badge variant="amber"><Coins className="h-3.5 w-3.5" /> {t('student.exercises.coinsResult', { n: result.coinsAwarded, total: result.totalCoins })}</Badge>
             </div>
           </div>
           <div className="space-y-2">
@@ -172,8 +176,8 @@ const ExerciseSession: React.FC<{ exercise: StudentExercise }> = ({ exercise }) 
                   <div className="min-w-0">
                     <p className="font-medium text-slate-900 dark:text-white">{i + 1}. {q.promptRu || q.promptTg}</p>
                     <p className="text-xs text-slate-500">
-                      Your answer: <strong>{r?.givenAnswer || '—'}</strong>
-                      {!r?.isCorrect && <> · Correct: <strong className="text-emerald-600">{r?.correctAnswer}</strong></>}
+                      {t('student.exercises.yourAnswer')} <strong>{r?.givenAnswer || t('common.dash')}</strong>
+                      {!r?.isCorrect && <> · {t('student.exercises.correctAnswer')} <strong className="text-emerald-600">{r?.correctAnswer}</strong></>}
                     </p>
                   </div>
                   {r?.isCorrect ? <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" /> : <XCircle className="h-5 w-5 shrink-0 text-rose-500" />}
@@ -182,8 +186,8 @@ const ExerciseSession: React.FC<{ exercise: StudentExercise }> = ({ exercise }) 
             })}
           </div>
           <div className="flex justify-center gap-3">
-            <Button variant="outline" onClick={restart} leftIcon={<RotateCcw className="h-4 w-4" />}>Try again</Button>
-            <Button onClick={() => navigate('/student/exercises')}>Back to exercises</Button>
+            <Button variant="outline" onClick={restart} leftIcon={<RotateCcw className="h-4 w-4" />}>{t('common.tryAgain')}</Button>
+            <Button onClick={() => navigate('/student/exercises')}>{t('student.exercises.back')}</Button>
           </div>
         </Card>
       ) : (
@@ -197,7 +201,7 @@ const ExerciseSession: React.FC<{ exercise: StudentExercise }> = ({ exercise }) 
           </div>
 
           <Card padding="lg" className="mx-auto max-w-3xl space-y-5">
-            <p className="text-xs text-slate-500">Question {index + 1} of {questions.length}</p>
+            <p className="text-xs text-slate-500">{t('student.exercises.questionOf', { n: index + 1, total: questions.length })}</p>
             <div className="space-y-2">
               {current.promptRu && (
                 <p className="text-lg font-semibold text-slate-900 dark:text-white">
@@ -220,16 +224,17 @@ const ExerciseSession: React.FC<{ exercise: StudentExercise }> = ({ exercise }) 
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && index + 1 < questions.length) setIndex(index + 1);
               }}
-              placeholder="Type the answer in English..."
+              placeholder={t('student.exercises.answerPlaceholder')}
+              aria-label={t('student.exercises.answerPlaceholder')}
               className="h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
             <div className="flex flex-wrap justify-between gap-3">
-              <Button variant="outline" disabled={index === 0} onClick={() => setIndex(index - 1)}>Previous</Button>
+              <Button variant="outline" disabled={index === 0} onClick={() => setIndex(index - 1)}>{t('common.previous')}</Button>
               {index + 1 < questions.length ? (
-                <Button onClick={() => setIndex(index + 1)}>Next</Button>
+                <Button onClick={() => setIndex(index + 1)}>{t('common.next')}</Button>
               ) : (
                 <Button isLoading={submitting} disabled={!allAnswered} onClick={() => void submit()}>
-                  {allAnswered ? 'Finish exercise' : `Answer all questions (${answeredCount}/${questions.length})`}
+                  {allAnswered ? t('student.exercises.finish') : t('student.exercises.answerAll', { done: answeredCount, total: questions.length })}
                 </Button>
               )}
             </div>
@@ -239,10 +244,10 @@ const ExerciseSession: React.FC<{ exercise: StudentExercise }> = ({ exercise }) 
 
       <ConfirmDialog
         open={blocker.state === 'blocked'}
-        title="Leave the exercise?"
-        message={LEAVE_EXERCISE_MESSAGE}
-        confirmLabel="Leave"
-        cancelLabel="Stay"
+        title={t('guard.title')}
+        message={t('guard.message')}
+        confirmLabel={t('guard.leave')}
+        cancelLabel={t('guard.stay')}
         onCancel={() => blocker.reset?.()}
         onConfirm={() => {
           guard.setActive(false);

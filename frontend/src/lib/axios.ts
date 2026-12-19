@@ -1,5 +1,6 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import type { ApiResponse, AuthResponse, UserProfile } from '../types';
+import { getLanguage, hasTranslation, translate } from '../i18n';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
@@ -130,22 +131,31 @@ api.interceptors.response.use(
   },
 );
 
-export function extractApiError(error: unknown, fallback = 'An unexpected error occurred.'): string {
+/**
+ * Turns any API/network error into a message in the current UI language.
+ * The backend returns a stable errorCode (+ errorArgs); its English message is never shown.
+ */
+export function extractApiError(error: unknown): string {
+  const lang = getLanguage();
+  const tr = (key: string, params?: Record<string, string>) => translate(lang, key, params);
   if (axios.isAxiosError(error)) {
-    const data = error.response?.data as ApiResponse<unknown> | undefined;
-    if (data?.errors) {
-      const firstKey = Object.keys(data.errors)[0];
-      if (firstKey && data.errors[firstKey]?.length) {
-        return data.errors[firstKey][0];
-      }
+    if (error.code === 'ERR_NETWORK' || !error.response) return tr('err.network');
+    const data = error.response.data as ApiResponse<unknown> | undefined;
+    const code = data?.errorCode;
+    if (code) {
+      const args: Record<string, string> = { ...(data?.errorArgs ?? {}) };
+      if (args.field !== undefined) args.field = hasTranslation(`field.${args.field}`) ? tr(`field.${args.field}`) : args.field;
+      if (args.entity !== undefined) args.entity = hasTranslation(`entity.${args.entity}`) ? tr(`entity.${args.entity}`) : args.entity;
+      if (args.role !== undefined) args.role = hasTranslation(`role.${args.role}`) ? tr(`role.${args.role}`) : args.role;
+      const key = `err.${code}`;
+      if (hasTranslation(key)) return tr(key, args);
+      if (code.startsWith('identity.')) return tr('err.identity.generic');
+      return tr('err.generic');
     }
-    if (data?.message) return data.message;
-    if (error.code === 'ERR_NETWORK') {
-      return 'Unable to reach SmartWorld API. Please check that the backend server and PostgreSQL are running.';
-    }
+    if (error.response.status === 401) return tr('err.unauthorized');
+    if (error.response.status === 403) return tr('err.forbidden');
   }
-  if (error instanceof Error) return error.message;
-  return fallback;
+  return tr('err.generic');
 }
 
 export const authApi = {

@@ -1,5 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { authApi, tokenStorage } from '../lib/axios';
+import { languageFromServer, readStoredLanguage } from '../i18n';
+import { useLanguage } from './LanguageContext';
 import type { UserProfile, UserRole } from '../types';
 
 interface AuthContextValue {
@@ -40,6 +42,14 @@ export function getDefaultRouteForRole(role: UserRole): string {
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserProfile | null>(() => tokenStorage.getUser());
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const { setLanguage } = useLanguage();
+
+  // A language chosen on this device (also on the login page) wins; otherwise use the account's saved preference.
+  const applyAccountLanguage = (profile: UserProfile) => {
+    if (readStoredLanguage()) return;
+    const lang = languageFromServer(profile.languagePreference);
+    if (lang) setLanguage(lang);
+  };
 
   const refreshProfile = useCallback(async () => {
     const token = tokenStorage.getAccessToken();
@@ -75,6 +85,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const auth = await authApi.login(email, password);
     tokenStorage.setSession(auth);
     setUser(auth.user);
+    applyAccountLanguage(auth.user);
     return auth.user;
   };
 

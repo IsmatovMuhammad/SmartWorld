@@ -475,6 +475,13 @@ namespace SmartWorld.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasDefaultValue("#4F46E5");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -528,6 +535,41 @@ namespace SmartWorld.Infrastructure.Migrations
                     b.HasIndex("IsPublished");
 
                     b.ToTable("courses", (string)null);
+                });
+
+            modelBuilder.Entity("SmartWorld.Domain.Entities.CourseLevel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("OrderIndex")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId", "OrderIndex");
+
+                    b.ToTable("course_levels", (string)null);
                 });
 
             modelBuilder.Entity("SmartWorld.Domain.Entities.Exam", b =>
@@ -2022,6 +2064,17 @@ namespace SmartWorld.Infrastructure.Migrations
                     b.Navigation("Branch");
                 });
 
+            modelBuilder.Entity("SmartWorld.Domain.Entities.CourseLevel", b =>
+                {
+                    b.HasOne("SmartWorld.Domain.Entities.Course", "Course")
+                        .WithMany("Levels")
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+                });
+
             modelBuilder.Entity("SmartWorld.Domain.Entities.Exam", b =>
                 {
                     b.HasOne("SmartWorld.Domain.Entities.Course", "Course")
@@ -2440,6 +2493,8 @@ namespace SmartWorld.Infrastructure.Migrations
                     b.Navigation("Groups");
 
                     b.Navigation("Lessons");
+
+                    b.Navigation("Levels");
 
                     b.Navigation("Payments");
                 });

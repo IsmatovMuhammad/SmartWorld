@@ -1,30 +1,29 @@
 import React, { useState } from 'react';
+import { useLanguage } from '../../context/LanguageContext';
 import { adminApi } from '../../lib/api';
-import { extractApiError } from '../../lib/axios';
-import { useToast } from '../../context/ToastContext';
-import type { StudentProfile } from '../../types';
-import { Modal } from '../../components/ui/Modal';
 import { PageHeader } from '../../components/ui/PageParts';
 import { ManagedUsersPanel } from '../../components/records/ManagedUsersPanel';
-import { StudentProfileView } from '../../components/records/StudentProfileView';
+import { StudentProfilePanel } from '../../components/records/StudentProfilePanel';
 
 export const AdminUsersPage: React.FC = () => {
-  const { toast } = useToast();
+  const { t } = useLanguage();
   const [tab, setTab] = useState<'students' | 'teachers'>('students');
-  const [profile, setProfile] = useState<StudentProfile | null>(null);
+  const [profileId, setProfileId] = useState<string | null>(null);
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Students & Teachers" description="Create, edit, deactivate and delete student and teacher accounts." />
-      <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
-        {(['students', 'teachers'] as const).map((t) => (
+      <PageHeader title={t('admin.users.title')} description={t('admin.users.subtitle')} />
+      <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900" role="tablist">
+        {(['students', 'teachers'] as const).map((k) => (
           <button
-            key={t}
+            key={k}
             type="button"
-            onClick={() => setTab(t)}
-            className={`cursor-pointer rounded-lg px-4 py-1.5 text-xs font-semibold capitalize ${tab === t ? 'bg-indigo-600 text-white' : 'text-slate-600 dark:text-slate-300'}`}
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => setTab(k)}
+            className={`cursor-pointer rounded-lg px-4 py-1.5 text-xs font-semibold ${tab === k ? 'bg-indigo-600 text-white' : 'text-slate-600 dark:text-slate-300'}`}
           >
-            {t}
+            {k === 'students' ? t('admin.users.tabStudents') : t('admin.users.tabTeachers')}
           </button>
         ))}
       </div>
@@ -36,8 +35,8 @@ export const AdminUsersPage: React.FC = () => {
           create={adminApi.createStudent}
           update={adminApi.updateStudent}
           remove={adminApi.deleteStudent}
-          extraColumns={[{ key: 'groups', header: 'Groups', render: (u) => u.groupsCount }]}
-          onView={(u) => adminApi.student(u.id).then(setProfile).catch((err) => toast(extractApiError(err), 'error'))}
+          extraColumns={[{ key: 'groups', header: t('col.groups'), render: (u) => u.groupsCount }]}
+          onView={(u) => setProfileId(u.id)}
         />
       ) : (
         <ManagedUsersPanel
@@ -48,12 +47,10 @@ export const AdminUsersPage: React.FC = () => {
           update={adminApi.updateTeacher}
           remove={adminApi.deleteTeacher}
           withSpecialization
-          extraColumns={[{ key: 'groups', header: 'Groups / Students', render: (u) => `${u.groupsCount} / ${u.studentsCount}` }]}
+          extraColumns={[{ key: 'groups', header: t('col.groupsStudents'), render: (u) => `${u.groupsCount} / ${u.studentsCount}` }]}
         />
       )}
-      <Modal open={Boolean(profile)} onClose={() => setProfile(null)} title={profile?.fullName ?? ''} maxWidth="lg">
-        {profile && <StudentProfileView profile={profile} />}
-      </Modal>
+      <StudentProfilePanel studentId={profileId} viewer="Admin" onClose={() => setProfileId(null)} />
     </div>
   );
 };

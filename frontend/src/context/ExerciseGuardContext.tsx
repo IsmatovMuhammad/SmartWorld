@@ -1,7 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-
-export const LEAVE_EXERCISE_MESSAGE =
-  'Are you sure you want to leave? Your progress in this exercise will not be saved.';
+import { getLanguage, translate } from '../i18n';
 
 interface ExerciseGuardValue {
   /** True only while a student is in the middle of an exercise. */
@@ -26,9 +24,11 @@ export const ExerciseGuardProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     if (!isActive) return;
     const handler = (e: BeforeUnloadEvent) => {
+      // Browsers show their own generic text for this dialog; the message is set for older browsers.
+      const message = translate(getLanguage(), 'guard.message');
       e.preventDefault();
-      e.returnValue = LEAVE_EXERCISE_MESSAGE;
-      return LEAVE_EXERCISE_MESSAGE;
+      e.returnValue = message;
+      return message;
     };
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);

@@ -10,6 +10,9 @@ export interface ApiResponse<T> {
   message: string;
   data: T | null;
   errors?: Record<string, string[]> | null;
+  /** Stable error code to translate, e.g. "email_exists". */
+  errorCode?: string | null;
+  errorArgs?: Record<string, string> | null;
 }
 
 export interface UserProfile {
@@ -49,6 +52,8 @@ export interface ManagedUser {
   email: string;
   phoneNumber?: string | null;
   specialization?: string | null;
+  parentName?: string | null;
+  parentPhoneNumber?: string | null;
   isActive: boolean;
   groupsCount: number;
   studentsCount: number;
@@ -62,6 +67,8 @@ export interface CreateUserPayload {
   password: string;
   phoneNumber?: string;
   specialization?: string;
+  parentName?: string;
+  parentPhoneNumber?: string;
 }
 
 export interface UpdateUserPayload {
@@ -69,6 +76,8 @@ export interface UpdateUserPayload {
   lastName: string;
   phoneNumber?: string;
   specialization?: string;
+  parentName?: string;
+  parentPhoneNumber?: string;
   isActive: boolean;
   newPassword?: string;
 }
@@ -120,6 +129,15 @@ export interface Course {
   isPublished: boolean;
   lessonsCount: number;
   groupsCount: number;
+  color: string;
+  levels: CourseLevelItem[];
+}
+
+export interface CourseLevelItem {
+  id: string;
+  orderIndex: number;
+  /** null = default name, shown translated as "Level {n}" */
+  title?: string | null;
 }
 
 export interface CoursePayload {
@@ -130,12 +148,14 @@ export interface CoursePayload {
   price: number;
   durationMonths: number;
   isPublished: boolean;
+  color: string;
 }
 
 export interface Lesson {
   id: string;
   courseId: string;
   courseTitle: string;
+  courseColor: string;
   orderIndex: number;
   title: string;
   content: string;
@@ -166,6 +186,7 @@ export interface Group {
   name: string;
   courseId: string;
   courseTitle: string;
+  courseColor: string;
   teacherId: string;
   teacherName: string;
   levelName: string;
@@ -173,7 +194,15 @@ export interface Group {
   studentsCount: number;
   startDate: string;
   isActive: boolean;
+  schedule: GroupSchedule[];
   members: GroupMember[];
+}
+
+export interface GroupSchedule {
+  dayOfWeek: string;
+  startTime: string;
+  endTime: string;
+  room?: string | null;
 }
 
 export interface GroupPayload {
@@ -274,6 +303,7 @@ export interface StudentCourse {
   title: string;
   code: string;
   levelTag: CefrLevel;
+  color: string;
   description?: string | null;
   groupName: string;
   teacherName: string;
@@ -287,6 +317,7 @@ export interface CoinTransaction {
   amount: number;
   type: string;
   description: string;
+  referenceTitle?: string | null;
   balanceAfter: number;
   createdAt: string;
 }
@@ -325,8 +356,30 @@ export interface StudentProfile {
   email: string;
   phoneNumber?: string | null;
   isActive: boolean;
-  groups: string[];
+  joinedAt: string;
+  parentName?: string | null;
+  parentPhoneNumber?: string | null;
+  groups: ProfileGroup[];
+  attendance: AttendanceSummary;
   progress: StudentProgress;
+}
+
+export interface ProfileGroup {
+  groupId: string;
+  groupName: string;
+  courseTitle: string;
+  courseColor: string;
+  level: string;
+  teacherName: string;
+  joinedAt: string;
+}
+
+export interface AttendanceSummary {
+  total: number;
+  present: number;
+  absent: number;
+  late: number;
+  excused: number;
 }
 
 // ---------- Dashboards ----------

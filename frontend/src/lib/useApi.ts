@@ -26,7 +26,7 @@ export function useApi<T>(fetcher: () => Promise<T>, deps: React.DependencyList 
     try {
       setData(await fetcherRef.current());
     } catch (err) {
-      setError(extractApiError(err, 'Could not load data from the server.'));
+      setError(extractApiError(err));
     } finally {
       setLoading(false);
     }

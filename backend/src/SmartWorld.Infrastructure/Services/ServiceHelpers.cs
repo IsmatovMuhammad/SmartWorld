@@ -16,11 +16,12 @@ internal static class ServiceHelpers
         var trimmed = value?.Trim();
         if (string.IsNullOrEmpty(trimmed))
         {
-            throw new ValidationException(new Dictionary<string, string[]> { [field] = [$"{field} is required."] });
+            throw ValidationException.Field(field, "required", $"{field} is required.");
         }
         if (trimmed.Length > maxLength)
         {
-            throw new ValidationException(new Dictionary<string, string[]> { [field] = [$"{field} must be at most {maxLength} characters."] });
+            throw ValidationException.Field(field, "too_long", $"{field} must be at most {maxLength} characters.",
+                new Dictionary<string, string> { ["max"] = maxLength.ToString() });
         }
         return trimmed;
     }
@@ -37,10 +38,7 @@ internal static class ServiceHelpers
         var level = value?.Trim().ToUpperInvariant();
         if (level is null || !Roles.CefrLevels.Contains(level))
         {
-            throw new ValidationException(new Dictionary<string, string[]>
-            {
-                [field] = [$"{field} must be one of: {string.Join(", ", Roles.CefrLevels)}."]
-            });
+            throw ValidationException.Field(field, "invalid_cefr", $"{field} must be one of: {string.Join(", ", Roles.CefrLevels)}.");
         }
         return level;
     }
@@ -48,18 +46,19 @@ internal static class ServiceHelpers
     public static ValidationException IdentityErrors(IdentityResult result) =>
         new(result.Errors
             .GroupBy(e => e.Code)
-            .ToDictionary(g => g.Key, g => g.Select(e => e.Description).ToArray()));
+            .ToDictionary(g => g.Key, g => g.Select(e => e.Description).ToArray()),
+            "identity." + (result.Errors.FirstOrDefault()?.Code ?? "Unknown"));
 
     public static async Task<Guid> GetTeacherIdAsync(AppDbContext db, Guid userId, CancellationToken ct)
     {
         var id = await db.Teachers.Where(t => t.UserId == userId).Select(t => (Guid?)t.Id).FirstOrDefaultAsync(ct);
-        return id ?? throw new ForbiddenException("Teacher profile not found for the current user.");
+        return id ?? throw new ForbiddenException("Teacher profile not found for the current user.", "teacher_profile_missing");
     }
 
     public static async Task<Guid> GetStudentIdAsync(AppDbContext db, Guid userId, CancellationToken ct)
     {
         var id = await db.Students.Where(s => s.UserId == userId).Select(s => (Guid?)s.Id).FirstOrDefaultAsync(ct);
-        return id ?? throw new ForbiddenException("Student profile not found for the current user.");
+        return id ?? throw new ForbiddenException("Student profile not found for the current user.", "student_profile_missing");
     }
 
     public static void Audit(AppDbContext db, Actor actor, string action, string entityName, Guid? entityId, object? details = null)

@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Eye, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Eye, GraduationCap, Pencil, Plus, Trash2, UserCog, Users } from 'lucide-react';
 import { extractApiError } from '../../lib/axios';
-import { formatDate } from '../../lib/format';
 import { useApi } from '../../lib/useApi';
+import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
+import type { TranslationKey } from '../../i18n';
 import type { CreateUserPayload, ManagedUser, UpdateUserPayload } from '../../types';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -13,8 +14,21 @@ import { Input } from '../ui/Input';
 import { Modal } from '../ui/Modal';
 import { AsyncView, Checkbox } from '../ui/PageParts';
 
+type Entity = 'Admin' | 'Teacher' | 'Student';
+
+const TEXT: Record<Entity, { add: TranslationKey; edit: TranslationKey; del: TranslationKey; search: TranslationKey; saved: TranslationKey; deleted: TranslationKey; confirm: TranslationKey; emptyTitle: TranslationKey; emptyDesc: TranslationKey; col: TranslationKey }> = {
+  Admin: { add: 'users.add.Admin', edit: 'users.edit.Admin', del: 'users.delete.Admin', search: 'users.search.Admin', saved: 'users.saved.Admin', deleted: 'users.deleted.Admin', confirm: 'users.confirmDelete', emptyTitle: 'empty.admins.title', emptyDesc: 'empty.admins.desc', col: 'col.admin' },
+  Teacher: { add: 'users.add.Teacher', edit: 'users.edit.Teacher', del: 'users.delete.Teacher', search: 'users.search.Teacher', saved: 'users.saved.Teacher', deleted: 'users.deleted.Teacher', confirm: 'users.confirmDelete', emptyTitle: 'empty.teachers.title', emptyDesc: 'empty.teachers.desc', col: 'col.teacher' },
+  Student: { add: 'users.add.Student', edit: 'users.edit.Student', del: 'users.delete.Student', search: 'users.search.Student', saved: 'users.saved.Student', deleted: 'users.deleted.Student', confirm: 'users.confirmDelete', emptyTitle: 'empty.students.title', emptyDesc: 'empty.students.desc', col: 'col.student' },
+};
+const ICON: Record<Entity, React.ReactNode> = {
+  Admin: <UserCog className="h-6 w-6" />,
+  Teacher: <Users className="h-6 w-6" />,
+  Student: <GraduationCap className="h-6 w-6" />,
+};
+
 interface Props {
-  entity: string; // "Admin", "Teacher", "Student"
+  entity: Entity;
   load: () => Promise<ManagedUser[]>;
   create: (p: CreateUserPayload) => Promise<ManagedUser>;
   update: (id: string, p: UpdateUserPayload) => Promise<ManagedUser>;
@@ -32,17 +46,22 @@ interface FormState {
   password: string;
   phoneNumber: string;
   specialization: string;
+  parentName: string;
+  parentPhoneNumber: string;
   isActive: boolean;
 }
 
-const emptyForm: FormState = { firstName: '', lastName: '', email: '', password: '', phoneNumber: '', specialization: '', isActive: true };
+const emptyForm: FormState = { firstName: '', lastName: '', email: '', password: '', phoneNumber: '', specialization: '', parentName: '', parentPhoneNumber: '', isActive: true };
 
 export const ManagedUsersPanel: React.FC<Props> = ({ entity, load, create, update, remove, withSpecialization, extraColumns = [], onView }) => {
+  const { t, fmt } = useLanguage();
   const { toast } = useToast();
   const state = useApi(load);
   const [form, setForm] = useState<FormState | null>(null);
   const [deleting, setDeleting] = useState<ManagedUser | null>(null);
   const [saving, setSaving] = useState(false);
+  const txt = TEXT[entity];
+  const isStudent = entity === 'Student';
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,28 +69,22 @@ export const ManagedUsersPanel: React.FC<Props> = ({ entity, load, create, updat
     setSaving(true);
     try {
       const list = state.data ?? [];
+      const common = {
+        firstName: form.firstName,
+        lastName: form.lastName,
+        phoneNumber: form.phoneNumber || undefined,
+        specialization: form.specialization || undefined,
+        parentName: isStudent ? form.parentName || undefined : undefined,
+        parentPhoneNumber: isStudent ? form.parentPhoneNumber || undefined : undefined,
+      };
       if (form.id) {
-        const updated = await update(form.id, {
-          firstName: form.firstName,
-          lastName: form.lastName,
-          phoneNumber: form.phoneNumber || undefined,
-          specialization: form.specialization || undefined,
-          isActive: form.isActive,
-          newPassword: form.password || undefined,
-        });
+        const updated = await update(form.id, { ...common, isActive: form.isActive, newPassword: form.password || undefined });
         state.setData(list.map((u) => (u.id === updated.id ? updated : u)));
       } else {
-        const created = await create({
-          firstName: form.firstName,
-          lastName: form.lastName,
-          email: form.email,
-          password: form.password,
-          phoneNumber: form.phoneNumber || undefined,
-          specialization: form.specialization || undefined,
-        });
+        const created = await create({ ...common, email: form.email, password: form.password });
         state.setData([created, ...list]);
       }
-      toast(`${entity} saved`, 'success');
+      toast(t(txt.saved), 'success');
       setForm(null);
     } catch (err) {
       toast(extractApiError(err), 'error');
@@ -85,7 +98,7 @@ export const ManagedUsersPanel: React.FC<Props> = ({ entity, load, create, updat
     try {
       await remove(deleting.id);
       state.setData((state.data ?? []).filter((u) => u.id !== deleting.id));
-      toast(`${entity} deleted`, 'info');
+      toast(t(txt.deleted), 'info');
     } catch (err) {
       toast(extractApiError(err), 'error');
     } finally {
@@ -94,22 +107,47 @@ export const ManagedUsersPanel: React.FC<Props> = ({ entity, load, create, updat
   };
 
   const columns: Column<ManagedUser>[] = [
-    { key: 'name', header: entity, render: (u) => <div><p className="font-semibold">{u.fullName}</p><p className="text-xs text-slate-500">{u.email}</p></div> },
-    { key: 'phone', header: 'Phone', render: (u) => u.phoneNumber || '—' },
-    ...(withSpecialization ? [{ key: 'spec', header: 'Specialization', render: (u: ManagedUser) => u.specialization || '—' }] : []),
+    { key: 'name', header: t(txt.col), render: (u) => <div><p className="font-semibold">{u.fullName}</p><p className="text-xs text-slate-500">{u.email}</p></div> },
+    { key: 'phone', header: t('col.phone'), render: (u) => u.phoneNumber || t('common.dash') },
+    ...(withSpecialization ? [{ key: 'spec', header: t('col.specialization'), render: (u: ManagedUser) => u.specialization || t('common.dash') }] : []),
     ...extraColumns,
-    { key: 'status', header: 'Account', render: (u) => <Badge variant={u.isActive ? 'emerald' : 'rose'}>{u.isActive ? 'Active' : 'Inactive'}</Badge> },
-    { key: 'created', header: 'Created', render: (u) => formatDate(u.createdAt) },
+    { key: 'status', header: t('col.account'), render: (u) => <Badge variant={u.isActive ? 'emerald' : 'rose'}>{u.isActive ? t('common.active') : t('common.inactive')}</Badge> },
+    { key: 'created', header: t('col.created'), render: (u) => fmt.date(u.createdAt) },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('col.actions'),
       render: (u) => (
-        <div className="flex gap-1">
-          {onView && <Button size="sm" variant="ghost" onClick={() => onView(u)}><Eye className="h-3.5 w-3.5" /></Button>}
-          <Button size="sm" variant="ghost" onClick={() => setForm({ id: u.id, firstName: u.firstName, lastName: u.lastName, email: u.email, password: '', phoneNumber: u.phoneNumber ?? '', specialization: u.specialization ?? '', isActive: u.isActive })}>
+        <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
+          {onView && (
+            <Button size="sm" variant="ghost" aria-label={t('common.view')} title={t('common.view')} onClick={() => onView(u)}>
+              <Eye className="h-3.5 w-3.5" />
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={t('common.edit')}
+            title={t('common.edit')}
+            onClick={() =>
+              setForm({
+                id: u.id,
+                firstName: u.firstName,
+                lastName: u.lastName,
+                email: u.email,
+                password: '',
+                phoneNumber: u.phoneNumber ?? '',
+                specialization: u.specialization ?? '',
+                parentName: u.parentName ?? '',
+                parentPhoneNumber: u.parentPhoneNumber ?? '',
+                isActive: u.isActive,
+              })
+            }
+          >
             <Pencil className="h-3.5 w-3.5" />
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => setDeleting(u)}><Trash2 className="h-3.5 w-3.5" /></Button>
+          <Button size="sm" variant="ghost" aria-label={t('common.delete')} title={t('common.delete')} onClick={() => setDeleting(u)}>
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
         </div>
       ),
     },
@@ -118,7 +156,9 @@ export const ManagedUsersPanel: React.FC<Props> = ({ entity, load, create, updat
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
-        <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setForm({ ...emptyForm })}>Add {entity}</Button>
+        <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setForm({ ...emptyForm })}>
+          {t(txt.add)}
+        </Button>
       </div>
       <AsyncView state={state}>
         {(list) => (
@@ -126,39 +166,46 @@ export const ManagedUsersPanel: React.FC<Props> = ({ entity, load, create, updat
             data={list}
             columns={columns}
             keyExtractor={(u) => u.id}
-            searchPlaceholder={`Search ${entity.toLowerCase()}s...`}
+            searchPlaceholder={t(txt.search)}
             searchFilter={(u, q) => u.fullName.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)}
-            emptyTitle="No data yet"
-            emptyDescription={`No ${entity.toLowerCase()}s have been created.`}
+            onRowClick={onView}
+            empty={{ icon: ICON[entity], title: t(txt.emptyTitle), description: t(txt.emptyDesc), actionLabel: t(txt.add), onAction: () => setForm({ ...emptyForm }) }}
           />
         )}
       </AsyncView>
 
-      <Modal open={Boolean(form)} onClose={() => setForm(null)} title={form?.id ? `Edit ${entity}` : `Add ${entity}`}>
+      <Modal open={Boolean(form)} onClose={() => setForm(null)} title={form?.id ? t(txt.edit) : t(txt.add)}>
         {form && (
           <form onSubmit={submit} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Input label="First name" required value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} />
-              <Input label="Last name" required value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} />
+              <Input label={t('field.FirstName')} required value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} />
+              <Input label={t('field.LastName')} required value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} />
             </div>
-            <Input label="Email" type="email" required disabled={Boolean(form.id)} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            <Input label={t('field.Email')} type="email" required disabled={Boolean(form.id)} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             <Input
-              label={form.id ? 'New password (optional)' : 'Password'}
+              label={form.id ? t('form.newPasswordOptional') : t('field.Password')}
               type="password"
               required={!form.id}
               autoComplete="new-password"
-              hint="At least 8 characters with upper-case, lower-case letters and a digit."
+              hint={t('form.passwordHint')}
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
             />
-            <Input label="Phone (optional)" value={form.phoneNumber} onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })} />
+            <Input label={t('form.phoneOptional')} value={form.phoneNumber} onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })} />
             {withSpecialization && (
-              <Input label="Specialization (optional)" value={form.specialization} onChange={(e) => setForm({ ...form, specialization: e.target.value })} />
+              <Input label={t('form.specializationOptional')} value={form.specialization} onChange={(e) => setForm({ ...form, specialization: e.target.value })} />
             )}
-            {form.id && <Checkbox label="Account active" checked={form.isActive} onChange={(v) => setForm({ ...form, isActive: v })} />}
+            {isStudent && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Input label={t('form.parentNameOptional')} value={form.parentName} onChange={(e) => setForm({ ...form, parentName: e.target.value })} />
+                <Input label={t('form.parentPhoneOptional')} value={form.parentPhoneNumber} onChange={(e) => setForm({ ...form, parentPhoneNumber: e.target.value })} />
+              </div>
+            )}
+            {isStudent && !form.id && <p className="text-xs text-slate-500 dark:text-slate-400">{t('users.studentNoGroupHint')}</p>}
+            {form.id && <Checkbox label={t('form.accountActive')} checked={form.isActive} onChange={(v) => setForm({ ...form, isActive: v })} />}
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setForm(null)}>Cancel</Button>
-              <Button type="submit" isLoading={saving}>Save</Button>
+              <Button type="button" variant="outline" onClick={() => setForm(null)}>{t('common.cancel')}</Button>
+              <Button type="submit" isLoading={saving}>{t('common.save')}</Button>
             </div>
           </form>
         )}
@@ -166,9 +213,9 @@ export const ManagedUsersPanel: React.FC<Props> = ({ entity, load, create, updat
 
       <ConfirmDialog
         open={Boolean(deleting)}
-        title={`Delete ${entity}`}
-        message={`Delete ${deleting?.fullName ?? ''} (${deleting?.email ?? ''})? This cannot be undone.`}
-        confirmLabel="Delete"
+        title={t(txt.del)}
+        message={t(txt.confirm, { name: deleting?.fullName ?? '', email: deleting?.email ?? '' })}
+        confirmLabel={t('common.delete')}
         onCancel={() => setDeleting(null)}
         onConfirm={() => void confirmDelete()}
       />

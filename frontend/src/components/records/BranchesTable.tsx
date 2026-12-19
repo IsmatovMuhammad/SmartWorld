@@ -1,16 +1,39 @@
 import React from 'react';
+import { Building2 } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 import type { Branch } from '../../types';
 import { Badge } from '../ui/Badge';
 import { DataTable, type Column } from '../ui/DataTable';
 
-export const BranchesTable: React.FC<{ data: Branch[]; actions?: (b: Branch) => React.ReactNode }> = ({ data, actions }) => {
+interface Props {
+  data: Branch[];
+  actions?: (b: Branch) => React.ReactNode;
+  /** Shown as the empty-state button (SuperAdmin only). */
+  onCreate?: () => void;
+}
+
+export const BranchesTable: React.FC<Props> = ({ data, actions, onCreate }) => {
+  const { t } = useLanguage();
   const columns: Column<Branch>[] = [
-    { key: 'name', header: 'Branch', render: (b) => <div><p className="font-semibold">{b.name}</p><p className="text-xs text-slate-500">{b.code}</p></div> },
-    { key: 'address', header: 'Address', render: (b) => b.address || '—' },
-    { key: 'contact', header: 'Contact', render: (b) => [b.phone, b.email].filter(Boolean).join(' · ') || '—' },
-    { key: 'people', header: 'Students / Teachers', render: (b) => `${b.studentsCount} / ${b.teachersCount}` },
-    { key: 'status', header: 'Status', render: (b) => <Badge variant={b.isActive ? 'emerald' : 'rose'}>{b.isActive ? 'Active' : 'Inactive'}</Badge> },
-    ...(actions ? [{ key: 'actions', header: 'Actions', render: actions }] : []),
+    { key: 'name', header: t('col.branch'), render: (b) => <div><p className="font-semibold">{b.name}</p><p className="text-xs text-slate-500">{b.code}</p></div> },
+    { key: 'address', header: t('col.address'), render: (b) => b.address || t('common.dash') },
+    { key: 'contact', header: t('col.contact'), render: (b) => [b.phone, b.email].filter(Boolean).join(' · ') || t('common.dash') },
+    { key: 'people', header: t('col.studentsTeachers'), render: (b) => `${b.studentsCount} / ${b.teachersCount}` },
+    { key: 'status', header: t('col.status'), render: (b) => <Badge variant={b.isActive ? 'emerald' : 'rose'}>{b.isActive ? t('common.active') : t('common.inactive')}</Badge> },
+    ...(actions ? [{ key: 'actions', header: t('col.actions'), render: actions }] : []),
   ];
-  return <DataTable data={data} columns={columns} keyExtractor={(b) => b.id} emptyTitle="No data yet" emptyDescription="No branches have been created." />;
+  return (
+    <DataTable
+      data={data}
+      columns={columns}
+      keyExtractor={(b) => b.id}
+      empty={{
+        icon: <Building2 className="h-6 w-6" />,
+        title: t('empty.branches.title'),
+        description: onCreate ? t('empty.branches.descSuperAdmin') : t('empty.branches.descAdmin'),
+        actionLabel: onCreate ? t('branches.new') : undefined,
+        onAction: onCreate,
+      }}
+    />
+  );
 };

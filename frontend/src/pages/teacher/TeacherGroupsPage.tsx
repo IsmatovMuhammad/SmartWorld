@@ -1,138 +1,86 @@
-import React, { useEffect, useState } from 'react';
-import { FolderKanban, Search, UserMinus, UserPlus } from 'lucide-react';
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { CalendarClock, ChevronRight, FolderKanban, Users } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 import { teacherApi } from '../../lib/api';
+import { withAlpha } from '../../lib/format';
 import { useApi } from '../../lib/useApi';
-import { extractApiError } from '../../lib/axios';
-import { useToast } from '../../context/ToastContext';
-import type { Group, StudentLookup } from '../../types';
+import type { Group } from '../../types';
 import { Badge } from '../../components/ui/Badge';
-import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
-import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { Modal } from '../../components/ui/Modal';
-import { AsyncView, PageHeader } from '../../components/ui/PageParts';
+import { AsyncView, CourseBadge, PageHeader } from '../../components/ui/PageParts';
 
+/** Compact list: one card per group, no student lists. Clicking a card opens the group details page. */
 export const TeacherGroupsPage: React.FC = () => {
-  const { toast } = useToast();
+  const { t } = useLanguage();
   const state = useApi(() => teacherApi.groups());
-  const [addTo, setAddTo] = useState<Group | null>(null);
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState<StudentLookup[]>([]);
-  const [removing, setRemoving] = useState<{ group: Group; studentId: string; name: string } | null>(null);
-
-  useEffect(() => {
-    if (!addTo || query.trim().length < 2) {
-      setResults([]);
-      return;
-    }
-    const t = window.setTimeout(() => {
-      teacherApi.searchStudents(query.trim()).then(setResults).catch(() => setResults([]));
-    }, 250);
-    return () => window.clearTimeout(t);
-  }, [query, addTo]);
-
-  const replaceGroup = (g: Group) => state.setData((state.data ?? []).map((x) => (x.id === g.id ? g : x)));
-
-  const add = async (studentId: string) => {
-    if (!addTo) return;
-    try {
-      const g = await teacherApi.addMember(addTo.id, studentId);
-      replaceGroup(g);
-      setAddTo(g);
-      toast('Student added to group', 'success');
-    } catch (err) {
-      toast(extractApiError(err), 'error');
-    }
-  };
-
-  const remove = async () => {
-    if (!removing) return;
-    try {
-      replaceGroup(await teacherApi.removeMember(removing.group.id, removing.studentId));
-      toast('Student removed from group', 'info');
-    } catch (err) {
-      toast(extractApiError(err), 'error');
-    } finally {
-      setRemoving(null);
-    }
-  };
 
   return (
     <div className="space-y-6">
-      <PageHeader title="My Groups" description="Add students to your groups or remove them." />
+      <PageHeader title={t('teacher.groups.title')} description={t('teacher.groups.subtitle')} />
       <AsyncView state={state}>
         {(groups) =>
           groups.length === 0 ? (
-            <EmptyState icon={<FolderKanban className="h-6 w-6" />} title="No data yet" description="You have no groups yet. An administrator assigns groups to teachers." />
+            <EmptyState icon={<FolderKanban className="h-6 w-6" />} title={t('empty.groups.teacher.title')} description={t('empty.groups.teacher.desc')} />
           ) : (
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {groups.map((g) => (
-                <Card key={g.id} className="space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h2 className="text-base font-semibold text-slate-900 dark:text-white">{g.name}</h2>
-                      <p className="text-xs text-slate-500">{g.courseTitle} · {g.studentsCount}/{g.maxCapacity} students</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="indigo">{g.levelName}</Badge>
-                      {!g.isActive && <Badge variant="rose">Inactive</Badge>}
-                    </div>
-                  </div>
-                  <div className="space-y-1.5">
-                    {g.members.length === 0 && <p className="text-xs text-slate-500">No students yet</p>}
-                    {g.members.map((m) => (
-                      <div key={m.studentId} className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2 text-sm dark:border-slate-800">
-                        <span>{m.fullName} <span className="text-xs text-slate-500">{m.email}</span></span>
-                        <Button size="sm" variant="ghost" onClick={() => setRemoving({ group: g, studentId: m.studentId, name: m.fullName })} leftIcon={<UserMinus className="h-3.5 w-3.5" />}>
-                          Remove
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                  <Button size="sm" variant="outline" onClick={() => { setAddTo(g); setQuery(''); }} leftIcon={<UserPlus className="h-3.5 w-3.5" />}>
-                    Add student
-                  </Button>
-                </Card>
+                <GroupCard key={g.id} group={g} />
               ))}
             </div>
           )
         }
       </AsyncView>
-
-      <Modal open={Boolean(addTo)} onClose={() => setAddTo(null)} title={`Add student to ${addTo?.name ?? ''}`}>
-        <div className="space-y-3">
-          <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              autoFocus
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by name or email (min. 2 characters)"
-              className="h-10 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-9 text-sm dark:border-slate-700 dark:bg-slate-950"
-            />
-          </div>
-          {query.trim().length >= 2 && results.length === 0 && <p className="text-xs text-slate-500">No students found</p>}
-          {results.map((s) => {
-            const already = addTo?.members.some((m) => m.studentId === s.id);
-            return (
-              <div key={s.id} className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2 text-sm dark:border-slate-800">
-                <span>{s.fullName} <span className="text-xs text-slate-500">{s.email}</span></span>
-                <Button size="sm" disabled={already} onClick={() => void add(s.id)}>{already ? 'In group' : 'Add'}</Button>
-              </div>
-            );
-          })}
-        </div>
-      </Modal>
-
-      <ConfirmDialog
-        open={Boolean(removing)}
-        title="Remove student"
-        message={`Remove ${removing?.name ?? ''} from ${removing?.group.name ?? ''}?`}
-        confirmLabel="Remove"
-        onCancel={() => setRemoving(null)}
-        onConfirm={() => void remove()}
-      />
     </div>
+  );
+};
+
+const GroupCard: React.FC<{ group: Group }> = ({ group: g }) => {
+  const { t, fmt } = useLanguage();
+  const navigate = useNavigate();
+  const open = () => navigate(`/teacher/groups/${g.id}`);
+  return (
+    <Card
+      role="link"
+      tabIndex={0}
+      aria-label={g.name}
+      onClick={open}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          open();
+        }
+      }}
+      className="group cursor-pointer space-y-3 border-t-4 transition hover:shadow-md focus:ring-2 focus:ring-indigo-500/40 focus:outline-none"
+      style={{ borderTopColor: g.courseColor, backgroundImage: `linear-gradient(180deg, ${withAlpha(g.courseColor, 0.05)}, transparent 55%)` }}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <h2 className="min-w-0 truncate text-base font-semibold text-slate-900 dark:text-white">{g.name}</h2>
+        <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5" />
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <CourseBadge color={g.courseColor}>{g.courseTitle}</CourseBadge>
+        <Badge variant="indigo">{g.levelName}</Badge>
+        {!g.isActive && <Badge variant="rose">{t('common.inactive')}</Badge>}
+      </div>
+      <dl className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+        <div className="flex items-center gap-2">
+          <Users className="h-3.5 w-3.5 text-slate-400" />
+          <dt className="sr-only">{t('col.students')}</dt>
+          <dd>{t('teacher.groups.studentsCount', { n: g.studentsCount, max: g.maxCapacity })}</dd>
+        </div>
+        <div className="flex items-start gap-2">
+          <CalendarClock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+          <dt className="sr-only">{t('col.schedule')}</dt>
+          <dd>
+            {g.schedule.length === 0
+              ? t('teacher.groups.noSchedule')
+              : g.schedule.map((s) => `${fmt.dayOfWeek(s.dayOfWeek)} ${s.startTime}–${s.endTime}`).join(' · ')}
+          </dd>
+        </div>
+        <div className="text-slate-500">{t('teacher.groups.teacherLine', { teacher: g.teacherName })}</div>
+      </dl>
+    </Card>
   );
 };

@@ -106,6 +106,22 @@ public class AdminController : ApiControllerBase
         return Deleted("Course deleted.");
     }
 
+    [HttpPost("courses/{courseId:guid}/levels")]
+    public async Task<ActionResult<ApiResponse<CourseDto>>> AddLevel(Guid courseId, [FromBody] CourseLevelRequest request, CancellationToken ct) =>
+        CreatedData(await _academic.AddLevelAsync(courseId, request, CurrentActor, ct), "Level added.");
+
+    [HttpPut("levels/{id:guid}")]
+    public async Task<ActionResult<ApiResponse<CourseDto>>> UpdateLevel(Guid id, [FromBody] CourseLevelRequest request, CancellationToken ct) =>
+        OkData(await _academic.UpdateLevelAsync(id, request, CurrentActor, ct), "Level updated.");
+
+    [HttpDelete("levels/{id:guid}")]
+    public async Task<ActionResult<ApiResponse<CourseDto>>> DeleteLevel(Guid id, CancellationToken ct) =>
+        OkData(await _academic.DeleteLevelAsync(id, CurrentActor, ct), "Level deleted.");
+
+    [HttpPut("courses/{courseId:guid}/levels/order")]
+    public async Task<ActionResult<ApiResponse<CourseDto>>> ReorderLevels(Guid courseId, [FromBody] ReorderLevelsRequest request, CancellationToken ct) =>
+        OkData(await _academic.ReorderLevelsAsync(courseId, request, CurrentActor, ct), "Levels reordered.");
+
     [HttpGet("courses/{courseId:guid}/lessons")]
     public async Task<ActionResult<ApiResponse<List<LessonDto>>>> GetLessons(Guid courseId, CancellationToken ct) =>
         OkData(await _academic.GetLessonsAsync(courseId, ct));

@@ -46,7 +46,7 @@ public class AuthService : IAuthService
         var existingUser = await _userManager.FindByEmailAsync(normalizedEmail);
         if (existingUser is not null)
         {
-            throw new ConflictException($"An account with email '{request.Email}' already exists.");
+            throw new ConflictException($"An account with email '{request.Email}' already exists.", "email_exists", new Dictionary<string, string> { ["email"] = normalizedEmail });
         }
 
         Guid? branchId = request.BranchId;
@@ -90,13 +90,13 @@ public class AuthService : IAuthService
             var errors = createResult.Errors
                 .GroupBy(e => e.Code)
                 .ToDictionary(g => g.Key, g => g.Select(e => e.Description).ToArray());
-            throw new ValidationException(errors);
+            throw new ValidationException(errors, "identity." + errors.Keys.First());
         }
 
         var roleResult = await _userManager.AddToRoleAsync(user, Roles.Student);
         if (!roleResult.Succeeded)
         {
-            throw new DomainException("Failed to assign Student role to the new account.");
+            throw new DomainException("Failed to assign Student role to the new account.", "registration_failed");
         }
 
         var student = new Student
@@ -128,18 +128,18 @@ public class AuthService : IAuthService
         var user = await _userManager.FindByEmailAsync(request.Email.Trim());
         if (user is null || user.IsDeleted)
         {
-            throw new DomainException("Invalid email or password.");
+            throw new DomainException("Invalid email or password.", "invalid_credentials");
         }
 
         if (!user.IsActive)
         {
-            throw new ForbiddenException("Your SmartWorld account is currently deactivated. Please contact an administrator.");
+            throw new ForbiddenException("Your SmartWorld account is currently deactivated. Please contact an administrator.", "account_deactivated");
         }
 
         var validPassword = await _userManager.CheckPasswordAsync(user, request.Password);
         if (!validPassword)
         {
-            throw new DomainException("Invalid email or password.");
+            throw new DomainException("Invalid email or password.", "invalid_credentials");
         }
 
         var roles = await _userManager.GetRolesAsync(user);
@@ -156,7 +156,7 @@ public class AuthService : IAuthService
         var existingToken = await _refreshTokenRepository.GetByTokenAsync(request.RefreshToken, cancellationToken);
         if (existingToken is null)
         {
-            throw new DomainException("Invalid refresh token.");
+            throw new DomainException("Invalid refresh token.", "session_invalid");
         }
 
         if (existingToken.IsRevoked)
@@ -168,18 +168,18 @@ public class AuthService : IAuthService
                 active.RevokedAt = DateTime.UtcNow;
             }
             await _refreshTokenRepository.SaveChangesAsync(cancellationToken);
-            throw new ForbiddenException("Refresh token has already been revoked. Please sign in again.");
+            throw new ForbiddenException("Refresh token has already been revoked. Please sign in again.", "session_revoked");
         }
 
         if (existingToken.IsExpired)
         {
-            throw new DomainException("Refresh token has expired. Please sign in again.");
+            throw new DomainException("Refresh token has expired. Please sign in again.", "session_expired");
         }
 
         var user = await _userManager.FindByIdAsync(existingToken.UserId.ToString());
         if (user is null || user.IsDeleted || !user.IsActive)
         {
-            throw new ForbiddenException("Account is unavailable.");
+            throw new ForbiddenException("Account is unavailable.", "account_unavailable");
         }
 
         var newRefreshTokenValue = _tokenService.GenerateRefreshToken();
@@ -268,7 +268,7 @@ public class AuthService : IAuthService
         var result = await _userManager.UpdateAsync(user);
         if (!result.Succeeded)
         {
-            throw new DomainException("Failed to update user profile.");
+            throw new DomainException("Failed to update user profile.", "profile_update_failed");
         }
 
         var roles = await _userManager.GetRolesAsync(user);
@@ -326,7 +326,7 @@ public class AuthService : IAuthService
             var errors = result.Errors
                 .GroupBy(e => e.Code)
                 .ToDictionary(g => g.Key, g => g.Select(e => e.Description).ToArray());
-            throw new ValidationException(errors);
+            throw new ValidationException(errors, "identity." + errors.Keys.First());
         }
     }
 
@@ -349,7 +349,7 @@ public class AuthService : IAuthService
     public async Task ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken = default)
     {
         var user = await _userManager.FindByEmailAsync(request.Email.Trim())
-            ?? throw new DomainException("Invalid password reset request.");
+            ?? throw new DomainException("Invalid password reset request.", "reset_invalid");
 
         var result = await _userManager.ResetPasswordAsync(user, request.Token, request.NewPassword);
         if (!result.Succeeded)
@@ -357,7 +357,7 @@ public class AuthService : IAuthService
             var errors = result.Errors
                 .GroupBy(e => e.Code)
                 .ToDictionary(g => g.Key, g => g.Select(e => e.Description).ToArray());
-            throw new ValidationException(errors);
+            throw new ValidationException(errors, "identity." + errors.Keys.First());
         }
     }
 

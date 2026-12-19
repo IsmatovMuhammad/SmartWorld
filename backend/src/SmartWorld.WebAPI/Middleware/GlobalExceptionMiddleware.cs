@@ -79,7 +79,14 @@ public class GlobalExceptionMiddleware
         context.Response.ContentType = "application/json";
         context.Response.StatusCode = statusCode;
 
-        var response = ApiResponse<object>.Fail(statusCode, message, errors);
+        var (errorCode, errorArgs) = exception switch
+        {
+            DomainException domainEx => (domainEx.Code, domainEx.Args),
+            UnauthorizedAccessException => ("unauthorized", (IReadOnlyDictionary<string, string>?)null),
+            _ => ("server_error", null)
+        };
+
+        var response = ApiResponse<object>.Fail(statusCode, message, errors, errorCode, errorArgs);
         var json = JsonSerializer.Serialize(response, new JsonSerializerOptions
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase

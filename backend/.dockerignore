@@ -1,8 +1,27 @@
+# Build output
 **/bin/
 **/obj/
-.git/
+**/dist/
+
+# Dependencies (none in backend/, listed for safety)
+**/node_modules/
+
+# IDE / user files
 .vs/
+.vscode/
+.idea/
 **/*.user
+**/*.suo
+
+# Secrets / local environment
 **/.env
+**/.env.*
+# Development-only settings (contain the local SuperAdmin seed password); containers run in
+# Production and get secrets from environment variables, e.g. Seed__SuperAdmin__Password.
+**/appsettings.Development.json
+
+# VCS and Docker files themselves
+.git/
+.gitignore
 Dockerfile
 .dockerignore

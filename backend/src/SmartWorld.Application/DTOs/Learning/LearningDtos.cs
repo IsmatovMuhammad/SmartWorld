@@ -115,6 +115,7 @@ public record StudentCourseDto
     public string Title { get; init; } = string.Empty;
     public string Code { get; init; } = string.Empty;
     public string LevelTag { get; init; } = string.Empty;
+    public string Color { get; init; } = string.Empty;
     public string? Description { get; init; }
     public string GroupName { get; init; } = string.Empty;
     public string TeacherName { get; init; } = string.Empty;
@@ -128,7 +129,10 @@ public record CoinTransactionDto
     public Guid Id { get; init; }
     public int Amount { get; init; }
     public string Type { get; init; } = string.Empty;
+    /// <summary>English fallback text; clients build a translated text from Type + ReferenceTitle.</summary>
     public string Description { get; init; } = string.Empty;
+    /// <summary>For ExerciseCompletion: the exercise title (null if the exercise was deleted).</summary>
+    public string? ReferenceTitle { get; init; }
     public int BalanceAfter { get; init; }
     public DateTime CreatedAt { get; init; }
 }
@@ -171,6 +175,31 @@ public record StudentProfileDto
     public string Email { get; init; } = string.Empty;
     public string? PhoneNumber { get; init; }
     public bool IsActive { get; init; }
-    public List<string> Groups { get; init; } = [];
+    public DateTime JoinedAt { get; init; }
+    public string? ParentName { get; init; }
+    public string? ParentPhoneNumber { get; init; }
+    public List<ProfileGroupDto> Groups { get; init; } = [];
+    public AttendanceSummaryDto Attendance { get; init; } = new();
     public StudentProgressDto Progress { get; init; } = new();
+}
+
+public record ProfileGroupDto
+{
+    public Guid GroupId { get; init; }
+    public string GroupName { get; init; } = string.Empty;
+    public string CourseTitle { get; init; } = string.Empty;
+    public string CourseColor { get; init; } = string.Empty;
+    /// <summary>The group's CEFR level (A1 … C2).</summary>
+    public string Level { get; init; } = string.Empty;
+    public string TeacherName { get; init; } = string.Empty;
+    public DateTime JoinedAt { get; init; }
+}
+
+public record AttendanceSummaryDto
+{
+    public int Total { get; init; }
+    public int Present { get; init; }
+    public int Absent { get; init; }
+    public int Late { get; init; }
+    public int Excused { get; init; }
 }

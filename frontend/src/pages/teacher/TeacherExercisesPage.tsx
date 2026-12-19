@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
-import { teacherApi } from '../../lib/api';
-import { useApi } from '../../lib/useApi';
-import { extractApiError } from '../../lib/axios';
+import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
+import { teacherApi } from '../../lib/api';
+import { extractApiError } from '../../lib/axios';
+import { useApi } from '../../lib/useApi';
 import { CEFR_LEVELS, type TeacherExercise, type TeacherQuestion } from '../../types';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -18,6 +19,7 @@ type ExerciseForm = { id?: string; title: string; cefrLevel: string; description
 type QuestionForm = { exerciseId: string; id?: string; promptRu: string; promptTg: string; correctAnswer: string };
 
 export const TeacherExercisesPage: React.FC = () => {
+  const { t } = useLanguage();
   const { toast } = useToast();
   const state = useApi(() => teacherApi.exercises());
   const [levelFilter, setLevelFilter] = useState<string>('All');
@@ -25,6 +27,8 @@ export const TeacherExercisesPage: React.FC = () => {
   const [questionForm, setQuestionForm] = useState<QuestionForm | null>(null);
   const [deleting, setDeleting] = useState<{ kind: 'exercise' | 'question'; id: string; label: string } | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const newExercise = () => setExerciseForm({ title: '', cefrLevel: levelFilter === 'All' ? 'A1' : levelFilter, description: '', isPublished: true });
 
   const upsert = (ex: TeacherExercise) => {
     const list = state.data ?? [];
@@ -43,7 +47,7 @@ export const TeacherExercisesPage: React.FC = () => {
         isPublished: exerciseForm.isPublished,
       };
       upsert(exerciseForm.id ? await teacherApi.updateExercise(exerciseForm.id, payload) : await teacherApi.createExercise(payload));
-      toast('Exercise saved', 'success');
+      toast(t('teacher.exercises.saved'), 'success');
       setExerciseForm(null);
     } catch (err) {
       toast(extractApiError(err), 'error');
@@ -62,12 +66,8 @@ export const TeacherExercisesPage: React.FC = () => {
         promptTg: questionForm.promptTg || undefined,
         correctAnswer: questionForm.correctAnswer,
       };
-      upsert(
-        questionForm.id
-          ? await teacherApi.updateQuestion(questionForm.id, payload)
-          : await teacherApi.addQuestion(questionForm.exerciseId, payload),
-      );
-      toast('Question saved', 'success');
+      upsert(questionForm.id ? await teacherApi.updateQuestion(questionForm.id, payload) : await teacherApi.addQuestion(questionForm.exerciseId, payload));
+      toast(t('teacher.exercises.questionSaved'), 'success');
       setQuestionForm(questionForm.id ? null : { ...questionForm, promptRu: '', promptTg: '', correctAnswer: '' });
     } catch (err) {
       toast(extractApiError(err), 'error');
@@ -85,7 +85,7 @@ export const TeacherExercisesPage: React.FC = () => {
       } else {
         upsert(await teacherApi.deleteQuestion(deleting.id));
       }
-      toast('Deleted', 'info');
+      toast(t('common.deleted'), 'info');
     } catch (err) {
       toast(extractApiError(err), 'error');
     } finally {
@@ -99,24 +99,21 @@ export const TeacherExercisesPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Exercises & Questions"
-        description="Create exercises by level. Write the question in Russian and/or Tajik; the student types the English answer (no answer options)."
-        actions={
-          <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setExerciseForm({ title: '', cefrLevel: 'A1', description: '', isPublished: true })}>
-            New exercise
-          </Button>
-        }
+        title={t('teacher.exercises.title')}
+        description={t('teacher.exercises.subtitle')}
+        actions={<Button leftIcon={<Plus className="h-4 w-4" />} onClick={newExercise}>{t('teacher.exercises.new')}</Button>}
       />
 
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('col.level')}>
         {['All', ...CEFR_LEVELS].map((l) => (
           <button
             key={l}
             type="button"
+            aria-pressed={levelFilter === l}
             onClick={() => setLevelFilter(l)}
             className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold ${levelFilter === l ? 'bg-indigo-600 text-white' : 'border border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'}`}
           >
-            {l}
+            {l === 'All' ? t('common.all') : l}
           </button>
         ))}
       </div>
@@ -125,52 +122,59 @@ export const TeacherExercisesPage: React.FC = () => {
         {(list) => {
           const filtered = levelFilter === 'All' ? list : list.filter((e) => e.cefrLevel === levelFilter);
           if (filtered.length === 0) {
-            return <EmptyState icon={<Sparkles className="h-6 w-6" />} title="No data yet" description="You have not created any exercises for this level." />;
+            return (
+              <EmptyState
+                icon={<Sparkles className="h-6 w-6" />}
+                title={levelFilter === 'All' ? t('empty.exercises.teacher.title') : t('empty.exercises.teacher.levelTitle', { level: levelFilter })}
+                description={t('empty.exercises.teacher.desc')}
+                actionLabel={t('teacher.exercises.new')}
+                actionIcon={<Plus className="h-3.5 w-3.5" />}
+                onAction={newExercise}
+              />
+            );
           }
           return (
             <div className="space-y-4">
               {filtered.map((ex) => (
                 <Card key={ex.id} className="space-y-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Badge variant="indigo">{ex.cefrLevel}</Badge>
                         <h2 className="text-base font-semibold text-slate-900 dark:text-white">{ex.title}</h2>
-                        {!ex.isPublished && <Badge variant="amber">Draft</Badge>}
+                        {!ex.isPublished && <Badge variant="amber">{t('common.draft')}</Badge>}
                       </div>
-                      <p className="mt-1 text-xs text-slate-500">{ex.questions.length} questions · {ex.attemptsCount} attempts</p>
+                      <p className="mt-1 text-xs text-slate-500">{t('teacher.exercises.meta', { questions: ex.questions.length, attempts: ex.attemptsCount })}</p>
                       {ex.description && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{ex.description}</p>}
                     </div>
                     <div className="flex gap-1.5">
                       <Button size="sm" variant="outline" leftIcon={<Pencil className="h-3.5 w-3.5" />}
                         onClick={() => setExerciseForm({ id: ex.id, title: ex.title, cefrLevel: ex.cefrLevel, description: ex.description ?? '', isPublished: ex.isPublished })}>
-                        Edit
+                        {t('common.edit')}
                       </Button>
-                      <Button size="sm" variant="ghost" leftIcon={<Trash2 className="h-3.5 w-3.5" />}
-                        onClick={() => setDeleting({ kind: 'exercise', id: ex.id, label: ex.title })}>
-                        Delete
+                      <Button size="sm" variant="ghost" leftIcon={<Trash2 className="h-3.5 w-3.5" />} onClick={() => setDeleting({ kind: 'exercise', id: ex.id, label: ex.title })}>
+                        {t('common.delete')}
                       </Button>
                     </div>
                   </div>
                   <div className="space-y-1.5">
-                    {ex.questions.length === 0 && <p className="text-xs text-slate-500">No questions yet. Students only see exercises that have questions.</p>}
+                    {ex.questions.length === 0 && <p className="text-xs text-slate-500">{t('teacher.exercises.noQuestions')}</p>}
                     {ex.questions.map((q, i) => (
                       <div key={q.id} className="flex items-start justify-between gap-3 rounded-lg border border-slate-100 px-3 py-2 text-sm dark:border-slate-800">
                         <div className="min-w-0">
                           {q.promptRu && <p><span className="mr-1 text-[10px] font-bold text-slate-400">RU</span>{i + 1}. {q.promptRu}</p>}
                           {q.promptTg && <p><span className="mr-1 text-[10px] font-bold text-slate-400">TJ</span>{!q.promptRu && `${i + 1}. `}{q.promptTg}</p>}
-                          <p className="text-xs text-emerald-600">Answer: {q.correctAnswer}</p>
+                          <p className="text-xs text-emerald-600">{t('teacher.exercises.answer', { answer: q.correctAnswer })}</p>
                         </div>
                         <div className="flex shrink-0 gap-1">
-                          <Button size="sm" variant="ghost" onClick={() => editQuestion(ex.id, q)}><Pencil className="h-3.5 w-3.5" /></Button>
-                          <Button size="sm" variant="ghost" onClick={() => setDeleting({ kind: 'question', id: q.id, label: q.promptRu || q.promptTg || '' })}><Trash2 className="h-3.5 w-3.5" /></Button>
+                          <Button size="sm" variant="ghost" aria-label={t('common.edit')} title={t('common.edit')} onClick={() => editQuestion(ex.id, q)}><Pencil className="h-3.5 w-3.5" /></Button>
+                          <Button size="sm" variant="ghost" aria-label={t('common.delete')} title={t('common.delete')} onClick={() => setDeleting({ kind: 'question', id: q.id, label: q.promptRu || q.promptTg || '' })}><Trash2 className="h-3.5 w-3.5" /></Button>
                         </div>
                       </div>
                     ))}
                   </div>
-                  <Button size="sm" variant="outline" leftIcon={<Plus className="h-3.5 w-3.5" />}
-                    onClick={() => setQuestionForm({ exerciseId: ex.id, promptRu: '', promptTg: '', correctAnswer: '' })}>
-                    Add question
+                  <Button size="sm" variant="outline" leftIcon={<Plus className="h-3.5 w-3.5" />} onClick={() => setQuestionForm({ exerciseId: ex.id, promptRu: '', promptTg: '', correctAnswer: '' })}>
+                    {t('teacher.exercises.addQuestion')}
                   </Button>
                 </Card>
               ))}
@@ -179,39 +183,40 @@ export const TeacherExercisesPage: React.FC = () => {
         }}
       </AsyncView>
 
-      <Modal open={Boolean(exerciseForm)} onClose={() => setExerciseForm(null)} title={exerciseForm?.id ? 'Edit exercise' : 'New exercise'}>
+      <Modal open={Boolean(exerciseForm)} onClose={() => setExerciseForm(null)} title={exerciseForm?.id ? t('teacher.exercises.edit') : t('teacher.exercises.new')}>
         {exerciseForm && (
           <form onSubmit={saveExercise} className="space-y-4">
-            <Input label="Title" required value={exerciseForm.title} onChange={(e) => setExerciseForm({ ...exerciseForm, title: e.target.value })} />
-            <FormSelect label="Level" value={exerciseForm.cefrLevel} onChange={(e) => setExerciseForm({ ...exerciseForm, cefrLevel: e.target.value })}>
+            <Input id="ex-title" label={t('field.Title')} required value={exerciseForm.title} onChange={(e) => setExerciseForm({ ...exerciseForm, title: e.target.value })} />
+            <FormSelect id="ex-level" label={t('col.level')} value={exerciseForm.cefrLevel} onChange={(e) => setExerciseForm({ ...exerciseForm, cefrLevel: e.target.value })}>
               {CEFR_LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
             </FormSelect>
-            <FormTextarea label="Description (optional)" value={exerciseForm.description} onChange={(e) => setExerciseForm({ ...exerciseForm, description: e.target.value })} />
-            <Checkbox label="Published (visible to students of my groups at this level)" checked={exerciseForm.isPublished} onChange={(v) => setExerciseForm({ ...exerciseForm, isPublished: v })} />
+            <FormTextarea id="ex-desc" label={t('form.descriptionOptional')} value={exerciseForm.description} onChange={(e) => setExerciseForm({ ...exerciseForm, description: e.target.value })} />
+            <Checkbox label={t('teacher.exercises.publishedHint')} checked={exerciseForm.isPublished} onChange={(v) => setExerciseForm({ ...exerciseForm, isPublished: v })} />
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setExerciseForm(null)}>Cancel</Button>
-              <Button type="submit" isLoading={saving}>Save</Button>
+              <Button type="button" variant="outline" onClick={() => setExerciseForm(null)}>{t('common.cancel')}</Button>
+              <Button type="submit" isLoading={saving}>{t('common.save')}</Button>
             </div>
           </form>
         )}
       </Modal>
 
-      <Modal open={Boolean(questionForm)} onClose={() => setQuestionForm(null)} title={questionForm?.id ? 'Edit question' : 'Add question'}>
+      <Modal open={Boolean(questionForm)} onClose={() => setQuestionForm(null)} title={questionForm?.id ? t('teacher.exercises.editQuestion') : t('teacher.exercises.addQuestion')}>
         {questionForm && (
           <form onSubmit={saveQuestion} className="space-y-4">
-            <Input label="Question (Russian)" placeholder="Например: Как по-английски «яблоко»?" value={questionForm.promptRu} onChange={(e) => setQuestionForm({ ...questionForm, promptRu: e.target.value })} />
-            <Input label="Question (Tajik)" placeholder="Масалан: «Себ» бо забони англисӣ чӣ мешавад?" value={questionForm.promptTg} onChange={(e) => setQuestionForm({ ...questionForm, promptTg: e.target.value })} />
+            <Input id="q-ru" label={t('teacher.exercises.promptRu')} placeholder="Например: Как по-английски «яблоко»?" value={questionForm.promptRu} onChange={(e) => setQuestionForm({ ...questionForm, promptRu: e.target.value })} />
+            <Input id="q-tg" label={t('teacher.exercises.promptTg')} placeholder="Масалан: «Себ» бо забони англисӣ чӣ мешавад?" value={questionForm.promptTg} onChange={(e) => setQuestionForm({ ...questionForm, promptTg: e.target.value })} />
             <Input
-              label="Correct answer (English)"
+              id="q-answer"
+              label={t('teacher.exercises.correctAnswer')}
               required
               placeholder="apple"
-              hint="Not case-sensitive. Separate several accepted answers with ';'"
+              hint={t('teacher.exercises.answerHint')}
               value={questionForm.correctAnswer}
               onChange={(e) => setQuestionForm({ ...questionForm, correctAnswer: e.target.value })}
             />
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setQuestionForm(null)}>Close</Button>
-              <Button type="submit" isLoading={saving} disabled={!questionForm.promptRu.trim() && !questionForm.promptTg.trim()}>Save</Button>
+              <Button type="button" variant="outline" onClick={() => setQuestionForm(null)}>{t('common.close')}</Button>
+              <Button type="submit" isLoading={saving} disabled={!questionForm.promptRu.trim() && !questionForm.promptTg.trim()}>{t('common.save')}</Button>
             </div>
           </form>
         )}
@@ -219,9 +224,9 @@ export const TeacherExercisesPage: React.FC = () => {
 
       <ConfirmDialog
         open={Boolean(deleting)}
-        title={deleting?.kind === 'exercise' ? 'Delete exercise' : 'Delete question'}
-        message={`Delete "${deleting?.label ?? ''}"? Students' attempts for it will be deleted too.`}
-        confirmLabel="Delete"
+        title={deleting?.kind === 'exercise' ? t('teacher.exercises.deleteExercise') : t('teacher.exercises.deleteQuestion')}
+        message={t('teacher.exercises.deleteConfirm', { label: deleting?.label ?? '' })}
+        confirmLabel={t('common.delete')}
         onCancel={() => setDeleting(null)}
         onConfirm={() => void confirmDelete()}
       />

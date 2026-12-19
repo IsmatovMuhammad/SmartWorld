@@ -159,7 +159,7 @@ public class UserManagementService : IUserManagementService
             await _db.Attendances.IgnoreQueryFilters().AnyAsync(a => a.TeacherId == teacherId, ct);
         if (hasDependencies)
         {
-            throw new ConflictException("This teacher still has groups (or homework/exams/attendance). Reassign or delete the groups first.");
+            throw new ConflictException("This teacher still has groups (or homework/exams/attendance). Reassign or delete the groups first.", "teacher_has_groups");
         }
 
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
@@ -188,6 +188,8 @@ public class UserManagementService : IUserManagementService
                    LastName = s.LastName,
                    Email = u.Email ?? string.Empty,
                    PhoneNumber = s.PhoneNumber,
+                   ParentName = s.ParentName,
+                   ParentPhoneNumber = s.ParentPhoneNumber,
                    IsActive = u.IsActive,
                    GroupsCount = s.GroupEnrollments.Count(gs => gs.IsActive),
                    CreatedAt = s.CreatedAt
@@ -197,13 +199,16 @@ public class UserManagementService : IUserManagementService
     {
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
         var user = await CreateIdentityUserAsync(request, Roles.Student);
-        // A new student starts from zero: no coins, no streak, no progress.
+        // A new student starts from zero: no coins, no streak, no progress, and no group or teacher.
+        // Group membership is only ever created explicitly (by an admin, or by the teacher of that group).
         var student = new Student
         {
             UserId = user.Id,
             FirstName = user.FirstName,
             LastName = user.LastName,
             PhoneNumber = user.PhoneNumber,
+            ParentName = Optional(request.ParentName, 150),
+            ParentPhoneNumber = Optional(request.ParentPhoneNumber, 30),
             IsActive = true
         };
         _db.Students.Add(student);
@@ -222,6 +227,8 @@ public class UserManagementService : IUserManagementService
         student.FirstName = user.FirstName;
         student.LastName = user.LastName;
         student.PhoneNumber = user.PhoneNumber;
+        student.ParentName = Optional(request.ParentName, 150);
+        student.ParentPhoneNumber = Optional(request.ParentPhoneNumber, 30);
         student.IsActive = user.IsActive;
         Audit(_db, actor, "Update", "Student", student.Id, new { user.Email, user.IsActive });
         await _db.SaveChangesAsync(ct);
@@ -235,7 +242,7 @@ public class UserManagementService : IUserManagementService
 
         if (await _db.Payments.IgnoreQueryFilters().AnyAsync(p => p.StudentId == studentId, ct))
         {
-            throw new ConflictException("This student has payment records and cannot be deleted. Deactivate the account instead.");
+            throw new ConflictException("This student has payment records and cannot be deleted. Deactivate the account instead.", "student_has_payments");
         }
 
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
@@ -280,7 +287,7 @@ public class UserManagementService : IUserManagementService
         // The SuperAdmin role can never be assigned through the API: exactly one SuperAdmin exists (seeded).
         if (role == Roles.SuperAdmin)
         {
-            throw new ForbiddenException("Creating another SuperAdmin is not allowed.");
+            throw new ForbiddenException("Creating another SuperAdmin is not allowed.", "superadmin_single");
         }
 
         var firstName = Required(request.FirstName, "FirstName", 100);
@@ -288,15 +295,15 @@ public class UserManagementService : IUserManagementService
         var email = Required(request.Email, "Email", 256).ToLowerInvariant();
         if (!email.Contains('@'))
         {
-            throw new ValidationException(new Dictionary<string, string[]> { ["Email"] = ["Email is not valid."] });
+            throw ValidationException.Field("Email", "invalid_email", "Email is not valid.");
         }
         if (string.IsNullOrWhiteSpace(request.Password))
         {
-            throw new ValidationException(new Dictionary<string, string[]> { ["Password"] = ["Password is required."] });
+            throw ValidationException.Field("Password", "required", "Password is required.");
         }
         if (await _userManager.FindByEmailAsync(email) is not null)
         {
-            throw new ConflictException($"An account with email '{email}' already exists.");
+            throw new ConflictException($"An account with email '{email}' already exists.", "email_exists", new Dictionary<string, string> { ["email"] = email });
         }
 
         var user = new ApplicationUser
@@ -356,11 +363,11 @@ public class UserManagementService : IUserManagementService
             ?? throw new NotFoundException("User", userId);
         if (await _userManager.IsInRoleAsync(user, Roles.SuperAdmin))
         {
-            throw new ForbiddenException("The SuperAdmin account cannot be modified or deleted here.");
+            throw new ForbiddenException("The SuperAdmin account cannot be modified or deleted here.", "superadmin_protected");
         }
         if (!await _userManager.IsInRoleAsync(user, expectedRole))
         {
-            throw new ForbiddenException($"Target user is not a {expectedRole}.");
+            throw new ForbiddenException($"Target user is not a {expectedRole}.", "wrong_user_role", new Dictionary<string, string> { ["role"] = expectedRole });
         }
     }
 
@@ -370,7 +377,7 @@ public class UserManagementService : IUserManagementService
         if (user is null) return;
         if (await _userManager.IsInRoleAsync(user, Roles.SuperAdmin))
         {
-            throw new ForbiddenException("The SuperAdmin account cannot be deleted.");
+            throw new ForbiddenException("The SuperAdmin account cannot be deleted.", "superadmin_protected");
         }
 
         await _db.RefreshTokens.IgnoreQueryFilters().Where(t => t.UserId == userId).ExecuteDeleteAsync(ct);

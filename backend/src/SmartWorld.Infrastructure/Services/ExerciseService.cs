@@ -45,7 +45,7 @@ public class ExerciseService : IExerciseService
         var teacherId = await GetTeacherIdAsync(_db, actor.UserId, ct);
         var exercise = await _db.Exercises.FirstOrDefaultAsync(e => e.Id == exerciseId, ct)
             ?? throw new NotFoundException("Exercise", exerciseId);
-        if (exercise.TeacherId != teacherId) throw new ForbiddenException("You can only edit your own exercises.");
+        if (exercise.TeacherId != teacherId) throw new ForbiddenException("You can only edit your own exercises.", "forbidden_exercise_edit");
         return exercise;
     }
 
@@ -132,10 +132,7 @@ public class ExerciseService : IExerciseService
         var tg = Optional(request.PromptTg, 1000);
         if (ru is null && tg is null)
         {
-            throw new ValidationException(new Dictionary<string, string[]>
-            {
-                ["Prompt"] = ["Enter the question text in Russian and/or Tajik."]
-            });
+            throw ValidationException.Field("Prompt", "prompt_required", "Enter the question text in Russian and/or Tajik.");
         }
         question.PromptRu = ru;
         question.PromptTg = tg;

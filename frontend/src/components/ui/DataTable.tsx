@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Search, SearchX } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 import { cn } from '../../lib/format';
-import { EmptyState } from './EmptyState';
+import { EmptyState, type EmptyStateProps } from './EmptyState';
 
 export interface Column<T> {
   key: string;
@@ -17,22 +18,24 @@ interface DataTableProps<T> {
   searchPlaceholder?: string;
   searchFilter?: (row: T, query: string) => boolean;
   pageSize?: number;
-  emptyTitle?: string;
-  emptyDescription?: string;
+  /** Shown when there is no data at all (page-specific text, icon and optional action). */
+  empty: EmptyStateProps;
   toolbarExtra?: React.ReactNode;
+  onRowClick?: (row: T) => void;
 }
 
 export function DataTable<T>({
   data,
   columns,
   keyExtractor,
-  searchPlaceholder = 'Search...',
+  searchPlaceholder,
   searchFilter,
-  pageSize = 6,
-  emptyTitle = 'No matching records',
-  emptyDescription = 'Try adjusting your search or filter criteria.',
+  pageSize = 8,
+  empty,
   toolbarExtra,
+  onRowClick,
 }: DataTableProps<T>) {
+  const { t } = useLanguage();
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
 
@@ -49,6 +52,8 @@ export function DataTable<T>({
     return filtered.slice(start, start + pageSize);
   }, [filtered, safePage, pageSize]);
 
+  if (data.length === 0) return <EmptyState {...empty} />;
+
   return (
     <div className="space-y-4">
       {(searchFilter || toolbarExtra) && (
@@ -63,8 +68,9 @@ export function DataTable<T>({
                   setQuery(e.target.value);
                   setPage(1);
                 }}
-                placeholder={searchPlaceholder}
-                className="h-9 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                placeholder={searchPlaceholder ?? t('table.search')}
+                aria-label={searchPlaceholder ?? t('table.search')}
+                className="h-9 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
             </div>
           ) : (
@@ -75,7 +81,7 @@ export function DataTable<T>({
       )}
 
       {paginated.length === 0 ? (
-        <EmptyState title={emptyTitle} description={emptyDescription} />
+        <EmptyState icon={<SearchX className="h-6 w-6" />} title={t('table.noResultsTitle')} description={t('table.noResultsDesc')} />
       ) : (
         <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900">
           <div className="overflow-x-auto">
@@ -93,7 +99,11 @@ export function DataTable<T>({
                 {paginated.map((row) => (
                   <tr
                     key={keyExtractor(row)}
-                    className="transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                    onClick={onRowClick ? () => onRowClick(row) : undefined}
+                    className={cn(
+                      'transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40',
+                      onRowClick && 'cursor-pointer',
+                    )}
                   >
                     {columns.map((col) => (
                       <td key={col.key} className={cn('px-4 py-3.5 text-slate-700 dark:text-slate-200', col.className)}>
@@ -109,16 +119,19 @@ export function DataTable<T>({
           {totalPages > 1 && (
             <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
               <span>
-                Showing {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, filtered.length)} of{' '}
-                {filtered.length}
+                {t('table.showing', {
+                  from: (safePage - 1) * pageSize + 1,
+                  to: Math.min(safePage * pageSize, filtered.length),
+                  total: filtered.length,
+                })}
               </span>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   disabled={safePage <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
-                  aria-label="Previous page"
+                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                  aria-label={t('table.prevPage')}
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -129,8 +142,8 @@ export function DataTable<T>({
                   type="button"
                   disabled={safePage >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
-                  aria-label="Next page"
+                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                  aria-label={t('table.nextPage')}
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>

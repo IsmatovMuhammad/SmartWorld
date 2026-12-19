@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/format';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface ModalProps {
   open: boolean;
@@ -27,6 +28,7 @@ export const Modal: React.FC<ModalProps> = ({
   maxWidth = 'md',
   children,
 }) => {
+  const { t } = useLanguage();
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -47,6 +49,9 @@ export const Modal: React.FC<ModalProps> = ({
             className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
           />
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
@@ -67,7 +72,7 @@ export const Modal: React.FC<ModalProps> = ({
                 type="button"
                 onClick={onClose}
                 className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 cursor-pointer"
-                aria-label="Close modal"
+                aria-label={t('common.close')}
               >
                 <X className="h-5 w-5" />
               </button>

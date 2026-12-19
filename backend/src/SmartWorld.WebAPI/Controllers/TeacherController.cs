@@ -48,6 +48,10 @@ public class TeacherController : ApiControllerBase
     public async Task<ActionResult<ApiResponse<List<GroupDto>>>> Groups(CancellationToken ct) =>
         OkData(await _academic.GetTeacherGroupsAsync(CurrentActor, ct));
 
+    [HttpGet("groups/{id:guid}")]
+    public async Task<ActionResult<ApiResponse<GroupDto>>> Group(Guid id, CancellationToken ct) =>
+        OkData(await _academic.GetTeacherGroupAsync(id, CurrentActor, ct));
+
     [HttpPost("groups/{id:guid}/students")]
     public async Task<ActionResult<ApiResponse<GroupDto>>> AddMember(Guid id, [FromBody] AddGroupMemberRequest request, CancellationToken ct) =>
         OkData(await _academic.AddStudentToGroupAsync(id, request.StudentId, CurrentActor, ct), "Student added to group.");
@@ -64,7 +68,7 @@ public class TeacherController : ApiControllerBase
 
     [HttpGet("students/search")]
     public async Task<ActionResult<ApiResponse<List<StudentLookupDto>>>> SearchStudents([FromQuery] string q, CancellationToken ct) =>
-        OkData(await _academic.SearchStudentsAsync(q, ct));
+        OkData(await _academic.SearchStudentsAsync(q, CurrentActor, ct));
 
     [HttpGet("students/{id:guid}")]
     public async Task<ActionResult<ApiResponse<StudentProfileDto>>> Student(Guid id, CancellationToken ct) =>

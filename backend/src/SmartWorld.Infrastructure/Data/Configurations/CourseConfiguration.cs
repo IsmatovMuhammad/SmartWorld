@@ -17,6 +17,7 @@ public class CourseConfiguration : IEntityTypeConfiguration<Course>
         builder.Property(x => x.LevelTag).IsRequired().HasMaxLength(20);
         builder.Property(x => x.Price).HasPrecision(18, 2);
         builder.Property(x => x.ThumbnailUrl).HasMaxLength(500);
+        builder.Property(x => x.Color).IsRequired().HasMaxLength(7).HasDefaultValue(Course.DefaultColor);
 
         builder.HasOne(x => x.Branch)
             .WithMany(b => b.Courses)

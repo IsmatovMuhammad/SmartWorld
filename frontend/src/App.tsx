@@ -27,6 +27,7 @@ import { StudentMessagesPage } from './pages/student/StudentMessagesPage';
 
 import { TeacherDashboardPage } from './pages/teacher/TeacherDashboardPage';
 import { TeacherGroupsPage } from './pages/teacher/TeacherGroupsPage';
+import { TeacherGroupDetailsPage } from './pages/teacher/TeacherGroupDetailsPage';
 import { TeacherStudentsPage } from './pages/teacher/TeacherStudentsPage';
 import { TeacherExercisesPage } from './pages/teacher/TeacherExercisesPage';
 import { TeacherHomeworkPage } from './pages/teacher/TeacherHomeworkPage';
@@ -93,6 +94,7 @@ const router = createBrowserRouter(
           <Route element={<AppShell />}>
             <Route path="/teacher/dashboard" element={<TeacherDashboardPage />} />
             <Route path="/teacher/groups" element={<TeacherGroupsPage />} />
+            <Route path="/teacher/groups/:groupId" element={<TeacherGroupDetailsPage />} />
             <Route path="/teacher/students" element={<TeacherStudentsPage />} />
             <Route path="/teacher/exercises" element={<TeacherExercisesPage />} />
             <Route path="/teacher/homework" element={<TeacherHomeworkPage />} />

@@ -150,7 +150,22 @@ public class AuthController : ControllerBase
             var errors = result.Errors
                 .GroupBy(e => e.PropertyName)
                 .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
-            throw new ValidationException(errors);
+
+            // Translate the first failure into a stable error code the client can localize.
+            var first = result.Errors[0];
+            var args = new Dictionary<string, string> { ["field"] = first.PropertyName };
+            var code = first.ErrorCode switch
+            {
+                "NotEmptyValidator" => "required",
+                "EmailValidator" => "invalid_email",
+                "MinimumLengthValidator" => "too_short",
+                "MaximumLengthValidator" => "too_long",
+                "RegularExpressionValidator" => "password_weak",
+                _ => "validation"
+            };
+            if (first.FormattedMessagePlaceholderValues?.TryGetValue("MinLength", out var min) == true) args["min"] = min?.ToString() ?? "";
+            if (first.FormattedMessagePlaceholderValues?.TryGetValue("MaxLength", out var max) == true) args["max"] = max?.ToString() ?? "";
+            throw new ValidationException(errors, code, args);
         }
     }
 }

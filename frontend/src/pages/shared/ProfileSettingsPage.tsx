@@ -1,21 +1,27 @@
 import React, { useState } from 'react';
-import { KeyRound, Save, UserCheck } from 'lucide-react';
+import { KeyRound, Save } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
+import { LANGUAGES, languageFromServer, type TranslationKey } from '../../i18n';
 import { authApi, extractApiError } from '../../lib/axios';
 import { Card } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
+import { FormSelect, PageHeader } from '../../components/ui/PageParts';
 
 export const ProfileSettingsPage: React.FC = () => {
   const { user, updateUserLocal } = useAuth();
+  const { t, language, setLanguage } = useLanguage();
   const { toast } = useToast();
 
   const [firstName, setFirstName] = useState(user?.firstName ?? '');
   const [lastName, setLastName] = useState(user?.lastName ?? '');
   const [phoneNumber, setPhoneNumber] = useState(user?.phoneNumber ?? '');
-  const [languagePreference, setLanguagePreference] = useState<number>(user?.languagePreference ?? 1);
+  // Preselect the language currently in use, so saving keeps what the user sees.
+  const [languagePreference, setLanguagePreference] = useState<number>(
+    LANGUAGES.find((l) => l.code === language)?.serverValue ?? user?.languagePreference ?? 1,
+  );
   const [savingProfile, setSavingProfile] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState('');
@@ -36,9 +42,11 @@ export const ProfileSettingsPage: React.FC = () => {
         languagePreference,
       });
       updateUserLocal(updated);
-      toast('Profile updated on SmartWorld API', 'success');
+      const lang = languageFromServer(languagePreference);
+      if (lang) setLanguage(lang);
+      toast(t('profile.saved'), 'success');
     } catch (err) {
-      toast(extractApiError(err, 'Could not update profile.'), 'error');
+      toast(extractApiError(err), 'error');
     } finally {
       setSavingProfile(false);
     }
@@ -51,9 +59,9 @@ export const ProfileSettingsPage: React.FC = () => {
       await authApi.changePassword(currentPassword, newPassword);
       setCurrentPassword('');
       setNewPassword('');
-      toast('Password updated successfully', 'success');
+      toast(t('profile.passwordChanged'), 'success');
     } catch (err) {
-      toast(extractApiError(err, 'Could not change password.'), 'error');
+      toast(extractApiError(err), 'error');
     } finally {
       setSavingPassword(false);
     }
@@ -61,103 +69,45 @@ export const ProfileSettingsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Profile &amp; Settings</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Connected directly to <code className="text-xs">/api/auth/me</code> and{' '}
-            <code className="text-xs">/api/auth/change-password</code>.
-          </p>
-        </div>
-        <Badge variant="emerald">
-          <UserCheck className="h-3.5 w-3.5" />
-          Live Backend Sync
-        </Badge>
-      </div>
+      <PageHeader title={t('profile.title')} description={t('profile.subtitle')} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">Personal Information</h2>
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white">{t('profile.personal')}</h2>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Role: <strong className="text-slate-800 dark:text-slate-200">{user.role}</strong> · Branch:{' '}
-            {user.branchName || 'Central Campus'}
+            {t('profile.roleBranch', {
+              role: t(`role.${user.role}` as TranslationKey),
+              branch: user.branchName || t('common.dash'),
+            })}
           </p>
 
           <form onSubmit={handleSaveProfile} className="mt-5 space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Input
-                label="First Name"
-                required
-                value={firstName}
-                onChange={(e) => setFirstName(e.target.value)}
-              />
-              <Input
-                label="Last Name"
-                required
-                value={lastName}
-                onChange={(e) => setLastName(e.target.value)}
-              />
+              <Input id="profile-first" label={t('field.FirstName')} required value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+              <Input id="profile-last" label={t('field.LastName')} required value={lastName} onChange={(e) => setLastName(e.target.value)} />
             </div>
-
-            <Input label="Email Address" value={user.email} disabled />
-
-            <Input
-              label="Phone Number"
-              value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
-              placeholder="+992 90 000 0000"
-            />
-
-            <div className="space-y-1.5">
-              <label className="block text-xs font-semibold tracking-wide text-slate-700 uppercase dark:text-slate-300">
-                Preferred Language
-              </label>
-              <select
-                value={languagePreference}
-                onChange={(e) => setLanguagePreference(Number(e.target.value))}
-                className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-              >
-                <option value={1}>English</option>
-                <option value={2}>Русский</option>
-                <option value={3}>Тоҷикӣ</option>
-              </select>
-            </div>
-
+            <Input id="profile-email" label={t('field.Email')} value={user.email} disabled />
+            <Input id="profile-phone" label={t('field.PhoneNumber')} value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="+992 90 000 0000" />
+            <FormSelect id="profile-language" label={t('profile.language')} value={languagePreference} onChange={(e) => setLanguagePreference(Number(e.target.value))}>
+              {LANGUAGES.map((l) => (
+                <option key={l.code} value={l.serverValue}>{l.label}</option>
+              ))}
+            </FormSelect>
             <Button type="submit" isLoading={savingProfile} leftIcon={<Save className="h-4 w-4" />}>
-              Save Profile
+              {t('profile.save')}
             </Button>
           </form>
         </Card>
 
         <Card>
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">Security &amp; Password</h2>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Update your ASP.NET Core Identity password. Requires uppercase, lowercase, and at least one digit.
-          </p>
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white">{t('profile.security')}</h2>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t('profile.securityHint')}</p>
 
           <form onSubmit={handleChangePassword} className="mt-5 space-y-4">
-            <Input
-              label="Current Password"
-              type="password"
-              required
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-            />
-            <Input
-              label="New Password"
-              type="password"
-              required
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              hint="Minimum 8 characters."
-            />
-            <Button
-              type="submit"
-              variant="secondary"
-              isLoading={savingPassword}
-              leftIcon={<KeyRound className="h-4 w-4" />}
-            >
-              Update Password
+            <Input id="profile-current-password" label={t('profile.currentPassword')} type="password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
+            <Input id="profile-new-password" label={t('profile.newPassword')} type="password" required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} hint={t('form.passwordHint')} />
+            <Button type="submit" variant="secondary" isLoading={savingPassword} leftIcon={<KeyRound className="h-4 w-4" />}>
+              {t('profile.updatePassword')}
             </Button>
           </form>
         </Card>
