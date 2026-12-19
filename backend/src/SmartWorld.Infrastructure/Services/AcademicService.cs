@@ -472,15 +472,42 @@ public class AcademicService : IAcademicService
             ?? throw new NotFoundException("Student", studentId);
         if (!student.IsActive) throw new ConflictException("This student account is deactivated.", "student_deactivated");
 
-        if (await _db.GroupStudents.AnyAsync(gs => gs.GroupId == groupId && gs.StudentId == studentId, ct))
+        var existing = await _db.GroupStudents.FirstOrDefaultAsync(gs => gs.GroupId == groupId && gs.StudentId == studentId, ct);
+        if (existing is { IsActive: true })
             throw new ConflictException("The student is already in this group.", "already_member");
+
+        if (!group.IsActive) throw new ConflictException("This group is deactivated.", "group_inactive");
 
         var count = await _db.GroupStudents.CountAsync(gs => gs.GroupId == groupId && gs.IsActive, ct);
         if (count >= group.MaxCapacity) throw new ConflictException("The group is full.", "group_full");
 
-        _db.GroupStudents.Add(new GroupStudent { GroupId = groupId, StudentId = studentId, JoinedAt = DateTime.UtcNow, IsActive = true });
+        if (existing != null)
+        {
+            // Coming back to a group they left earlier: billing restarts from today, or right after the
+            // last month already billed for this group, so the same month is never billed twice.
+            var lastBilledEnd = await _db.Payments.IgnoreQueryFilters()
+                .Where(p => p.StudentId == studentId && p.GroupId == groupId && p.PeriodEnd != null)
+                .MaxAsync(p => p.PeriodEnd, ct);
+            var rejoin = DateTime.UtcNow;
+            if (lastBilledEnd is { } end && end >= Today)
+                rejoin = end.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            existing.IsActive = true;
+            existing.LeftAt = null;
+            existing.JoinedAt = rejoin;
+        }
+        else
+        {
+            _db.GroupStudents.Add(new GroupStudent { GroupId = groupId, StudentId = studentId, JoinedAt = DateTime.UtcNow, IsActive = true });
+        }
+
+        var course = await _db.Courses.AsNoTracking().FirstAsync(c => c.Id == group.CourseId, ct);
+        await PaymentService.EnsureEnrollmentAsync(_db, studentId, course, ct);
+
         Audit(_db, actor, "AddMember", "Group", groupId, new { studentId });
         await _db.SaveChangesAsync(ct);
+
+        // The first month is billed immediately.
+        await PaymentService.SyncAsync(_db, studentId, ct);
         return await GetGroupAsync(groupId, ct);
     }
 
@@ -488,10 +515,14 @@ public class AcademicService : IAcademicService
     {
         await GetGroupForMembershipAsync(groupId, actor, ct);
 
-        var removed = await _db.GroupStudents.IgnoreQueryFilters()
-            .Where(gs => gs.GroupId == groupId && gs.StudentId == studentId)
-            .ExecuteDeleteAsync(ct);
-        if (removed == 0) throw new NotFoundException("The student is not a member of this group.", "not_member");
+        // Bill any month that already started before the student leaves, then keep the membership as history.
+        await PaymentService.SyncAsync(_db, studentId, ct);
+
+        var membership = await _db.GroupStudents
+            .FirstOrDefaultAsync(gs => gs.GroupId == groupId && gs.StudentId == studentId && gs.IsActive, ct)
+            ?? throw new NotFoundException("The student is not a member of this group.", "not_member");
+        membership.IsActive = false;
+        membership.LeftAt = DateTime.UtcNow;
 
         Audit(_db, actor, "RemoveMember", "Group", groupId, new { studentId });
         await _db.SaveChangesAsync(ct);

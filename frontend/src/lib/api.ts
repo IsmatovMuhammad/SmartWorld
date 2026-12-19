@@ -8,6 +8,11 @@ import type {
   BranchPayload,
   CertificateRecord,
   CoinTransaction,
+  CoinWallet,
+  DebtorRecord,
+  PaymentTransactionRecord,
+  RecordPaymentPayload,
+  StudentPaymentResult,
   Course,
   CoursePayload,
   CreateUserPayload,
@@ -69,6 +74,7 @@ export const superAdminApi = {
   users: () => get<SystemUser[]>('/superadmin/users'),
   auditLogs: () => get<AuditLogRecord[]>('/superadmin/audit-logs'),
   settings: () => get<SystemSettingRecord[]>('/superadmin/settings'),
+  updateSetting: (id: string, value: string) => put<SystemSettingRecord>(`/superadmin/settings/${id}`, { value }),
 };
 
 export const branchApi = {
@@ -108,7 +114,11 @@ export const adminApi = {
   addMember: (groupId: string, studentId: string) => post<Group>(`/admin/groups/${groupId}/students`, { studentId }),
   removeMember: (groupId: string, studentId: string) => del<Group>(`/admin/groups/${groupId}/students/${studentId}`),
   schedules: () => get<ScheduleRecord[]>('/admin/schedules'),
-  payments: () => get<PaymentRecord[]>('/admin/payments'),
+  payments: (studentId?: string) => get<PaymentRecord[]>('/admin/payments', studentId ? { studentId } : undefined),
+  debtors: () => get<DebtorRecord[]>('/admin/debtors'),
+  paymentTransactions: () => get<PaymentTransactionRecord[]>('/admin/payments/transactions'),
+  payInvoice: (paymentId: string, p: RecordPaymentPayload) => post<PaymentRecord>(`/admin/payments/${paymentId}/pay`, p),
+  payStudent: (studentId: string, p: RecordPaymentPayload) => post<StudentPaymentResult>(`/admin/students/${studentId}/pay`, p),
   expenses: () => get<ExpenseRecord[]>('/admin/expenses'),
 };
 
@@ -145,6 +155,9 @@ export const studentApi = {
   submitExercise: (id: string, answers: Array<{ questionId: string; answer: string }>) =>
     post<ExerciseResult>(`/student/exercises/${id}/submit`, { answers }),
   coins: () => get<CoinTransaction[]>('/student/coins'),
+  wallet: () => get<CoinWallet>('/student/coins/wallet'),
+  convertCoins: (coins?: number) => post<CoinWallet>('/student/coins/convert', { coins }),
+  payments: () => get<PaymentRecord[]>('/student/payments'),
   schedules: () => get<ScheduleRecord[]>('/student/schedules'),
   attendance: () => get<AttendanceRecord[]>('/student/attendance'),
   homework: () => get<HomeworkRecord[]>('/student/homework'),

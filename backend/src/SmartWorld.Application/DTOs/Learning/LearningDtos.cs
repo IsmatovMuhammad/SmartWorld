@@ -167,6 +167,29 @@ public record StudentProgressDto
     public List<AttemptHistoryDto> RecentAttempts { get; init; } = [];
 }
 
+/// <summary>Coin balance with its somoni value and the student's current course debt.</summary>
+public record CoinWalletDto
+{
+    public int Coins { get; init; }
+    public decimal SomoniPerCoin { get; init; }
+    public decimal SomoniValue { get; init; }
+    public decimal SomoniBalance { get; init; }
+    public decimal TotalDebt { get; init; }
+}
+
+public record ConvertCoinsRequest
+{
+    /// <summary>Coins to convert; null or 0 converts the whole balance.</summary>
+    public int? Coins { get; init; }
+}
+
+public record RecordPaymentRequest
+{
+    public decimal Amount { get; init; }
+    public string? Method { get; init; }
+    public string? Notes { get; init; }
+}
+
 /// <summary>Student profile as visible to the student's teacher or an admin.</summary>
 public record StudentProfileDto
 {
@@ -181,6 +204,21 @@ public record StudentProfileDto
     public List<ProfileGroupDto> Groups { get; init; } = [];
     public AttendanceSummaryDto Attendance { get; init; } = new();
     public StudentProgressDto Progress { get; init; } = new();
+    /// <summary>Outstanding course debt in somoni; only filled for admins (null for teachers).</summary>
+    public decimal? TotalDebt { get; init; }
+    public List<ProfileDebtDto>? Debts { get; init; }
+}
+
+public record ProfileDebtDto
+{
+    public Guid PaymentId { get; init; }
+    public string CourseTitle { get; init; } = string.Empty;
+    public decimal TotalCoursePrice { get; init; }
+    public decimal PaidAmount { get; init; }
+    public decimal RemainingDebt { get; init; }
+    public string Status { get; init; } = string.Empty;
+    public DateOnly? PeriodStart { get; init; }
+    public DateTime DueDate { get; init; }
 }
 
 public record ProfileGroupDto

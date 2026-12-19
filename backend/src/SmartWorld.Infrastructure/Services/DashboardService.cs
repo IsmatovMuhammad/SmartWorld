@@ -1,3 +1,4 @@
+using SmartWorld.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using SmartWorld.Application.DTOs.Dashboard;
 using SmartWorld.Application.Interfaces;
@@ -118,17 +119,24 @@ public class DashboardService : IDashboardService
 
     public async Task<FinanceSummaryDto> GetFinanceSummaryAsync(CancellationToken ct = default)
     {
-        var payments = await _db.Payments.AsNoTracking()
-            .Select(p => new { p.PaidAmount, p.RemainingDebt, p.PaidAt })
+        await PaymentService.SyncAsync(_db, null, ct);
+
+        // Revenue = real money received by admins. Coin conversions and use of prepaid balance are not new money.
+        var income = await _db.PaymentTransactions.AsNoTracking()
+            .Where(t => t.Source == PaymentSource.Admin)
+            .Select(t => new { t.Amount, t.PaidAt })
             .ToListAsync(ct);
+        var now = DateTime.UtcNow;
+        var debt = await _db.Payments.AsNoTracking().Where(p => p.RemainingDebt > 0 && p.DueDate <= now).SumAsync(p => p.RemainingDebt, ct);
+        var paymentsCount = await _db.Payments.CountAsync(ct);
         var expenses = await _db.Expenses.AsNoTracking()
             .Select(e => new { e.Amount, e.ExpenseDate })
             .ToListAsync(ct);
 
-        var revenue = payments.Sum(p => p.PaidAmount);
+        var revenue = income.Sum(p => p.Amount);
         var spent = expenses.Sum(e => e.Amount);
 
-        var months = payments.Where(p => p.PaidAt.HasValue).Select(p => new DateTime(p.PaidAt!.Value.Year, p.PaidAt.Value.Month, 1))
+        var months = income.Select(p => new DateTime(p.PaidAt.Year, p.PaidAt.Month, 1))
             .Concat(expenses.Select(e => new DateTime(e.ExpenseDate.Year, e.ExpenseDate.Month, 1)))
             .Distinct()
             .OrderBy(m => m)
@@ -137,7 +145,7 @@ public class DashboardService : IDashboardService
 
         var monthly = months.Select(m =>
         {
-            var rev = payments.Where(p => p.PaidAt.HasValue && p.PaidAt.Value.Year == m.Year && p.PaidAt.Value.Month == m.Month).Sum(p => p.PaidAmount);
+            var rev = income.Where(p => p.PaidAt.Year == m.Year && p.PaidAt.Month == m.Month).Sum(p => p.Amount);
             var exp = expenses.Where(e => e.ExpenseDate.Year == m.Year && e.ExpenseDate.Month == m.Month).Sum(e => e.Amount);
             return new MonthlyFinanceDto { Month = m.ToString("yyyy-MM"), Revenue = rev, Expenses = exp, Profit = rev - exp };
         }).ToList();
@@ -147,8 +155,8 @@ public class DashboardService : IDashboardService
             TotalRevenue = revenue,
             TotalExpenses = spent,
             NetProfit = revenue - spent,
-            OutstandingDebt = payments.Sum(p => p.RemainingDebt),
-            PaymentsCount = payments.Count,
+            OutstandingDebt = debt,
+            PaymentsCount = paymentsCount,
             ExpensesCount = expenses.Count,
             Monthly = monthly
         };

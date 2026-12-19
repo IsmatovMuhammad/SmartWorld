@@ -362,6 +362,9 @@ export interface StudentProfile {
   groups: ProfileGroup[];
   attendance: AttendanceSummary;
   progress: StudentProgress;
+  /** Only for admins. */
+  totalDebt?: number | null;
+  debts?: ProfileDebt[] | null;
 }
 
 export interface ProfileGroup {
@@ -502,8 +505,12 @@ export interface ExamRecord {
 export interface PaymentRecord {
   id: string;
   receiptNumber: string;
+  studentId: string;
   studentName: string;
   courseTitle: string;
+  groupName?: string | null;
+  periodStart?: string | null;
+  periodEnd?: string | null;
   totalCoursePrice: number;
   paidAmount: number;
   remainingDebt: number;
@@ -511,6 +518,68 @@ export interface PaymentRecord {
   paidAt?: string | null;
   method: string;
   status: string;
+  daysOverdue: number;
+}
+
+export interface DebtorRecord {
+  studentId: string;
+  studentName: string;
+  email?: string | null;
+  phoneNumber?: string | null;
+  parentPhoneNumber?: string | null;
+  groups: string[];
+  totalDebt: number;
+  unpaidMonths: number;
+  oldestDueDate: string;
+  daysOverdue: number;
+  somoniBalance: number;
+  invoices: PaymentRecord[];
+}
+
+export interface PaymentTransactionRecord {
+  id: string;
+  studentId: string;
+  studentName: string;
+  paymentId?: string | null;
+  periodLabel?: string | null;
+  amount: number;
+  source: 'Admin' | 'Coins' | 'Balance' | string;
+  method: string;
+  paidAt: string;
+  notes?: string | null;
+}
+
+export interface RecordPaymentPayload {
+  amount: number;
+  method: string;
+  notes?: string;
+}
+
+export interface StudentPaymentResult {
+  received: number;
+  appliedToDebt: number;
+  addedToBalance: number;
+  remainingDebt: number;
+  somoniBalance: number;
+}
+
+export interface CoinWallet {
+  coins: number;
+  somoniPerCoin: number;
+  somoniValue: number;
+  somoniBalance: number;
+  totalDebt: number;
+}
+
+export interface ProfileDebt {
+  paymentId: string;
+  courseTitle: string;
+  totalCoursePrice: number;
+  paidAmount: number;
+  remainingDebt: number;
+  status: string;
+  periodStart?: string | null;
+  dueDate: string;
 }
 
 export interface ExpenseRecord {

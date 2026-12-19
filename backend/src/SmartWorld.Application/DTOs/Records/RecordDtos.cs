@@ -56,8 +56,14 @@ public record PaymentRecordDto
 {
     public Guid Id { get; init; }
     public string ReceiptNumber { get; init; } = string.Empty;
+    public Guid StudentId { get; init; }
     public string StudentName { get; init; } = string.Empty;
     public string CourseTitle { get; init; } = string.Empty;
+    public string? GroupName { get; init; }
+    /// <summary>Billed month (monthly invoices); null for legacy one-off debts.</summary>
+    public DateOnly? PeriodStart { get; init; }
+    public DateOnly? PeriodEnd { get; init; }
+    /// <summary>Amount billed for this invoice (the monthly fee).</summary>
     public decimal TotalCoursePrice { get; init; }
     public decimal PaidAmount { get; init; }
     public decimal RemainingDebt { get; init; }
@@ -65,6 +71,48 @@ public record PaymentRecordDto
     public DateTime? PaidAt { get; init; }
     public string Method { get; init; } = string.Empty;
     public string Status { get; init; } = string.Empty;
+    public int DaysOverdue { get; init; }
+}
+
+/// <summary>A student who owes money for months that already started.</summary>
+public record DebtorDto
+{
+    public Guid StudentId { get; init; }
+    public string StudentName { get; init; } = string.Empty;
+    public string? Email { get; init; }
+    public string? PhoneNumber { get; init; }
+    public string? ParentPhoneNumber { get; init; }
+    public List<string> Groups { get; init; } = [];
+    public decimal TotalDebt { get; init; }
+    public int UnpaidMonths { get; init; }
+    public DateTime OldestDueDate { get; init; }
+    public int DaysOverdue { get; init; }
+    public decimal SomoniBalance { get; init; }
+    public List<PaymentRecordDto> Invoices { get; init; } = [];
+}
+
+public record PaymentTransactionDto
+{
+    public Guid Id { get; init; }
+    public Guid StudentId { get; init; }
+    public string StudentName { get; init; } = string.Empty;
+    public Guid? PaymentId { get; init; }
+    public string? PeriodLabel { get; init; }
+    public decimal Amount { get; init; }
+    public string Source { get; init; } = string.Empty;
+    public string Method { get; init; } = string.Empty;
+    public DateTime PaidAt { get; init; }
+    public string? Notes { get; init; }
+}
+
+/// <summary>Result of an admin taking money from a student.</summary>
+public record StudentPaymentResultDto
+{
+    public decimal Received { get; init; }
+    public decimal AppliedToDebt { get; init; }
+    public decimal AddedToBalance { get; init; }
+    public decimal RemainingDebt { get; init; }
+    public decimal SomoniBalance { get; init; }
 }
 
 public record ExpenseRecordDto
@@ -118,6 +166,11 @@ public record AuditLogRecordDto
     public string? Summary { get; init; }
     public string? IpAddress { get; init; }
     public DateTime Timestamp { get; init; }
+}
+
+public record UpdateSettingRequest
+{
+    public string Value { get; init; } = string.Empty;
 }
 
 public record SystemSettingRecordDto

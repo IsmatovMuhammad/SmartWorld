@@ -20,14 +20,17 @@ public class AdminController : ApiControllerBase
     private readonly IStudentLearningService _learning;
     private readonly IDashboardService _dashboard;
     private readonly IRecordsService _records;
+    private readonly IPaymentService _payments;
 
     public AdminController(
         IUserManagementService users,
         IAcademicService academic,
         IStudentLearningService learning,
         IDashboardService dashboard,
-        IRecordsService records)
+        IRecordsService records,
+        IPaymentService payments)
     {
+        _payments = payments;
         _users = users;
         _academic = academic;
         _learning = learning;
@@ -176,9 +179,25 @@ public class AdminController : ApiControllerBase
     public async Task<ActionResult<ApiResponse<List<ScheduleRecordDto>>>> Schedules(CancellationToken ct) =>
         OkData(await _records.GetSchedulesAsync(CurrentActor, ct));
 
+    [HttpPost("payments/{id:guid}/pay")]
+    public async Task<ActionResult<ApiResponse<PaymentRecordDto>>> RecordPayment(Guid id, [FromBody] RecordPaymentRequest request, CancellationToken ct) =>
+        OkData(await _payments.RecordPaymentAsync(id, request, CurrentActor, ct), "Payment recorded.");
+
     [HttpGet("payments")]
-    public async Task<ActionResult<ApiResponse<List<PaymentRecordDto>>>> Payments(CancellationToken ct) =>
-        OkData(await _records.GetPaymentsAsync(ct));
+    public async Task<ActionResult<ApiResponse<List<PaymentRecordDto>>>> Payments([FromQuery] Guid? studentId, CancellationToken ct) =>
+        OkData(await _payments.GetInvoicesAsync(studentId, ct));
+
+    [HttpGet("debtors")]
+    public async Task<ActionResult<ApiResponse<List<DebtorDto>>>> Debtors(CancellationToken ct) =>
+        OkData(await _payments.GetDebtorsAsync(ct));
+
+    [HttpGet("payments/transactions")]
+    public async Task<ActionResult<ApiResponse<List<PaymentTransactionDto>>>> PaymentTransactions(CancellationToken ct) =>
+        OkData(await _payments.GetTransactionsAsync(ct));
+
+    [HttpPost("students/{id:guid}/pay")]
+    public async Task<ActionResult<ApiResponse<StudentPaymentResultDto>>> RecordStudentPayment(Guid id, [FromBody] RecordPaymentRequest request, CancellationToken ct) =>
+        OkData(await _payments.RecordStudentPaymentAsync(id, request, CurrentActor, ct), "Payment recorded.");
 
     [HttpGet("expenses")]
     public async Task<ActionResult<ApiResponse<List<ExpenseRecordDto>>>> Expenses(CancellationToken ct) =>

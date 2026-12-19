@@ -60,6 +60,10 @@ public class SuperAdminController : ApiControllerBase
     public async Task<ActionResult<ApiResponse<List<AuditLogRecordDto>>>> AuditLogs(CancellationToken ct) =>
         OkData(await _records.GetAuditLogsAsync(ct));
 
+    [HttpPut("settings/{id:guid}")]
+    public async Task<ActionResult<ApiResponse<SystemSettingRecordDto>>> UpdateSetting(Guid id, [FromBody] UpdateSettingRequest request, CancellationToken ct) =>
+        OkData(await _records.UpdateSettingAsync(id, request.Value, CurrentActor, ct), "Setting updated.");
+
     [HttpGet("settings")]
     public async Task<ActionResult<ApiResponse<List<SystemSettingRecordDto>>>> Settings(CancellationToken ct) =>
         OkData(await _records.GetSettingsAsync(ct));

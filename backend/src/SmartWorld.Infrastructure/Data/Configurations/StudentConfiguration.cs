@@ -31,6 +31,7 @@ public class StudentConfiguration : IEntityTypeConfiguration<Student>
 
         builder.HasIndex(x => x.UserId).IsUnique();
         builder.HasIndex(x => x.BranchId);
+        builder.Property(x => x.SomoniBalance).HasPrecision(18, 2);
         builder.HasIndex(x => x.TotalCoins);
     }
 }

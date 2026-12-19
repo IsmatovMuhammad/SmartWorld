@@ -9,6 +9,7 @@ import type {
   ScheduleRecord,
 } from '../../types';
 import { Badge } from '../ui/Badge';
+import { Button } from '../ui/Button';
 import { DataTable, type Column } from '../ui/DataTable';
 import type { EmptyStateProps } from '../ui/EmptyState';
 
@@ -83,25 +84,63 @@ export const ExamsTable: React.FC<TableProps<ExamRecord> & { studentView?: boole
   return <DataTable data={data} columns={columns} keyExtractor={(e) => e.id} empty={empty} />;
 };
 
-export const PaymentsTable: React.FC<TableProps<PaymentRecord>> = ({ data, empty }) => {
+export const paymentStatusVariant = (status: string, daysOverdue = 0): 'emerald' | 'amber' | 'rose' =>
+  status === 'Paid' ? 'emerald' : status === 'Overdue' || daysOverdue > 0 ? 'rose' : 'amber';
+
+export const PaymentsTable: React.FC<
+  TableProps<PaymentRecord> & { onPay?: (p: PaymentRecord) => void; showStudent?: boolean; toolbarExtra?: React.ReactNode }
+> = ({ data, empty, onPay, showStudent = true, toolbarExtra }) => {
   const { t, tx, fmt } = useLanguage();
   const columns: Column<PaymentRecord>[] = [
-    { key: 'receipt', header: t('col.receipt'), render: (p) => <span className="font-mono text-xs">{p.receiptNumber}</span> },
-    { key: 'student', header: t('col.student'), render: (p) => p.studentName },
-    { key: 'course', header: t('col.course'), render: (p) => p.courseTitle },
+    ...(showStudent
+      ? [{ key: 'student', header: t('col.student'), render: (p: PaymentRecord) => <span className="font-medium">{p.studentName}</span> }]
+      : []),
+    {
+      key: 'period',
+      header: t('col.period'),
+      render: (p) =>
+        p.periodStart ? (
+          <span className="whitespace-nowrap">{fmt.date(p.periodStart)} – {p.periodEnd ? fmt.date(p.periodEnd) : ''}</span>
+        ) : (
+          t('common.dash')
+        ),
+    },
+    { key: 'course', header: t('col.course'), render: (p) => <div><p>{p.courseTitle}</p>{p.groupName && <p className="text-xs text-slate-500">{p.groupName}</p>}</div> },
+    { key: 'billed', header: t('col.billed'), render: (p) => fmt.currency(p.totalCoursePrice) },
     { key: 'paid', header: t('col.paid'), render: (p) => fmt.currency(p.paidAmount) },
-    { key: 'debt', header: t('col.debt'), render: (p) => fmt.currency(p.remainingDebt) },
+    {
+      key: 'debt',
+      header: t('col.debt'),
+      render: (p) => <span className={p.remainingDebt > 0 ? 'font-semibold text-rose-600' : ''}>{fmt.currency(p.remainingDebt)}</span>,
+    },
     { key: 'due', header: t('col.due'), render: (p) => fmt.date(p.dueDate) },
-    { key: 'method', header: t('col.method'), render: (p) => tx(`enum.paymentMethod.${p.method}`) },
-    { key: 'status', header: t('col.status'), render: (p) => <Badge variant={p.status === 'Paid' ? 'emerald' : 'amber'}>{tx(`enum.paymentStatus.${p.status}`)}</Badge> },
+    {
+      key: 'status',
+      header: t('col.status'),
+      render: (p) => (
+        <div className="space-y-1">
+          <Badge variant={paymentStatusVariant(p.status, p.daysOverdue)}>{tx(`enum.paymentStatus.${p.status}`)}</Badge>
+          {p.remainingDebt > 0 && p.daysOverdue > 0 && <p className="text-xs text-rose-600">{t('payments.daysOverdue', { n: p.daysOverdue })}</p>}
+        </div>
+      ),
+    },
+    ...(onPay
+      ? [{
+          key: 'action',
+          header: t('col.action'),
+          render: (p: PaymentRecord) =>
+            p.remainingDebt > 0 ? <Button size="sm" onClick={() => onPay(p)}>{t('payments.pay')}</Button> : null,
+        }]
+      : []),
   ];
   return (
     <DataTable
       data={data}
       columns={columns}
       keyExtractor={(p) => p.id}
-      searchPlaceholder={t('admin.payments.search')}
-      searchFilter={(p, q) => p.studentName.toLowerCase().includes(q) || p.receiptNumber.toLowerCase().includes(q)}
+      searchPlaceholder={showStudent ? t('admin.payments.search') : undefined}
+      searchFilter={showStudent ? (p, q) => p.studentName.toLowerCase().includes(q) || p.receiptNumber.toLowerCase().includes(q) || (p.groupName ?? '').toLowerCase().includes(q) : undefined}
+      toolbarExtra={toolbarExtra}
       empty={empty}
     />
   );

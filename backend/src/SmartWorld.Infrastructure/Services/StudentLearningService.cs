@@ -580,6 +580,30 @@ public class StudentLearningService : IStudentLearningService
 
         var progress = await ComputeProgressBatchAsync(studentIds, ct);
 
+        // Finance is only exposed to admins (teacherId == null means an admin is viewing).
+        var debts = teacherId != null
+            ? new List<(Guid StudentId, ProfileDebtDto Dto)>().ToLookup(d => d.StudentId, d => d.Dto)
+            : (await _db.Payments.AsNoTracking()
+                .Where(pm => studentIds.Contains(pm.StudentId))
+                .OrderBy(pm => pm.DueDate)
+                .Select(pm => new
+                {
+                    pm.StudentId,
+                    Dto = new ProfileDebtDto
+                    {
+                        PaymentId = pm.Id,
+                        CourseTitle = pm.Course.Title,
+                        TotalCoursePrice = pm.TotalCoursePrice,
+                        PaidAmount = pm.PaidAmount,
+                        RemainingDebt = pm.RemainingDebt,
+                        Status = pm.Status.ToString(),
+                        PeriodStart = pm.PeriodStart,
+                        DueDate = pm.DueDate
+                    }
+                })
+                .ToListAsync(ct))
+              .ToLookup(d => d.StudentId, d => d.Dto);
+
         return infos.Select(info => new StudentProfileDto
         {
             Id = info.Id,
@@ -592,7 +616,9 @@ public class StudentLearningService : IStudentLearningService
             ParentPhoneNumber = info.ParentPhoneNumber,
             Groups = groups[info.Id].ToList(),
             Attendance = Summary(info.Id),
-            Progress = progress[info.Id]
+            Progress = progress[info.Id],
+            Debts = teacherId != null ? null : debts[info.Id].ToList(),
+            TotalDebt = teacherId != null ? null : debts[info.Id].Sum(d => d.RemainingDebt)
         }).ToList();
     }
 }

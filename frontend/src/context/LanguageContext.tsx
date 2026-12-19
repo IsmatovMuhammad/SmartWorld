@@ -82,13 +82,9 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       },
       number: (v, maxFractionDigits = 0) =>
         new Intl.NumberFormat(NUMBER_LOCALE[language], { maximumFractionDigits: maxFractionDigits }).format(v),
+      // All money in SmartWorld is in Tajik somoni.
       currency: (v) =>
-        new Intl.NumberFormat(NUMBER_LOCALE[language], {
-          style: 'currency',
-          currency: 'USD',
-          currencyDisplay: 'narrowSymbol',
-          maximumFractionDigits: 0,
-        }).format(v),
+        `${new Intl.NumberFormat(NUMBER_LOCALE[language], { maximumFractionDigits: 2 }).format(v)} ${translate(language, 'currency.somoni')}`,
       monthYear: (ym) => {
         const [y, m] = ym.split('-').map(Number);
         return y && m ? `${monthShort(m)} ${y}` : ym;

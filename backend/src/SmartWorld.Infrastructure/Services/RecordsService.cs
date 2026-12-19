@@ -179,34 +179,6 @@ public class RecordsService : IRecordsService
         }).ToList();
     }
 
-    public async Task<List<PaymentRecordDto>> GetPaymentsAsync(CancellationToken ct = default)
-    {
-        var rows = await _db.Payments.AsNoTracking()
-            .OrderByDescending(p => p.DueDate)
-            .Select(p => new
-            {
-                p.Id, p.ReceiptNumber, StudentName = p.Student.FirstName + " " + p.Student.LastName,
-                CourseTitle = p.Course.Title, p.TotalCoursePrice, p.PaidAmount, p.RemainingDebt,
-                p.DueDate, p.PaidAt, p.Method, p.Status
-            })
-            .ToListAsync(ct);
-
-        return rows.Select(p => new PaymentRecordDto
-        {
-            Id = p.Id,
-            ReceiptNumber = p.ReceiptNumber,
-            StudentName = p.StudentName,
-            CourseTitle = p.CourseTitle,
-            TotalCoursePrice = p.TotalCoursePrice,
-            PaidAmount = p.PaidAmount,
-            RemainingDebt = p.RemainingDebt,
-            DueDate = p.DueDate,
-            PaidAt = p.PaidAt,
-            Method = p.Method.ToString(),
-            Status = p.Status.ToString()
-        }).ToList();
-    }
-
     public async Task<List<ExpenseRecordDto>> GetExpensesAsync(CancellationToken ct = default)
     {
         var rows = await _db.Expenses.AsNoTracking().OrderByDescending(e => e.ExpenseDate).ToListAsync(ct);
@@ -290,6 +262,24 @@ public class RecordsService : IRecordsService
                 Timestamp = a.Timestamp
             })
             .ToListAsync(ct);
+
+    public async Task<SystemSettingRecordDto> UpdateSettingAsync(Guid id, string value, Actor actor, CancellationToken ct = default)
+    {
+        var s = await _db.SystemSettings.FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new SmartWorld.Domain.Exceptions.NotFoundException("Setting", id);
+        value = value?.Trim() ?? string.Empty;
+        if (s.Key == PaymentService.SomoniPerCoinKey &&
+            !(decimal.TryParse(value, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var rate) && rate > 0))
+            throw SmartWorld.Domain.Exceptions.ValidationException.Field("Value", "rate_positive", "The rate must be a number greater than zero.");
+        if (s.Key == PaymentService.GraceDaysKey &&
+            !(int.TryParse(value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var days) && days is >= 0 and <= 31))
+            throw SmartWorld.Domain.Exceptions.ValidationException.Field("Value", "grace_range", "Grace days must be a whole number from 0 to 31.");
+        if (value.Length == 0 || value.Length > 2000)
+            throw SmartWorld.Domain.Exceptions.ValidationException.Field("Value", "required", "Value is required.");
+        s.Value = value;
+        ServiceHelpers.Audit(_db, actor, "UpdateSetting", "SystemSetting", s.Id, new { s.Key, s.Value });
+        await _db.SaveChangesAsync(ct);
+        return new SystemSettingRecordDto { Id = s.Id, Key = s.Key, Value = s.Value, Category = s.Category, Description = s.Description };
+    }
 
     public async Task<List<SystemSettingRecordDto>> GetSettingsAsync(CancellationToken ct = default) =>
         await _db.SystemSettings.AsNoTracking()

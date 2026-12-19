@@ -19,6 +19,8 @@ public class Student : BaseEntity
 
     // Learning metrics
     public int TotalCoins { get; set; }
+    /// <summary>Somoni credit left over after coin conversion/overpayment (applied to future debts).</summary>
+    public decimal SomoniBalance { get; set; }
     public int CurrentStreak { get; set; }
     public int LongestStreak { get; set; }
     public DateOnly? LastActivityDate { get; set; }

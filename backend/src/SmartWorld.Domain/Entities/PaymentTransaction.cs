@@ -1,0 +1,23 @@
+using SmartWorld.Domain.Common;
+using SmartWorld.Domain.Enums;
+
+namespace SmartWorld.Domain.Entities;
+
+/// <summary>
+/// One movement of money for a student: a payment applied to a monthly invoice, or (PaymentId null)
+/// an advance that went to the student's somoni balance. Revenue is the sum of Admin-source rows.
+/// </summary>
+public class PaymentTransaction : BaseEntity
+{
+    public Guid StudentId { get; set; }
+    public Guid? PaymentId { get; set; }
+    public decimal Amount { get; set; }
+    public PaymentSource Source { get; set; } = PaymentSource.Admin;
+    public PaymentMethod Method { get; set; } = PaymentMethod.Cash;
+    public DateTime PaidAt { get; set; } = DateTime.UtcNow;
+    public Guid? RecordedByUserId { get; set; }
+    public string? Notes { get; set; }
+
+    public Student Student { get; set; } = null!;
+    public Payment? Payment { get; set; }
+}

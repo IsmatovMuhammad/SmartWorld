@@ -1,5 +1,5 @@
 import React from 'react';
-import { CalendarCheck, Coins, Flame, GraduationCap, Sparkles, Target, Users } from 'lucide-react';
+import { CalendarCheck, Coins, Flame, GraduationCap, Sparkles, Target, Users, Wallet } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { adminApi, teacherApi } from '../../lib/api';
 import { getInitials } from '../../lib/format';
@@ -194,6 +194,32 @@ const ProfileContent: React.FC<{ profile: StudentProfile }> = ({ profile }) => {
           </div>
         )}
       </Section>
+
+      {/* Monthly fees (admins only; the API sends null to teachers) */}
+      {profile.debts != null && (
+        <Section title={t('payments.tab.invoices')} icon={<Wallet className="h-3.5 w-3.5" />}>
+          <p className="text-sm">
+            {t('student.wallet.debt')}:{' '}
+            <span className={(profile.totalDebt ?? 0) > 0 ? 'font-semibold text-rose-600' : 'font-semibold text-emerald-600'}>
+              {fmt.currency(profile.totalDebt ?? 0)}
+            </span>
+          </p>
+          {profile.debts.length === 0 ? (
+            <Muted>{t('empty.myPayments.desc')}</Muted>
+          ) : (
+            <ul className="space-y-1.5 text-sm">
+              {profile.debts.map((d) => (
+                <li key={d.paymentId} className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 px-3 py-2 dark:border-slate-800">
+                  <span>{d.periodStart ? fmt.date(d.periodStart) : d.courseTitle} · {fmt.currency(d.totalCoursePrice)}</span>
+                  <Badge variant={d.status === 'Paid' ? 'emerald' : d.status === 'Overdue' ? 'rose' : 'amber'}>
+                    {d.remainingDebt > 0 ? fmt.currency(d.remainingDebt) : t('enum.paymentStatus.Paid')}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+      )}
     </div>
   );
 };

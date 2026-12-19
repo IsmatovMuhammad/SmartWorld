@@ -43,6 +43,26 @@ public static class IdentitySeeder
                 }
             }
 
+            if (!await dbContext.SystemSettings.AnyAsync(s => s.Key == "Coins.SomoniPerCoin"))
+            {
+                dbContext.SystemSettings.Add(new SmartWorld.Domain.Entities.SystemSetting
+                {
+                    Key = "Coins.SomoniPerCoin", Value = "2", Category = "Coins",
+                    Description = "How many somoni one coin is worth when a student converts coins."
+                });
+                await dbContext.SaveChangesAsync();
+            }
+
+            if (!await dbContext.SystemSettings.AnyAsync(s => s.Key == "Billing.GraceDays"))
+            {
+                dbContext.SystemSettings.Add(new SmartWorld.Domain.Entities.SystemSetting
+                {
+                    Key = "Billing.GraceDays", Value = "0", Category = "Billing",
+                    Description = "Days after the start of a month before an unpaid monthly fee makes the student a debtor (0 = immediately)."
+                });
+                await dbContext.SaveChangesAsync();
+            }
+
             await EnsureSingleSuperAdminAsync(services, logger);
         }
         catch (Exception ex)

@@ -109,6 +109,8 @@ public static class DependencyInjection
         services.AddScoped<StudentLearningService>();
         services.AddScoped<IStudentLearningService>(sp => sp.GetRequiredService<StudentLearningService>());
         services.AddScoped<IRecordsService, RecordsService>();
+        services.AddScoped<IPaymentService, PaymentService>();
+        services.AddHostedService<BillingBackgroundService>();
         services.AddScoped<IDashboardService, DashboardService>();
 
         return services;

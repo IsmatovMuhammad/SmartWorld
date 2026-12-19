@@ -229,6 +229,17 @@ public class UserManagementService : IUserManagementService
         student.PhoneNumber = user.PhoneNumber;
         student.ParentName = Optional(request.ParentName, 150);
         student.ParentPhoneNumber = Optional(request.ParentPhoneNumber, 30);
+        if (student.IsActive && !user.IsActive)
+        {
+            // A deactivated student leaves all groups: months that already started stay billed, no new ones.
+            await PaymentService.SyncAsync(_db, student.Id, ct);
+            var now = DateTime.UtcNow;
+            foreach (var gs in await _db.GroupStudents.Where(g => g.StudentId == student.Id && g.IsActive).ToListAsync(ct))
+            {
+                gs.IsActive = false;
+                gs.LeftAt = now;
+            }
+        }
         student.IsActive = user.IsActive;
         Audit(_db, actor, "Update", "Student", student.Id, new { user.Email, user.IsActive });
         await _db.SaveChangesAsync(ct);
@@ -240,7 +251,8 @@ public class UserManagementService : IUserManagementService
         var student = await _db.Students.AsNoTracking().FirstOrDefaultAsync(s => s.Id == studentId, ct)
             ?? throw new NotFoundException("Student", studentId);
 
-        if (await _db.Payments.IgnoreQueryFilters().AnyAsync(p => p.StudentId == studentId, ct))
+        if (await _db.Payments.IgnoreQueryFilters().AnyAsync(p => p.StudentId == studentId, ct)
+            || await _db.PaymentTransactions.IgnoreQueryFilters().AnyAsync(t => t.StudentId == studentId, ct))
         {
             throw new ConflictException("This student has payment records and cannot be deleted. Deactivate the account instead.", "student_has_payments");
         }

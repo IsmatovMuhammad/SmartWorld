@@ -18,9 +18,11 @@ public class StudentController : ApiControllerBase
     private readonly IStudentLearningService _learning;
     private readonly IDashboardService _dashboard;
     private readonly IRecordsService _records;
+    private readonly IPaymentService _payments;
 
-    public StudentController(IStudentLearningService learning, IDashboardService dashboard, IRecordsService records)
+    public StudentController(IStudentLearningService learning, IDashboardService dashboard, IRecordsService records, IPaymentService payments)
     {
+        _payments = payments;
         _learning = learning;
         _dashboard = dashboard;
         _records = records;
@@ -61,6 +63,18 @@ public class StudentController : ApiControllerBase
     [HttpGet("coins")]
     public async Task<ActionResult<ApiResponse<List<CoinTransactionDto>>>> Coins(CancellationToken ct) =>
         OkData(await _learning.GetMyCoinTransactionsAsync(CurrentUserId, ct));
+
+    [HttpGet("coins/wallet")]
+    public async Task<ActionResult<ApiResponse<CoinWalletDto>>> CoinWallet(CancellationToken ct) =>
+        OkData(await _payments.GetCoinWalletAsync(CurrentUserId, ct));
+
+    [HttpGet("payments")]
+    public async Task<ActionResult<ApiResponse<List<PaymentRecordDto>>>> Payments(CancellationToken ct) =>
+        OkData(await _payments.GetMyInvoicesAsync(CurrentUserId, ct));
+
+    [HttpPost("coins/convert")]
+    public async Task<ActionResult<ApiResponse<CoinWalletDto>>> ConvertCoins([FromBody] ConvertCoinsRequest request, CancellationToken ct) =>
+        OkData(await _payments.ConvertCoinsAsync(CurrentUserId, request, ct), "Coins converted.");
 
     [HttpGet("schedules")]
     public async Task<ActionResult<ApiResponse<List<ScheduleRecordDto>>>> Schedules(CancellationToken ct) =>

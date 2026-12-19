@@ -47,5 +47,9 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         builder.HasIndex(x => x.ReceiptNumber).IsUnique();
         builder.HasIndex(x => new { x.StudentId, x.Status });
         builder.HasIndex(x => x.DueDate);
+        // One monthly invoice per student, group and month.
+        builder.HasIndex(x => new { x.StudentId, x.GroupId, x.PeriodStart })
+            .IsUnique()
+            .HasFilter("\"PeriodStart\" IS NOT NULL AND \"IsDeleted\" = false");
     }
 }

@@ -108,6 +108,22 @@ public interface IStudentLearningService
     Task<StudentProfileDto> GetStudentProfileAsync(Guid studentId, Actor actor, CancellationToken ct = default);
 }
 
+public interface IPaymentService
+{
+    Task<CoinWalletDto> GetCoinWalletAsync(Guid userId, CancellationToken ct = default);
+    Task<CoinWalletDto> ConvertCoinsAsync(Guid userId, ConvertCoinsRequest request, CancellationToken ct = default);
+    /// <summary>Admin: records a payment against one monthly invoice; reduces RemainingDebt.</summary>
+    Task<PaymentRecordDto> RecordPaymentAsync(Guid paymentId, RecordPaymentRequest request, Actor actor, CancellationToken ct = default);
+    /// <summary>Admin: takes money from a student; pays the oldest invoices first, the rest becomes prepaid balance.</summary>
+    Task<StudentPaymentResultDto> RecordStudentPaymentAsync(Guid studentId, RecordPaymentRequest request, Actor actor, CancellationToken ct = default);
+    /// <summary>Creates any missing monthly invoices and refreshes overdue statuses.</summary>
+    Task SyncInvoicesAsync(CancellationToken ct = default);
+    Task<List<PaymentRecordDto>> GetInvoicesAsync(Guid? studentId, CancellationToken ct = default);
+    Task<List<DebtorDto>> GetDebtorsAsync(CancellationToken ct = default);
+    Task<List<PaymentTransactionDto>> GetTransactionsAsync(CancellationToken ct = default);
+    Task<List<PaymentRecordDto>> GetMyInvoicesAsync(Guid userId, CancellationToken ct = default);
+}
+
 public interface IDashboardService
 {
     Task<StudentDashboardDto> GetStudentDashboardAsync(Guid userId, CancellationToken ct = default);
@@ -120,11 +136,11 @@ public interface IDashboardService
 /// <summary>Read-only, role-scoped lists over the remaining modules.</summary>
 public interface IRecordsService
 {
+    Task<SystemSettingRecordDto> UpdateSettingAsync(Guid id, string value, Actor actor, CancellationToken ct = default);
     Task<List<ScheduleRecordDto>> GetSchedulesAsync(Actor actor, CancellationToken ct = default);
     Task<List<AttendanceRecordDto>> GetAttendanceAsync(Actor actor, CancellationToken ct = default);
     Task<List<HomeworkRecordDto>> GetHomeworkAsync(Actor actor, CancellationToken ct = default);
     Task<List<ExamRecordDto>> GetExamsAsync(Actor actor, CancellationToken ct = default);
-    Task<List<PaymentRecordDto>> GetPaymentsAsync(CancellationToken ct = default);
     Task<List<ExpenseRecordDto>> GetExpensesAsync(CancellationToken ct = default);
     Task<List<CertificateRecordDto>> GetMyCertificatesAsync(Guid userId, CancellationToken ct = default);
     Task<List<MessageRecordDto>> GetMyMessagesAsync(Guid userId, CancellationToken ct = default);
