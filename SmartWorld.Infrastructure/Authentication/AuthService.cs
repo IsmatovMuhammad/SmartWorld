@@ -1,0 +1,464 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using SmartWorld.Application.DTOs.Auth;
+using SmartWorld.Application.Interfaces;
+using SmartWorld.Domain.Common;
+using SmartWorld.Domain.Entities;
+using SmartWorld.Domain.Exceptions;
+using SmartWorld.Infrastructure.Data;
+using SmartWorld.Infrastructure.Identity;
+
+namespace SmartWorld.Infrastructure.Authentication;
+
+public class AuthService : IAuthService
+{
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly AppDbContext _dbContext;
+    private readonly IRefreshTokenRepository _refreshTokenRepository;
+    private readonly ITokenService _tokenService;
+    private readonly JwtOptions _jwtOptions;
+    private readonly ILogger<AuthService> _logger;
+
+    public AuthService(
+        UserManager<ApplicationUser> userManager,
+        AppDbContext dbContext,
+        IRefreshTokenRepository refreshTokenRepository,
+        ITokenService tokenService,
+        IOptions<JwtOptions> jwtOptions,
+        ILogger<AuthService> logger)
+    {
+        _userManager = userManager;
+        _dbContext = dbContext;
+        _refreshTokenRepository = refreshTokenRepository;
+        _tokenService = tokenService;
+        _jwtOptions = jwtOptions.Value;
+        _logger = logger;
+    }
+
+    public async Task<AuthResponse> RegisterStudentAsync(
+        RegisterStudentRequest request,
+        string? ipAddress,
+        CancellationToken cancellationToken = default)
+    {
+        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+        var existingUser = await _userManager.FindByEmailAsync(normalizedEmail);
+        if (existingUser is not null)
+        {
+            throw new ConflictException($"An account with email '{request.Email}' already exists.");
+        }
+
+        Guid? branchId = request.BranchId;
+        if (branchId.HasValue)
+        {
+            var branchExists = await _dbContext.Branches
+                .AnyAsync(b => b.Id == branchId.Value && b.IsActive, cancellationToken);
+            if (!branchExists)
+            {
+                throw new NotFoundException("Branch", branchId.Value);
+            }
+        }
+        else
+        {
+            branchId = await _dbContext.Branches
+                .Where(b => b.IsActive)
+                .OrderByDescending(b => b.IsHeadquarters)
+                .Select(b => (Guid?)b.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        var user = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = normalizedEmail,
+            Email = normalizedEmail,
+            EmailConfirmed = true,
+            FirstName = request.FirstName.Trim(),
+            LastName = request.LastName.Trim(),
+            PhoneNumber = request.PhoneNumber?.Trim(),
+            BranchId = branchId,
+            LanguagePreference = request.LanguagePreference,
+            IsActive = true
+        };
+
+        var createResult = await _userManager.CreateAsync(user, request.Password);
+        if (!createResult.Succeeded)
+        {
+            var errors = createResult.Errors
+                .GroupBy(e => e.Code)
+                .ToDictionary(g => g.Key, g => g.Select(e => e.Description).ToArray());
+            throw new ValidationException(errors);
+        }
+
+        var roleResult = await _userManager.AddToRoleAsync(user, Roles.Student);
+        if (!roleResult.Succeeded)
+        {
+            throw new DomainException("Failed to assign Student role to the new account.");
+        }
+
+        var student = new Student
+        {
+            UserId = user.Id,
+            BranchId = branchId,
+            FirstName = user.FirstName,
+            LastName = user.LastName,
+            PhoneNumber = user.PhoneNumber,
+            DateOfBirth = request.DateOfBirth,
+            IsActive = true
+        };
+
+        await _dbContext.Students.AddAsync(student, cancellationToken);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var authResponse = await IssueTokensAsync(user, Roles.Student, ipAddress, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        _logger.LogInformation("New SmartWorld student registered: {Email}", user.Email);
+        return authResponse;
+    }
+
+    public async Task<AuthResponse> LoginAsync(
+        LoginRequest request,
+        string? ipAddress,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByEmailAsync(request.Email.Trim());
+        if (user is null || user.IsDeleted)
+        {
+            throw new DomainException("Invalid email or password.");
+        }
+
+        if (!user.IsActive)
+        {
+            throw new ForbiddenException("Your SmartWorld account is currently deactivated. Please contact an administrator.");
+        }
+
+        var validPassword = await _userManager.CheckPasswordAsync(user, request.Password);
+        if (!validPassword)
+        {
+            throw new DomainException("Invalid email or password.");
+        }
+
+        var roles = await _userManager.GetRolesAsync(user);
+        var primaryRole = roles.FirstOrDefault() ?? Roles.Student;
+
+        return await IssueTokensAsync(user, primaryRole, ipAddress, cancellationToken);
+    }
+
+    public async Task<AuthResponse> RefreshTokenAsync(
+        RefreshTokenRequest request,
+        string? ipAddress,
+        CancellationToken cancellationToken = default)
+    {
+        var existingToken = await _refreshTokenRepository.GetByTokenAsync(request.RefreshToken, cancellationToken);
+        if (existingToken is null)
+        {
+            throw new DomainException("Invalid refresh token.");
+        }
+
+        if (existingToken.IsRevoked)
+        {
+            // Token reuse detection: revoke all active tokens for this user
+            var activeTokens = await _refreshTokenRepository.GetActiveByUserIdAsync(existingToken.UserId, cancellationToken);
+            foreach (var active in activeTokens)
+            {
+                active.RevokedAt = DateTime.UtcNow;
+            }
+            await _refreshTokenRepository.SaveChangesAsync(cancellationToken);
+            throw new ForbiddenException("Refresh token has already been revoked. Please sign in again.");
+        }
+
+        if (existingToken.IsExpired)
+        {
+            throw new DomainException("Refresh token has expired. Please sign in again.");
+        }
+
+        var user = await _userManager.FindByIdAsync(existingToken.UserId.ToString());
+        if (user is null || user.IsDeleted || !user.IsActive)
+        {
+            throw new ForbiddenException("Account is unavailable.");
+        }
+
+        var newRefreshTokenValue = _tokenService.GenerateRefreshToken();
+        existingToken.RevokedAt = DateTime.UtcNow;
+        existingToken.ReplacedByToken = newRefreshTokenValue;
+
+        var roles = await _userManager.GetRolesAsync(user);
+        var primaryRole = roles.FirstOrDefault() ?? Roles.Student;
+
+        var newRefreshToken = new RefreshToken
+        {
+            UserId = user.Id,
+            Token = newRefreshTokenValue,
+            ExpiresAt = DateTime.UtcNow.AddDays(_jwtOptions.RefreshTokenDays),
+            CreatedByIp = ipAddress
+        };
+
+        await _refreshTokenRepository.AddAsync(newRefreshToken, cancellationToken);
+        await _refreshTokenRepository.SaveChangesAsync(cancellationToken);
+
+        var (accessToken, expiresAt) = _tokenService.GenerateAccessToken(
+            user.Id,
+            user.Email ?? string.Empty,
+            $"{user.FirstName} {user.LastName}".Trim(),
+            primaryRole,
+            user.BranchId);
+
+        var profile = await BuildUserProfileAsync(user, primaryRole, cancellationToken);
+
+        return new AuthResponse
+        {
+            AccessToken = accessToken,
+            RefreshToken = newRefreshTokenValue,
+            AccessTokenExpiresAt = expiresAt,
+            User = profile
+        };
+    }
+
+    public async Task LogoutAsync(Guid userId, string? refreshToken = null, CancellationToken cancellationToken = default)
+    {
+        if (!string.IsNullOrWhiteSpace(refreshToken))
+        {
+            var token = await _refreshTokenRepository.GetByTokenAsync(refreshToken, cancellationToken);
+            if (token is not null && token.UserId == userId && !token.IsRevoked)
+            {
+                token.RevokedAt = DateTime.UtcNow;
+                await _refreshTokenRepository.SaveChangesAsync(cancellationToken);
+            }
+            return;
+        }
+
+        var activeTokens = await _refreshTokenRepository.GetActiveByUserIdAsync(userId, cancellationToken);
+        foreach (var token in activeTokens)
+        {
+            token.RevokedAt = DateTime.UtcNow;
+        }
+        await _refreshTokenRepository.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<UserProfileResponse> GetProfileAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString())
+            ?? throw new NotFoundException("User", userId);
+
+        var roles = await _userManager.GetRolesAsync(user);
+        var primaryRole = roles.FirstOrDefault() ?? Roles.Student;
+
+        return await BuildUserProfileAsync(user, primaryRole, cancellationToken);
+    }
+
+    public async Task<UserProfileResponse> UpdateProfileAsync(
+        Guid userId,
+        UpdateProfileRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString())
+            ?? throw new NotFoundException("User", userId);
+
+        user.FirstName = request.FirstName.Trim();
+        user.LastName = request.LastName.Trim();
+        user.PhoneNumber = request.PhoneNumber?.Trim();
+        user.ProfileImageUrl = request.ProfileImageUrl?.Trim();
+        user.LanguagePreference = request.LanguagePreference;
+        user.UpdatedAt = DateTime.UtcNow;
+
+        var result = await _userManager.UpdateAsync(user);
+        if (!result.Succeeded)
+        {
+            throw new DomainException("Failed to update user profile.");
+        }
+
+        var roles = await _userManager.GetRolesAsync(user);
+        var primaryRole = roles.FirstOrDefault() ?? Roles.Student;
+
+        if (primaryRole == Roles.Student)
+        {
+            var student = await _dbContext.Students.FirstOrDefaultAsync(s => s.UserId == user.Id, cancellationToken);
+            if (student is not null)
+            {
+                student.FirstName = user.FirstName;
+                student.LastName = user.LastName;
+                student.PhoneNumber = user.PhoneNumber;
+                student.ProfileImageUrl = user.ProfileImageUrl;
+            }
+        }
+        else if (primaryRole == Roles.Teacher)
+        {
+            var teacher = await _dbContext.Teachers.FirstOrDefaultAsync(t => t.UserId == user.Id, cancellationToken);
+            if (teacher is not null)
+            {
+                teacher.FirstName = user.FirstName;
+                teacher.LastName = user.LastName;
+                teacher.PhoneNumber = user.PhoneNumber;
+                teacher.ProfileImageUrl = user.ProfileImageUrl;
+            }
+        }
+        else if (primaryRole == Roles.Admin)
+        {
+            var admin = await _dbContext.AdminProfiles.FirstOrDefaultAsync(a => a.UserId == user.Id, cancellationToken);
+            if (admin is not null)
+            {
+                admin.FirstName = user.FirstName;
+                admin.LastName = user.LastName;
+                admin.PhoneNumber = user.PhoneNumber;
+                admin.ProfileImageUrl = user.ProfileImageUrl;
+            }
+        }
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return await BuildUserProfileAsync(user, primaryRole, cancellationToken);
+    }
+
+    public async Task ChangePasswordAsync(
+        Guid userId,
+        ChangePasswordRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString())
+            ?? throw new NotFoundException("User", userId);
+
+        var result = await _userManager.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
+        if (!result.Succeeded)
+        {
+            var errors = result.Errors
+                .GroupBy(e => e.Code)
+                .ToDictionary(g => g.Key, g => g.Select(e => e.Description).ToArray());
+            throw new ValidationException(errors);
+        }
+    }
+
+    public async Task<string> ForgotPasswordAsync(ForgotPasswordRequest request, CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByEmailAsync(request.Email.Trim());
+        if (user is null || user.IsDeleted || !user.IsActive)
+        {
+            // Avoid user enumeration
+            return "If an account with that email exists, password reset instructions have been generated.";
+        }
+
+        var resetToken = await _userManager.GeneratePasswordResetTokenAsync(user);
+        _logger.LogInformation("Password reset requested for {Email}. Token generated.", user.Email);
+        // In production, dispatch via Email service. Return generic message.
+        _ = resetToken;
+        return "If an account with that email exists, password reset instructions have been generated.";
+    }
+
+    public async Task ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByEmailAsync(request.Email.Trim())
+            ?? throw new DomainException("Invalid password reset request.");
+
+        var result = await _userManager.ResetPasswordAsync(user, request.Token, request.NewPassword);
+        if (!result.Succeeded)
+        {
+            var errors = result.Errors
+                .GroupBy(e => e.Code)
+                .ToDictionary(g => g.Key, g => g.Select(e => e.Description).ToArray());
+            throw new ValidationException(errors);
+        }
+    }
+
+    private async Task<AuthResponse> IssueTokensAsync(
+        ApplicationUser user,
+        string primaryRole,
+        string? ipAddress,
+        CancellationToken cancellationToken)
+    {
+        var (accessToken, expiresAt) = _tokenService.GenerateAccessToken(
+            user.Id,
+            user.Email ?? string.Empty,
+            $"{user.FirstName} {user.LastName}".Trim(),
+            primaryRole,
+            user.BranchId);
+
+        var refreshTokenValue = _tokenService.GenerateRefreshToken();
+        var refreshToken = new RefreshToken
+        {
+            UserId = user.Id,
+            Token = refreshTokenValue,
+            ExpiresAt = DateTime.UtcNow.AddDays(_jwtOptions.RefreshTokenDays),
+            CreatedByIp = ipAddress
+        };
+
+        await _refreshTokenRepository.AddAsync(refreshToken, cancellationToken);
+        await _refreshTokenRepository.SaveChangesAsync(cancellationToken);
+
+        var profile = await BuildUserProfileAsync(user, primaryRole, cancellationToken);
+
+        return new AuthResponse
+        {
+            AccessToken = accessToken,
+            RefreshToken = refreshTokenValue,
+            AccessTokenExpiresAt = expiresAt,
+            User = profile
+        };
+    }
+
+    private async Task<UserProfileResponse> BuildUserProfileAsync(
+        ApplicationUser user,
+        string role,
+        CancellationToken cancellationToken)
+    {
+        string? branchName = null;
+        if (user.BranchId.HasValue)
+        {
+            branchName = await _dbContext.Branches
+                .Where(b => b.Id == user.BranchId.Value)
+                .Select(b => b.Name)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+
+        Guid? profileEntityId = null;
+        int? totalCoins = null;
+        int? currentStreak = null;
+
+        if (role == Roles.Student)
+        {
+            var student = await _dbContext.Students
+                .AsNoTracking()
+                .FirstOrDefaultAsync(s => s.UserId == user.Id, cancellationToken);
+            if (student is not null)
+            {
+                profileEntityId = student.Id;
+                totalCoins = student.TotalCoins;
+                currentStreak = SmartWorld.Infrastructure.Services.ServiceHelpers.EffectiveStreak(student.CurrentStreak, student.LastActivityDate);
+            }
+        }
+        else if (role == Roles.Teacher)
+        {
+            profileEntityId = await _dbContext.Teachers
+                .Where(t => t.UserId == user.Id)
+                .Select(t => (Guid?)t.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+        else if (role == Roles.Admin)
+        {
+            profileEntityId = await _dbContext.AdminProfiles
+                .Where(a => a.UserId == user.Id)
+                .Select(a => (Guid?)a.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+
+        return new UserProfileResponse
+        {
+            UserId = user.Id,
+            ProfileEntityId = profileEntityId,
+            Email = user.Email ?? string.Empty,
+            FirstName = user.FirstName,
+            LastName = user.LastName,
+            Role = role,
+            PhoneNumber = user.PhoneNumber,
+            ProfileImageUrl = user.ProfileImageUrl,
+            LanguagePreference = user.LanguagePreference,
+            BranchId = user.BranchId,
+            BranchName = branchName,
+            IsActive = user.IsActive,
+            TotalCoins = totalCoins,
+            CurrentStreak = currentStreak,
+            CreatedAt = user.CreatedAt
+        };
+    }
+}
