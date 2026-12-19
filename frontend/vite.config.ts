@@ -1,17 +1,26 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 declare const process: { env: Record<string, string | undefined> };
 
+// The ASP.NET Core dev certificate, exported by scripts/ensure-cert.mjs (runs before `npm run dev`).
+// Paths are relative to the frontend folder, where npm runs Vite.
+const certFile = '.cert/localhost.pem';
+const keyFile = '.cert/localhost.key';
+const https = existsSync(certFile) && existsSync(keyFile) ? { cert: readFileSync(certFile), key: readFileSync(keyFile) } : undefined;
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
+    https,
     proxy: {
       '/api': {
-        target: process.env.VITE_BACKEND_URL || 'http://localhost:5008',
+        target: process.env.VITE_BACKEND_URL || 'https://localhost:7067',
         changeOrigin: true,
+        // The local dev certificate is self-signed.
         secure: false,
       },
     },

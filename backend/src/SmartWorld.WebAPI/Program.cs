@@ -128,8 +128,7 @@ app.UseForwardedHeaders(new ForwardedHeadersOptions
 if (!app.Environment.IsDevelopment())
     app.UseHsts();
 
-app.UseHttpsRedirection();
-
+// HTTP requests are redirected to HTTPS (https://localhost:7067 in development).
 app.UseHttpsRedirection();
 app.UseCors("SmartWorldCors");
 app.UseAuthentication();

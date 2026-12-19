@@ -25,7 +25,7 @@ SmartWorld/
 │   │   └── types/                      # TypeScript API types
 │   ├── index.html
 │   ├── package.json, package-lock.json
-│   ├── vite.config.ts                  # Dev server on :5173, proxies /api to the backend
+│   ├── vite.config.ts                  # HTTPS dev server on :5173, proxies /api to the backend
 │   ├── tsconfig.json, tsconfig.app.json, tsconfig.node.json
 │   └── .env.example
 ├── .gitignore
@@ -43,6 +43,13 @@ SmartWorld/
 
 All commands below are run from the repository root unless a `cd` is shown.
 
+The app runs over **HTTPS** locally. Both the API and the Vite dev server use the ASP.NET Core development
+certificate. Trust it once per machine (Windows asks you to confirm):
+
+```bash
+dotnet dev-certs https --trust
+```
+
 ### 1. Backend (ASP.NET Core Web API)
 
 1. Set your PostgreSQL connection in `backend/src/SmartWorld.WebAPI/appsettings.json`
@@ -51,7 +58,8 @@ All commands below are run from the repository root unless a `cd` is shown.
    ```bash
    dotnet run --project backend/src/SmartWorld.WebAPI
    ```
-   - API: `http://localhost:5008` · Swagger UI: `http://localhost:5008/swagger` · health check: `GET /api/health`
+   - API: `https://localhost:7067` · Swagger UI: `https://localhost:7067/swagger` · health check: `GET /api/health`
+   - Plain `http://localhost:5008` still listens and redirects to HTTPS. To run HTTP only, add `--launch-profile http`.
    - On startup the API creates the database if needed, applies pending EF Core migrations, and creates
      **one** SuperAdmin account and nothing else (no demo data). If a SuperAdmin already exists, nothing is created.
 3. Build the whole solution:
@@ -98,7 +106,8 @@ docker run -p 8080:8080 -e ConnectionStrings__DefaultConnection="Host=...;Databa
 ```bash
 cd frontend
 npm install
-npm run dev        # http://localhost:5173, proxies /api/* to http://localhost:5008
+npm run dev        # https://localhost:5173, proxies /api/* to https://localhost:7067
+                   # (first run exports the dev certificate to frontend/.cert/, which is git-ignored)
 npm run build      # type-check + production build into frontend/dist/
 ```
 
@@ -109,7 +118,7 @@ Copy `frontend/.env.example` to `frontend/.env` to change the defaults (`.env` f
 | Variable | Default | Used for |
 |---|---|---|
 | `VITE_API_BASE_URL` | `/api` | Base URL the browser app calls |
-| `VITE_BACKEND_URL` | `http://localhost:5008` | Target of the Vite dev-server `/api` proxy |
+| `VITE_BACKEND_URL` | `https://localhost:7067` | Target of the Vite dev-server `/api` proxy |
 
 ## Roles
 
