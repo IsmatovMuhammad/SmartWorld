@@ -1,12 +1,10 @@
 import React from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import type {
-  AttendanceRecord,
   ExamRecord,
   ExpenseRecord,
   HomeworkRecord,
   PaymentRecord,
-  ScheduleRecord,
 } from '../../types';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -16,55 +14,39 @@ import type { EmptyStateProps } from '../ui/EmptyState';
 interface TableProps<T> {
   data: T[];
   empty: EmptyStateProps;
+  /** Optional last column with buttons for one row. */
+  actions?: (row: T) => React.ReactNode;
+  toolbarExtra?: React.ReactNode;
 }
 
-export const ScheduleTable: React.FC<TableProps<ScheduleRecord>> = ({ data, empty }) => {
-  const { t, fmt } = useLanguage();
-  const columns: Column<ScheduleRecord>[] = [
-    { key: 'group', header: t('col.group'), render: (s) => <span className="font-medium">{s.groupName}</span> },
-    { key: 'course', header: t('col.course'), render: (s) => s.courseTitle },
-    { key: 'teacher', header: t('col.teacher'), render: (s) => s.teacherName },
-    { key: 'day', header: t('col.day'), render: (s) => fmt.dayOfWeek(s.dayOfWeek) },
-    { key: 'time', header: t('col.time'), render: (s) => `${s.startTime}–${s.endTime}` },
-    { key: 'room', header: t('col.room'), render: (s) => s.room ?? t('common.dash') },
-  ];
-  return <DataTable data={data} columns={columns} keyExtractor={(s) => s.id} empty={empty} />;
-};
+function withActions<T>(columns: Column<T>[], header: string, actions?: (row: T) => React.ReactNode): Column<T>[] {
+  return actions ? [...columns, { key: 'actions', header, render: actions }] : columns;
+}
 
-export const AttendanceTable: React.FC<TableProps<AttendanceRecord> & { showStudent?: boolean }> = ({ data, empty, showStudent = true }) => {
-  const { t, tx, fmt } = useLanguage();
-  const columns: Column<AttendanceRecord>[] = [
-    { key: 'date', header: t('col.date'), render: (a) => fmt.date(a.lessonDate) },
-    { key: 'time', header: t('col.time'), render: (a) => a.timeRange },
-    { key: 'group', header: t('col.group'), render: (a) => a.groupName },
-    ...(showStudent ? [{ key: 'student', header: t('col.student'), render: (a: AttendanceRecord) => a.studentName }] : []),
-    {
-      key: 'status',
-      header: t('col.status'),
-      render: (a) => (
-        <Badge variant={a.status === 'Present' ? 'emerald' : a.status === 'Absent' ? 'rose' : 'amber'}>{tx(`enum.attendance.${a.status}`)}</Badge>
-      ),
-    },
-    { key: 'note', header: t('col.note'), render: (a) => a.note ?? t('common.dash') },
-  ];
-  return <DataTable data={data} columns={columns} keyExtractor={(a) => a.id} empty={empty} />;
-};
-
-export const HomeworkTable: React.FC<TableProps<HomeworkRecord> & { studentView?: boolean }> = ({ data, empty, studentView }) => {
+export const HomeworkTable: React.FC<TableProps<HomeworkRecord> & { studentView?: boolean }> = ({ data, empty, studentView, actions, toolbarExtra }) => {
   const { t, tx, fmt } = useLanguage();
   const columns: Column<HomeworkRecord>[] = [
     { key: 'title', header: t('col.homework'), render: (h) => <div><p className="font-medium">{h.title}</p><p className="text-xs text-slate-500">{h.description}</p></div> },
     { key: 'group', header: t('col.group'), render: (h) => h.groupName },
     { key: 'due', header: t('col.due'), render: (h) => fmt.date(h.dueDate) },
     studentView
-      ? { key: 'status', header: t('col.status'), render: (h) => <Badge variant={h.status === 'Graded' ? 'emerald' : 'amber'}>{tx(`enum.homework.${h.status ?? 'Assigned'}`)}</Badge> }
+      ? {
+          key: 'status',
+          header: t('col.status'),
+          render: (h) =>
+            (h.levelsTotal ?? 0) > 0 && h.status !== 'Graded' ? (
+              <Badge variant={h.levelsDone ? 'sky' : 'amber'}>{t('homework.levelsDone', { done: h.levelsDone ?? 0, total: h.levelsTotal ?? 0 })}</Badge>
+            ) : (
+              <Badge variant={h.status === 'Graded' ? 'emerald' : 'amber'}>{tx(`enum.homework.${h.status ?? 'Assigned'}`)}</Badge>
+            ),
+        }
       : { key: 'subs', header: t('col.submissions'), render: (h) => fmt.number(h.submissionsCount) },
     { key: 'score', header: t('col.score'), render: (h) => `${h.score ?? t('common.dash')} / ${h.maxScore}` },
   ];
-  return <DataTable data={data} columns={columns} keyExtractor={(h) => h.id} empty={empty} />;
+  return <DataTable data={data} columns={withActions(columns, t('col.actions'), actions)} keyExtractor={(h) => h.id} empty={empty} toolbarExtra={toolbarExtra} />;
 };
 
-export const ExamsTable: React.FC<TableProps<ExamRecord> & { studentView?: boolean }> = ({ data, empty, studentView }) => {
+export const ExamsTable: React.FC<TableProps<ExamRecord> & { studentView?: boolean }> = ({ data, empty, studentView, actions, toolbarExtra }) => {
   const { t, tx, fmt } = useLanguage();
   const columns: Column<ExamRecord>[] = [
     { key: 'title', header: t('col.exam'), render: (e) => <span className="font-medium">{e.title}</span> },
@@ -79,9 +61,9 @@ export const ExamsTable: React.FC<TableProps<ExamRecord> & { studentView?: boole
           render: (e: ExamRecord) =>
             e.percentage != null ? <Badge variant={e.isPassed ? 'emerald' : 'rose'}>{Math.round(e.percentage)}%</Badge> : t('common.dash'),
         }]
-      : []),
+      : [{ key: 'results', header: t('col.results'), render: (e: ExamRecord) => e.resultsCount }]),
   ];
-  return <DataTable data={data} columns={columns} keyExtractor={(e) => e.id} empty={empty} />;
+  return <DataTable data={data} columns={withActions(columns, t('col.actions'), actions)} keyExtractor={(e) => e.id} empty={empty} toolbarExtra={toolbarExtra} />;
 };
 
 export const paymentStatusVariant = (status: string, daysOverdue = 0): 'emerald' | 'amber' | 'rose' =>
@@ -146,13 +128,14 @@ export const PaymentsTable: React.FC<
   );
 };
 
-export const ExpensesTable: React.FC<TableProps<ExpenseRecord>> = ({ data, empty }) => {
+export const ExpensesTable: React.FC<TableProps<ExpenseRecord>> = ({ data, empty, actions, toolbarExtra }) => {
   const { t, tx, fmt } = useLanguage();
   const columns: Column<ExpenseRecord>[] = [
     { key: 'title', header: t('col.expense'), render: (e) => <span className="font-medium">{e.title}</span> },
     { key: 'cat', header: t('col.category'), render: (e) => tx(`enum.expense.${e.category}`) },
     { key: 'amount', header: t('col.amount'), render: (e) => fmt.currency(e.amount) },
     { key: 'date', header: t('col.date'), render: (e) => fmt.date(e.expenseDate) },
+    { key: 'branch', header: t('col.branch'), render: (e) => e.branchName ?? t('common.dash') },
   ];
-  return <DataTable data={data} columns={columns} keyExtractor={(e) => e.id} empty={empty} />;
+  return <DataTable data={data} columns={withActions(columns, t('col.actions'), actions)} keyExtractor={(e) => e.id} empty={empty} toolbarExtra={toolbarExtra} />;
 };

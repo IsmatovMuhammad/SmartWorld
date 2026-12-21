@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Identity;
+using System.Net;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SmartWorld.Application.DTOs.Auth;
@@ -20,6 +22,8 @@ public class AuthService : IAuthService
     private readonly ITokenService _tokenService;
     private readonly JwtOptions _jwtOptions;
     private readonly ILogger<AuthService> _logger;
+    private readonly IEmailSender _emailSender;
+    private readonly IConfiguration _configuration;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
@@ -27,8 +31,12 @@ public class AuthService : IAuthService
         IRefreshTokenRepository refreshTokenRepository,
         ITokenService tokenService,
         IOptions<JwtOptions> jwtOptions,
-        ILogger<AuthService> logger)
+        ILogger<AuthService> logger,
+        IEmailSender emailSender,
+        IConfiguration configuration)
     {
+        _emailSender = emailSender;
+        _configuration = configuration;
         _userManager = userManager;
         _dbContext = dbContext;
         _refreshTokenRepository = refreshTokenRepository;
@@ -78,7 +86,7 @@ public class AuthService : IAuthService
             EmailConfirmed = true,
             FirstName = request.FirstName.Trim(),
             LastName = request.LastName.Trim(),
-            PhoneNumber = request.PhoneNumber?.Trim(),
+            PhoneNumber = SmartWorld.Infrastructure.Services.ServiceHelpers.Phone(request.PhoneNumber),
             BranchId = branchId,
             LanguagePreference = request.LanguagePreference,
             IsActive = true
@@ -260,7 +268,7 @@ public class AuthService : IAuthService
 
         user.FirstName = request.FirstName.Trim();
         user.LastName = request.LastName.Trim();
-        user.PhoneNumber = request.PhoneNumber?.Trim();
+        user.PhoneNumber = SmartWorld.Infrastructure.Services.ServiceHelpers.Phone(request.PhoneNumber);
         user.ProfileImageUrl = request.ProfileImageUrl?.Trim();
         user.LanguagePreference = request.LanguagePreference;
         user.UpdatedAt = DateTime.UtcNow;
@@ -340,9 +348,23 @@ public class AuthService : IAuthService
         }
 
         var resetToken = await _userManager.GeneratePasswordResetTokenAsync(user);
-        _logger.LogInformation("Password reset requested for {Email}. Token generated.", user.Email);
-        // In production, dispatch via Email service. Return generic message.
-        _ = resetToken;
+        _logger.LogInformation("Password reset requested for {Email}.", user.Email);
+
+        var frontendUrl = (_configuration["App:FrontendUrl"] ?? "https://localhost:5173").TrimEnd('/');
+        var link = $"{frontendUrl}/reset-password?email={Uri.EscapeDataString(user.Email ?? string.Empty)}&token={Uri.EscapeDataString(resetToken)}";
+        var name = WebUtility.HtmlEncode(user.FirstName);
+        var body = $"<p>Hello {name},</p><p>To choose a new SmartWorld password, open this link:</p>" +
+                   $"<p><a href=\"{WebUtility.HtmlEncode(link)}\">{WebUtility.HtmlEncode(link)}</a></p>" +
+                   "<p>If you did not ask for this, ignore this e-mail.</p>";
+        try
+        {
+            await _emailSender.SendAsync(user.Email!, "SmartWorld — password reset", body, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            // The answer stays the same so the endpoint cannot be used to find out which e-mails exist.
+            _logger.LogError(ex, "Could not send the password reset e-mail to {Email}.", user.Email);
+        }
         return "If an account with that email exists, password reset instructions have been generated.";
     }
 

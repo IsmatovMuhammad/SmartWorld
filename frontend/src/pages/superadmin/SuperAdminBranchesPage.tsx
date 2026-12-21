@@ -93,7 +93,7 @@ export const SuperAdminBranchesPage: React.FC = () => {
             </div>
             <Input id="branch-address" label={t('form.addressOptional')} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
             <div className="grid gap-4 sm:grid-cols-2">
-              <Input id="branch-phone" label={t('form.phoneOptional')} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              <Input id="branch-phone" label={t('form.phoneOptional')} type="tel" autoComplete="off" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
               <Input id="branch-email" label={t('form.emailOptional')} type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             </div>
             <Checkbox label={t('common.active')} checked={form.isActive} onChange={(v) => setForm({ ...form, isActive: v })} />

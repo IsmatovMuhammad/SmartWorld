@@ -1,5 +1,5 @@
 import React from 'react';
-import { CalendarCheck, Coins, Flame, GraduationCap, Sparkles, Target, Users, Wallet } from 'lucide-react';
+import { Coins, Flame, GraduationCap, Sparkles, Target, Users, Wallet } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { adminApi, teacherApi } from '../../lib/api';
 import { getInitials } from '../../lib/format';
@@ -27,7 +27,7 @@ const Section: React.FC<{ title: string; icon: React.ReactNode; children: React.
 );
 
 const Stat: React.FC<{ label: string; value: React.ReactNode; icon: React.ReactNode }> = ({ label, value, icon }) => (
-  <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/50">
+  <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-[#232D52] dark:bg-[#0F1530]/50">
     <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
       {icon}
       {label}
@@ -37,7 +37,7 @@ const Stat: React.FC<{ label: string; value: React.ReactNode; icon: React.ReactN
 );
 
 const Muted: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <p className="rounded-xl border border-dashed border-slate-200 p-3 text-center text-xs text-slate-500 dark:border-slate-800">{children}</p>
+  <p className="rounded-xl border border-dashed border-slate-200 p-3 text-center text-xs text-slate-500 dark:border-[#232D52]">{children}</p>
 );
 
 export const StudentProfilePanel: React.FC<Props> = ({ studentId, viewer, onClose }) => {
@@ -60,9 +60,7 @@ const PanelBody: React.FC<{ studentId: string; viewer: 'Admin' | 'Teacher' }> = 
 const ProfileContent: React.FC<{ profile: StudentProfile }> = ({ profile }) => {
   const { t, fmt } = useLanguage();
   const p = profile.progress;
-  const a = profile.attendance;
   const dash = t('common.dash');
-  const pct = (n: number) => (a.total === 0 ? 0 : Math.round((n * 100) / a.total));
 
   return (
     <div className="space-y-7">
@@ -96,12 +94,12 @@ const ProfileContent: React.FC<{ profile: StudentProfile }> = ({ profile }) => {
             <dd className="font-medium text-slate-900 dark:text-white">{profile.phoneNumber || dash}</dd>
           </div>
           <div>
-            <dt className="text-xs text-slate-500 dark:text-slate-400">{t('field.ParentName')}</dt>
-            <dd className="font-medium text-slate-900 dark:text-white">{profile.parentName || dash}</dd>
+            <dt className="text-xs text-slate-500 dark:text-slate-400">{t('field.FatherPhone')}</dt>
+            <dd className="font-medium text-slate-900 dark:text-white">{profile.parentPhoneNumber || dash}</dd>
           </div>
           <div>
-            <dt className="text-xs text-slate-500 dark:text-slate-400">{t('field.ParentPhoneNumber')}</dt>
-            <dd className="font-medium text-slate-900 dark:text-white">{profile.parentPhoneNumber || dash}</dd>
+            <dt className="text-xs text-slate-500 dark:text-slate-400">{t('field.MotherPhone')}</dt>
+            <dd className="font-medium text-slate-900 dark:text-white">{profile.motherPhoneNumber || dash}</dd>
           </div>
         </dl>
       </Section>
@@ -113,7 +111,7 @@ const ProfileContent: React.FC<{ profile: StudentProfile }> = ({ profile }) => {
         ) : (
           <div className="space-y-2">
             {profile.groups.map((g) => (
-              <div key={g.groupId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 p-3 dark:border-slate-800">
+              <div key={g.groupId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 p-3 dark:border-[#232D52]">
                 <div className="min-w-0 space-y-1">
                   <p className="font-semibold text-slate-900 dark:text-white">{g.groupName}</p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -136,8 +134,7 @@ const ProfileContent: React.FC<{ profile: StudentProfile }> = ({ profile }) => {
           <Stat label={t('stat.coins')} value={fmt.number(p.totalCoins)} icon={<Coins className="h-3.5 w-3.5" />} />
           <Stat label={t('stat.streak')} value={t('common.days', { n: p.currentStreak })} icon={<Flame className="h-3.5 w-3.5" />} />
           <Stat label={t('stat.overallProgress')} value={`${p.progressPercent}%`} icon={<Target className="h-3.5 w-3.5" />} />
-          <Stat label={t('stat.lessonsDone')} value={`${p.completedLessons} / ${p.totalLessons}`} icon={<GraduationCap className="h-3.5 w-3.5" />} />
-          <Stat label={t('stat.exercisesDone')} value={`${p.completedExercises} / ${p.totalExercises}`} icon={<Sparkles className="h-3.5 w-3.5" />} />
+          <Stat label={t('stat.levelsDone')} value={`${p.completedLevels} / ${p.totalLevels}`} icon={<Sparkles className="h-3.5 w-3.5" />} />
           <Stat label={t('stat.accuracy')} value={`${p.accuracyPercent}%`} icon={<Target className="h-3.5 w-3.5" />} />
         </div>
         {p.courses.length > 0 && (
@@ -147,7 +144,7 @@ const ProfileContent: React.FC<{ profile: StudentProfile }> = ({ profile }) => {
                 <div className="flex justify-between gap-2 text-xs">
                   <span className="truncate font-medium text-slate-700 dark:text-slate-200">{c.title}</span>
                   <span className="shrink-0 text-slate-500">
-                    {t('panel.courseLessons', { done: c.completedLessons, total: c.totalLessons, pct: c.progressPercent })}
+                    {t('panel.courseLevels', { done: c.completedLevels, total: c.totalLevels, pct: c.progressPercent })}
                   </span>
                 </div>
                 <ProgressBar percent={c.progressPercent} color={c.color} />
@@ -157,16 +154,16 @@ const ProfileContent: React.FC<{ profile: StudentProfile }> = ({ profile }) => {
         )}
       </Section>
 
-      {/* Recent exercise results */}
-      <Section title={t('panel.recentResults')} icon={<Sparkles className="h-3.5 w-3.5" />}>
+      {/* Recent learning-path lessons */}
+      <Section title={t('panel.recentLessons')} icon={<Sparkles className="h-3.5 w-3.5" />}>
         {p.recentAttempts.length === 0 ? (
           <Muted>{t('panel.noResults')}</Muted>
         ) : (
           <div className="space-y-1.5">
             {p.recentAttempts.map((r) => (
-              <div key={r.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 px-3 py-2 text-xs dark:border-slate-800">
+              <div key={r.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 px-3 py-2 text-xs dark:border-[#232D52]">
                 <span className="min-w-0 truncate">
-                  <span className="font-medium text-slate-800 dark:text-slate-100">{r.exerciseTitle}</span>{' '}
+                  <span className="font-medium text-slate-800 dark:text-slate-100">{r.title}</span>{' '}
                   <span className="text-slate-500">({r.cefrLevel})</span>
                 </span>
                 <span className="flex shrink-0 items-center gap-2 text-slate-500">
@@ -177,20 +174,6 @@ const ProfileContent: React.FC<{ profile: StudentProfile }> = ({ profile }) => {
                 </span>
               </div>
             ))}
-          </div>
-        )}
-      </Section>
-
-      {/* Attendance summary */}
-      <Section title={t('panel.attendance')} icon={<CalendarCheck className="h-3.5 w-3.5" />}>
-        {a.total === 0 ? (
-          <Muted>{t('panel.noAttendance')}</Muted>
-        ) : (
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <Stat label={t('enum.attendance.Present')} value={`${a.present} (${pct(a.present)}%)`} icon={null} />
-            <Stat label={t('enum.attendance.Absent')} value={`${a.absent} (${pct(a.absent)}%)`} icon={null} />
-            <Stat label={t('enum.attendance.Late')} value={`${a.late} (${pct(a.late)}%)`} icon={null} />
-            <Stat label={t('enum.attendance.Excused')} value={`${a.excused} (${pct(a.excused)}%)`} icon={null} />
           </div>
         )}
       </Section>
@@ -209,7 +192,7 @@ const ProfileContent: React.FC<{ profile: StudentProfile }> = ({ profile }) => {
           ) : (
             <ul className="space-y-1.5 text-sm">
               {profile.debts.map((d) => (
-                <li key={d.paymentId} className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 px-3 py-2 dark:border-slate-800">
+                <li key={d.paymentId} className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 px-3 py-2 dark:border-[#232D52]">
                   <span>{d.periodStart ? fmt.date(d.periodStart) : d.courseTitle} · {fmt.currency(d.totalCoursePrice)}</span>
                   <Badge variant={d.status === 'Paid' ? 'emerald' : d.status === 'Overdue' ? 'rose' : 'amber'}>
                     {d.remainingDebt > 0 ? fmt.currency(d.remainingDebt) : t('enum.paymentStatus.Paid')}

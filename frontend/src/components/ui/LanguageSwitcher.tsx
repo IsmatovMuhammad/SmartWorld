@@ -9,7 +9,7 @@ export const LanguageSwitcher: React.FC<{ className?: string }> = ({ className }
   const { language, setLanguage, t } = useLanguage();
   return (
     <div
-      className={`flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 dark:border-slate-700 dark:bg-slate-800 ${className ?? ''}`}
+      className={`flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 dark:border-[#2C3866] dark:bg-[#1A2142] ${className ?? ''}`}
     >
       <Globe className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
       <select
@@ -20,7 +20,7 @@ export const LanguageSwitcher: React.FC<{ className?: string }> = ({ className }
         className="cursor-pointer bg-transparent text-xs font-semibold text-slate-700 focus:outline-none dark:text-slate-200"
       >
         {LANGUAGES.map((l) => (
-          <option key={l.code} value={l.code} className="dark:bg-slate-900">
+          <option key={l.code} value={l.code} className="dark:bg-[#141C36]">
             {l.short}
           </option>
         ))}

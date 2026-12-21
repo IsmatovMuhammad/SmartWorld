@@ -22,40 +22,93 @@ public class DashboardService : IDashboardService
         _records = records;
     }
 
+    public async Task<StudentActivityDto> GetStudentActivityAsync(Guid userId, string? period, CancellationToken ct = default)
+    {
+        var studentId = await GetStudentIdAsync(_db, userId, ct);
+        period = period?.Trim().ToLowerInvariant() switch
+        {
+            "month" => "month",
+            "year" => "year",
+            _ => "week"
+        };
+
+        var today = DateTime.UtcNow.Date;
+        DateTime from, to, prevFrom;
+        switch (period)
+        {
+            case "month":
+                from = new DateTime(today.Year, today.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+                to = from.AddMonths(1);
+                prevFrom = from.AddMonths(-1);
+                break;
+            case "year":
+                from = new DateTime(today.Year, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+                to = from.AddYears(1);
+                prevFrom = from.AddYears(-1);
+                break;
+            default:
+                var sinceMonday = ((int)today.DayOfWeek + 6) % 7;
+                from = DateTime.SpecifyKind(today.AddDays(-sinceMonday), DateTimeKind.Utc);
+                to = from.AddDays(7);
+                prevFrom = from.AddDays(-7);
+                break;
+        }
+
+        // Everything from the start of the previous period, so the comparison needs no second round of queries.
+        var lessons = await _db.PathLevelCompletions.AsNoTracking()
+            .Where(c => c.StudentId == studentId && c.CompletedAt >= prevFrom && c.CompletedAt < to)
+            .Select(c => c.CompletedAt).ToListAsync(ct);
+        var homework = await _db.HomeworkSubmissions.AsNoTracking()
+            .Where(s => s.StudentId == studentId && s.SubmittedAt >= prevFrom && s.SubmittedAt < to)
+            .Select(s => s.SubmittedAt).ToListAsync(ct);
+
+        int CountIn(List<DateTime> list, DateTime start, DateTime end) => list.Count(d => d >= start && d < end);
+
+        var buckets = new List<ActivityBucketDto>();
+        if (period == "year")
+        {
+            for (var m = from; m < to; m = m.AddMonths(1))
+                buckets.Add(Bucket(m.ToString("yyyy-MM"), m <= today, m, m.AddMonths(1)));
+        }
+        else
+        {
+            for (var d = from; d < to; d = d.AddDays(1))
+                buckets.Add(Bucket(d.ToString("yyyy-MM-dd"), d <= today, d, d.AddDays(1)));
+        }
+
+        ActivityBucketDto Bucket(string key, bool isPast, DateTime start, DateTime end)
+        {
+            var l = CountIn(lessons, start, end);
+            var h = CountIn(homework, start, end);
+            return new ActivityBucketDto { Key = key, IsPast = isPast, Lessons = l, Homework = h, Total = l + h };
+        }
+
+        var activeDays = lessons.Concat(homework)
+            .Where(d => d >= from && d < to).Select(d => d.Date).Distinct().Count();
+
+        return new StudentActivityDto
+        {
+            Period = period,
+            From = from.ToString("yyyy-MM-dd"),
+            To = to.AddDays(-1).ToString("yyyy-MM-dd"),
+            Buckets = buckets,
+            Total = buckets.Sum(b => b.Total),
+            PreviousTotal = CountIn(lessons, prevFrom, from) + CountIn(homework, prevFrom, from),
+            ActiveDays = activeDays
+        };
+    }
+
     public async Task<StudentDashboardDto> GetStudentDashboardAsync(Guid userId, CancellationToken ct = default)
     {
         var studentId = await GetStudentIdAsync(_db, userId, ct);
         var progress = await _learning.ComputeProgressAsync(studentId, ct);
 
-        var from = DateTime.UtcNow.Date.AddDays(-6);
-        var lessonDays = await _db.LessonCompletions
-            .Where(c => c.StudentId == studentId && c.CompletedAt >= from)
-            .Select(c => c.CompletedAt)
-            .ToListAsync(ct);
-        var exerciseDays = await _db.ExerciseAttempts
-            .Where(a => a.StudentId == studentId && a.CompletedAt >= from)
-            .Select(a => a.CompletedAt)
-            .ToListAsync(ct);
-
-        var activity = Enumerable.Range(0, 7)
-            .Select(i => from.AddDays(i))
-            .Select(day => new ActivityPointDto
-            {
-                Date = day.ToString("yyyy-MM-dd"),
-                LessonsCompleted = lessonDays.Count(d => d.Date == day),
-                ExercisesSubmitted = exerciseDays.Count(d => d.Date == day)
-            })
-            .ToList();
-
         var actor = new Actor(userId, Roles.Student, null, null);
-        var schedules = await _records.GetSchedulesAsync(actor, ct);
         var homework = await _records.GetHomeworkAsync(actor, ct);
 
         return new StudentDashboardDto
         {
             Progress = progress,
-            Activity = activity,
-            UpcomingClasses = schedules.Take(5).ToList(),
             PendingHomework = homework
                 .Where(h => h.Status == "Assigned" && h.DueDate >= DateTime.UtcNow.Date)
                 .OrderBy(h => h.DueDate)
@@ -67,29 +120,29 @@ public class DashboardService : IDashboardService
     public async Task<TeacherDashboardDto> GetTeacherDashboardAsync(Guid userId, CancellationToken ct = default)
     {
         var teacherId = await GetTeacherIdAsync(_db, userId, ct);
-        var attempts = _db.ExerciseAttempts.Where(a => a.Exercise.TeacherId == teacherId);
-        var attemptsCount = await attempts.CountAsync(ct);
-        var avg = attemptsCount == 0 ? 0 : await attempts.AverageAsync(a => a.ScorePercent, ct);
+        var homework = _db.Homeworks.Where(h => h.TeacherId == teacherId);
+        var submissions = _db.HomeworkSubmissions.Where(x => x.Homework.TeacherId == teacherId);
+        var toReview = new[] { HomeworkSubmissionStatus.Submitted, HomeworkSubmissionStatus.Late };
 
         return new TeacherDashboardDto
         {
             GroupsCount = await _db.Groups.CountAsync(g => g.TeacherId == teacherId, ct),
             StudentsCount = await _db.GroupStudents.Where(gs => gs.IsActive && gs.Group.TeacherId == teacherId)
                 .Select(gs => gs.StudentId).Distinct().CountAsync(ct),
-            ExercisesCount = await _db.Exercises.CountAsync(e => e.TeacherId == teacherId, ct),
-            QuestionsCount = await _db.Questions.CountAsync(q => q.Exercise.TeacherId == teacherId, ct),
-            AttemptsCount = attemptsCount,
-            AverageScorePercent = (int)Math.Round(avg),
-            RecentAttempts = await attempts
-                .OrderByDescending(a => a.CompletedAt)
+            HomeworkCount = await homework.CountAsync(ct),
+            ToReviewCount = await submissions.CountAsync(x => toReview.Contains(x.Status), ct),
+            GradedCount = await submissions.CountAsync(x => x.Status == HomeworkSubmissionStatus.Graded, ct),
+            RecentSubmissions = await submissions
+                .OrderByDescending(x => x.SubmittedAt)
                 .Take(8)
-                .Select(a => new RecentAttemptDto
+                .Select(x => new RecentSubmissionDto
                 {
-                    StudentName = a.Student.FirstName + " " + a.Student.LastName,
-                    ExerciseTitle = a.Exercise.Title,
-                    ScorePercent = a.ScorePercent,
-                    IsPassed = a.IsPassed,
-                    CompletedAt = a.CompletedAt
+                    StudentName = x.Student.FirstName + " " + x.Student.LastName,
+                    HomeworkTitle = x.Homework.Title,
+                    Status = x.Status.ToString(),
+                    Score = x.Score,
+                    MaxScore = x.Homework.MaxScore,
+                    SubmittedAt = x.SubmittedAt
                 })
                 .ToListAsync(ct)
         };
@@ -101,7 +154,6 @@ public class DashboardService : IDashboardService
         TeachersCount = await _db.Teachers.CountAsync(ct),
         GroupsCount = await _db.Groups.CountAsync(ct),
         CoursesCount = await _db.Courses.CountAsync(ct),
-        LessonsCount = await _db.Lessons.CountAsync(ct),
         Finance = await GetFinanceSummaryAsync(ct)
     };
 
@@ -113,9 +165,20 @@ public class DashboardService : IDashboardService
         GroupsCount = await _db.Groups.CountAsync(ct),
         CoursesCount = await _db.Courses.CountAsync(ct),
         BranchesCount = await _db.Branches.CountAsync(ct),
-        ExercisesCount = await _db.Exercises.CountAsync(ct),
+        Branches = await GetBranchGroupsAsync(ct),
         Finance = await GetFinanceSummaryAsync(ct)
     };
+
+    private async Task<List<BranchGroupsDto>> GetBranchGroupsAsync(CancellationToken ct)
+    {
+        var branches = await _db.Branches.AsNoTracking().OrderBy(b => b.Name).Select(b => new { b.Id, b.Name }).ToListAsync(ct);
+        var groups = await _db.Groups.AsNoTracking().GroupBy(g => g.BranchId).Select(x => new { x.Key, Count = x.Count() }).ToListAsync(ct);
+        var courses = await _db.Courses.AsNoTracking().GroupBy(c => c.BranchId).Select(x => new { x.Key, Count = x.Count() }).ToListAsync(ct);
+        int G(Guid? id) => groups.FirstOrDefault(x => x.Key == id)?.Count ?? 0;
+        int C(Guid? id) => courses.FirstOrDefault(x => x.Key == id)?.Count ?? 0;
+
+        return branches.Select(b => new BranchGroupsDto { BranchId = b.Id, Name = b.Name, GroupsCount = G(b.Id), CoursesCount = C(b.Id) }).ToList();
+    }
 
     public async Task<FinanceSummaryDto> GetFinanceSummaryAsync(CancellationToken ct = default)
     {

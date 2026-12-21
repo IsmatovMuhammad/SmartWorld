@@ -87,7 +87,7 @@ export const ProfileSettingsPage: React.FC = () => {
               <Input id="profile-last" label={t('field.LastName')} required value={lastName} onChange={(e) => setLastName(e.target.value)} />
             </div>
             <Input id="profile-email" label={t('field.Email')} value={user.email} disabled />
-            <Input id="profile-phone" label={t('field.PhoneNumber')} value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="+992 90 000 0000" />
+            <Input id="profile-phone" label={t('field.PhoneNumber')} type="tel" autoComplete="tel" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="+992 90 000 0000" />
             <FormSelect id="profile-language" label={t('profile.language')} value={languagePreference} onChange={(e) => setLanguagePreference(Number(e.target.value))}>
               {LANGUAGES.map((l) => (
                 <option key={l.code} value={l.serverValue}>{l.label}</option>
@@ -104,8 +104,8 @@ export const ProfileSettingsPage: React.FC = () => {
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t('profile.securityHint')}</p>
 
           <form onSubmit={handleChangePassword} className="mt-5 space-y-4">
-            <Input id="profile-current-password" label={t('profile.currentPassword')} type="password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
-            <Input id="profile-new-password" label={t('profile.newPassword')} type="password" required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} hint={t('form.passwordHint')} />
+            <Input id="profile-current-password" label={t('profile.currentPassword')} type="password" autoComplete="current-password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
+            <Input id="profile-new-password" label={t('profile.newPassword')} type="password" autoComplete="new-password" required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} hint={t('form.passwordHint')} />
             <Button type="submit" variant="secondary" isLoading={savingPassword} leftIcon={<KeyRound className="h-4 w-4" />}>
               {t('profile.updatePassword')}
             </Button>

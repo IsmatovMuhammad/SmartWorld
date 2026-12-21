@@ -1,0 +1,56 @@
+# SmartWorld in Docker: the database, the API and the website.
+#   docker compose up -d --build     start (and rebuild after code changes)
+#   docker compose down              stop (data stays in the volumes)
+# Settings and secrets come from the .env file next to this one (see .env.example).
+name: smartworld
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-smartworld}
+      POSTGRES_USER: ${POSTGRES_USER:-smartworld}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB:-smartworld};Username=${POSTGRES_USER:-smartworld};Password=${POSTGRES_PASSWORD}
+      Jwt__Key: ${JWT_KEY:?Set JWT_KEY in .env}
+      Seed__SuperAdmin__Email: ${SUPERADMIN_EMAIL:-superadmin@gmail.com}
+      Seed__SuperAdmin__Password: ${SUPERADMIN_PASSWORD:?Set SUPERADMIN_PASSWORD in .env}
+      App__FrontendUrl: ${SITE_URL:-http://localhost}
+      Cors__AllowedOrigins__0: ${SITE_URL:-http://localhost}
+      Uploads__Path: /app/App_Data/uploads
+      # The neural network runs in Ollama on this computer, outside Docker.
+      Ai__BaseUrl: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      Ai__Model: ${OLLAMA_MODEL:-qwen3.5:4b}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - uploads:/app/App_Data
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "${SITE_PORT:-80}:80"
+
+volumes:
+  db-data:
+  uploads:

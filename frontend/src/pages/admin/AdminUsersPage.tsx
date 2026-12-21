@@ -13,7 +13,7 @@ export const AdminUsersPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader title={t('admin.users.title')} description={t('admin.users.subtitle')} />
-      <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900" role="tablist">
+      <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-[#2C3866] dark:bg-[#141C36]" role="tablist">
         {(['students', 'teachers'] as const).map((k) => (
           <button
             key={k}

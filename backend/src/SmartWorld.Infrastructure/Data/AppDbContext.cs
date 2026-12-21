@@ -28,11 +28,17 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<Group> Groups => Set<Group>();
     public DbSet<GroupStudent> GroupStudents => Set<GroupStudent>();
     public DbSet<StudentCourseEnrollment> StudentCourseEnrollments => Set<StudentCourseEnrollment>();
-    public DbSet<Lesson> Lessons => Set<Lesson>();
     public DbSet<CourseLevel> CourseLevels => Set<CourseLevel>();
     public DbSet<Question> Questions => Set<Question>();
     public DbSet<Exercise> Exercises => Set<Exercise>();
-    public DbSet<LessonCompletion> LessonCompletions => Set<LessonCompletion>();
+    public DbSet<PathLevelCompletion> PathLevelCompletions => Set<PathLevelCompletion>();
+    public DbSet<LessonCourse> LessonCourses => Set<LessonCourse>();
+    public DbSet<CourseSection> CourseSections => Set<CourseSection>();
+    public DbSet<CourseLesson> CourseLessons => Set<CourseLesson>();
+    public DbSet<CourseLessonCompletion> CourseLessonCompletions => Set<CourseLessonCompletion>();
+    public DbSet<CourseLessonFile> CourseLessonFiles => Set<CourseLessonFile>();
+    public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
+    public DbSet<JournalDay> JournalDays => Set<JournalDay>();
     public DbSet<ExerciseAttempt> ExerciseAttempts => Set<ExerciseAttempt>();
     public DbSet<StudentAnswer> StudentAnswers => Set<StudentAnswer>();
     public DbSet<CoinTransaction> CoinTransactions => Set<CoinTransaction>();
@@ -49,6 +55,10 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<Message> Messages => Set<Message>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<Certificate> Certificates => Set<Certificate>();
+
+    public DbSet<WordCard> WordCards => Set<WordCard>();
+    public DbSet<WordPracticeDay> WordPracticeDays => Set<WordPracticeDay>();
+    public DbSet<LeoChatEntry> LeoChatEntries => Set<LeoChatEntry>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

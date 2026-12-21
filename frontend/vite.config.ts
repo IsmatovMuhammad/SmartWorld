@@ -9,7 +9,7 @@ declare const process: { env: Record<string, string | undefined> };
 // Paths are relative to the frontend folder, where npm runs Vite.
 const certFile = '.cert/localhost.pem';
 const keyFile = '.cert/localhost.key';
-const https = existsSync(certFile) && existsSync(keyFile) ? { cert: readFileSync(certFile), key: readFileSync(keyFile) } : undefined;
+const https = existsSync(certFile) && existsSync(keyFile) ? { cert: readFileSync(certFile, 'utf8'), key: readFileSync(keyFile, 'utf8') } : undefined;
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],

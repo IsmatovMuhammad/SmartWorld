@@ -105,13 +105,26 @@ public static class DependencyInjection
         services.AddScoped<IUserManagementService, UserManagementService>();
         services.AddScoped<IBranchService, BranchService>();
         services.AddScoped<IAcademicService, AcademicService>();
-        services.AddScoped<IExerciseService, ExerciseService>();
         services.AddScoped<StudentLearningService>();
         services.AddScoped<IStudentLearningService>(sp => sp.GetRequiredService<StudentLearningService>());
         services.AddScoped<IRecordsService, RecordsService>();
+        services.AddScoped<ILearningPathService, LearningPathService>();
+        services.AddScoped<ILessonCourseService, LessonCourseService>();
+        // The local neural network (Ollama). Answers of a small model on a laptop can take a minute or two.
+        services.AddHttpClient<IAiService, OllamaAiService>(client =>
+        {
+            var baseUrl = configuration["Ai:BaseUrl"] is { Length: > 0 } url ? url : "http://localhost:11434";
+            client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
+            client.Timeout = TimeSpan.FromMinutes(5);
+        });
         services.AddScoped<IPaymentService, PaymentService>();
         services.AddHostedService<BillingBackgroundService>();
         services.AddScoped<IDashboardService, DashboardService>();
+        services.AddScoped<IClassroomService, ClassroomService>();
+        services.AddScoped<IJournalService, JournalService>();
+        services.AddScoped<IOperationsService, OperationsService>();
+        services.AddScoped<IPracticeService, PracticeService>();
+        services.AddScoped<IEmailSender, EmailSender>();
 
         return services;
     }

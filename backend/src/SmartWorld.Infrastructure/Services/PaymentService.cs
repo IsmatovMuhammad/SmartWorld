@@ -430,7 +430,7 @@ public class PaymentService : IPaymentService
                           where ids.Contains(s.Id)
                           select new
                           {
-                              s.Id, u.Email, s.PhoneNumber, s.ParentPhoneNumber, s.SomoniBalance,
+                              s.Id, u.Email, s.PhoneNumber, s.ParentPhoneNumber, s.MotherPhoneNumber, s.SomoniBalance,
                               Groups = s.GroupEnrollments.Where(gs => gs.IsActive).Select(gs => gs.Group.Name).ToList()
                           })
             .ToDictionaryAsync(x => x.Id, ct);
@@ -447,6 +447,7 @@ public class PaymentService : IPaymentService
                     Email = i?.Email,
                     PhoneNumber = i?.PhoneNumber,
                     ParentPhoneNumber = i?.ParentPhoneNumber,
+                    MotherPhoneNumber = i?.MotherPhoneNumber,
                     Groups = i?.Groups ?? [],
                     SomoniBalance = i?.SomoniBalance ?? 0,
                     TotalDebt = g.Sum(x => x.RemainingDebt),

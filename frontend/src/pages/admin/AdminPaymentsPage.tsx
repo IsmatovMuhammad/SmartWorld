@@ -43,7 +43,7 @@ export const AdminPaymentsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader title={t('admin.payments.title')} description={t('admin.payments.subtitle')} />
-      <div className="flex flex-wrap gap-2" role="tablist">
+      <div className="inline-flex flex-wrap gap-1 rounded-2xl border border-slate-200 bg-white p-1 dark:border-[#232D52] dark:bg-[#141C36]" role="tablist">
         {tabs.map((x) => (
           <button
             key={x.id}
@@ -51,10 +51,10 @@ export const AdminPaymentsPage: React.FC = () => {
             aria-selected={tab === x.id}
             onClick={() => setTab(x.id)}
             className={cn(
-              'inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition',
+              'inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors',
               tab === x.id
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200',
+                ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/25 dark:bg-[#5B4CF5]'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-[#8A93B5] dark:hover:bg-[#1A2142] dark:hover:text-white',
             )}
           >
             {x.icon}
@@ -92,7 +92,8 @@ const DebtorsView: React.FC<{ onPay: (t: PayTarget) => void }> = ({ onPay }) => 
       render: (d) => (
         <div className="text-xs">
           <p>{d.phoneNumber ?? t('common.dash')}</p>
-          {d.parentPhoneNumber && <p className="text-slate-500">{d.parentPhoneNumber}</p>}
+          {d.parentPhoneNumber && <p className="text-slate-500">{t('field.FatherPhone')}: {d.parentPhoneNumber}</p>}
+          {d.motherPhoneNumber && <p className="text-slate-500">{t('field.MotherPhone')}: {d.motherPhoneNumber}</p>}
         </div>
       ),
     },

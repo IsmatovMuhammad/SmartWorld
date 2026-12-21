@@ -67,6 +67,14 @@ public class SuperAdminController : ApiControllerBase
     [HttpGet("settings")]
     public async Task<ActionResult<ApiResponse<List<SystemSettingRecordDto>>>> Settings(CancellationToken ct) =>
         OkData(await _records.GetSettingsAsync(ct));
+
+    [HttpGet("coins")]
+    public async Task<ActionResult<ApiResponse<List<StudentCoinsDto>>>> StudentCoins([FromQuery] string? q, [FromQuery] string? field, CancellationToken ct) =>
+        OkData(await _records.SearchStudentCoinsAsync(q, field, ct));
+
+    [HttpPost("coins/{studentId:guid}/reset")]
+    public async Task<ActionResult<ApiResponse<StudentCoinsDto>>> ResetCoins(Guid studentId, CancellationToken ct) =>
+        OkData(await _records.ResetStudentCoinsAsync(studentId, CurrentActor, ct), "Coins reset.");
 }
 
 /// <summary>Branches: SuperAdmin manages them, Admin can view them.</summary>

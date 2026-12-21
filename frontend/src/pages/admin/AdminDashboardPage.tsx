@@ -20,7 +20,7 @@ export const AdminDashboardPage: React.FC = () => {
               <StatCard title={t('stat.students')} value={fmt.number(d.studentsCount)} icon={<GraduationCap className="h-5 w-5" />} />
               <StatCard title={t('stat.teachers')} value={fmt.number(d.teachersCount)} icon={<Users className="h-5 w-5" />} accent="sky" />
               <StatCard title={t('stat.groups')} value={fmt.number(d.groupsCount)} icon={<FolderKanban className="h-5 w-5" />} accent="emerald" />
-              <StatCard title={t('stat.courses')} value={fmt.number(d.coursesCount)} subtitle={t('admin.dashboard.lessons', { n: d.lessonsCount })} icon={<BookOpen className="h-5 w-5" />} accent="amber" />
+              <StatCard title={t('stat.courses')} value={fmt.number(d.coursesCount)} icon={<BookOpen className="h-5 w-5" />} accent="amber" />
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               <StatCard title={t('finance.revenue')} value={fmt.currency(d.finance.totalRevenue)} icon={<DollarSign className="h-5 w-5" />} accent="emerald" />

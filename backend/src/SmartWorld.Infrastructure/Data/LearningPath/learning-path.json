@@ -1,0 +1,6084 @@
+{
+ "levelXp": 10,
+ "perfectBonusXp": 5,
+ "sections": [
+  {
+   "key": "beginner",
+   "cefr": "A1",
+   "name": "Beginner",
+   "subtitle": {
+    "tg": "Асосҳои англисӣ",
+    "ru": "Основы английского",
+    "en": "English basics"
+   },
+   "color": "#6C63FF",
+   "shadow": "#4F46E5",
+   "levels": [
+    {
+     "id": 1,
+     "emoji": "👋",
+     "title": {
+      "tg": "Салом!",
+      "ru": "Привет!",
+      "en": "Hello!"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "салом",
+        "ru": "привет"
+       },
+       "options": [
+        {
+         "en": "one",
+         "emoji": "1️⃣"
+        },
+        {
+         "en": "two",
+         "emoji": "2️⃣"
+        },
+        {
+         "en": "hello",
+         "emoji": "👋"
+        }
+       ],
+       "answer": "hello"
+      },
+      {
+       "kind": "translate",
+       "en": "Hello, I'm Tom.",
+       "options": [
+        {
+         "tg": "Салом, ман Том ҳастам.",
+         "ru": "Привет, я Том."
+        },
+        {
+         "tg": "Ту Анна ҳастӣ?",
+         "ru": "Ты Анна?"
+        },
+        {
+         "tg": "Ҳа, ман ҳастам.",
+         "ru": "Да, это я."
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "hello",
+         "native": {
+          "tg": "салом",
+          "ru": "привет"
+         }
+        },
+        {
+         "en": "one",
+         "native": {
+          "tg": "як",
+          "ru": "один"
+         }
+        },
+        {
+         "en": "two",
+         "native": {
+          "tg": "ду",
+          "ru": "два"
+         }
+        },
+        {
+         "en": "three",
+         "native": {
+          "tg": "се",
+          "ru": "три"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "three",
+        "ten",
+        "coffee"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Ту Анна ҳастӣ?",
+        "ru": "Ты Анна?"
+       },
+       "answer": "Are you Anna?",
+       "extra": [
+        "Tom",
+        "I",
+        "Nice"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "се",
+        "ru": "три"
+       },
+       "options": [
+        {
+         "en": "three",
+         "emoji": "3️⃣"
+        },
+        {
+         "en": "coffee",
+         "emoji": "☕"
+        },
+        {
+         "en": "ten",
+         "emoji": "🔟"
+        }
+       ],
+       "answer": "three"
+      },
+      {
+       "kind": "translate",
+       "en": "Yes, I am.",
+       "options": [
+        {
+         "tg": "Ҳа, ман ҳастам.",
+         "ru": "Да, это я."
+        },
+        {
+         "tg": "Аз шиносоӣ бо ту шодам.",
+         "ru": "Приятно познакомиться."
+        },
+        {
+         "tg": "Салом, ман Том ҳастам.",
+         "ru": "Привет, я Том."
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "Nice to meet you.",
+        "Hello, I'm Tom.",
+        "Yes, I am."
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Аз шиносоӣ бо ту шодам.",
+        "ru": "Приятно познакомиться."
+       },
+       "answer": "Nice to meet you.",
+       "extra": [
+        "Yes",
+        "am",
+        "Are"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "қаҳва",
+        "ru": "кофе"
+       },
+       "options": [
+        {
+         "en": "two",
+         "emoji": "2️⃣"
+        },
+        {
+         "en": "hello",
+         "emoji": "👋"
+        },
+        {
+         "en": "coffee",
+         "emoji": "☕"
+        }
+       ],
+       "answer": "coffee"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "two",
+         "native": {
+          "tg": "ду",
+          "ru": "два"
+         }
+        },
+        {
+         "en": "three",
+         "native": {
+          "tg": "се",
+          "ru": "три"
+         }
+        },
+        {
+         "en": "ten",
+         "native": {
+          "tg": "даҳ",
+          "ru": "десять"
+         }
+        },
+        {
+         "en": "coffee",
+         "native": {
+          "tg": "қаҳва",
+          "ru": "кофе"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 0
+    },
+    {
+     "id": 2,
+     "emoji": "🌍",
+     "title": {
+      "tg": "Кишварҳо",
+      "ru": "Страны",
+      "en": "Countries"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "Италия",
+        "ru": "Италия"
+       },
+       "options": [
+        {
+         "en": "Japan",
+         "emoji": "🗻"
+        },
+        {
+         "en": "France",
+         "emoji": "🗼"
+        },
+        {
+         "en": "Italy",
+         "emoji": "🍕"
+        }
+       ],
+       "answer": "Italy"
+      },
+      {
+       "kind": "translate",
+       "en": "Where are you from?",
+       "options": [
+        {
+         "tg": "Ту аз куҷоӣ?",
+         "ru": "Откуда ты?"
+        },
+        {
+         "tg": "Ман аз Тоҷикистон ҳастам.",
+         "ru": "Я из Таджикистана."
+        },
+        {
+         "tg": "Вай аз Италия аст.",
+         "ru": "Он из Италии."
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "Italy",
+         "native": {
+          "tg": "Италия",
+          "ru": "Италия"
+         }
+        },
+        {
+         "en": "Japan",
+         "native": {
+          "tg": "Япония",
+          "ru": "Япония"
+         }
+        },
+        {
+         "en": "France",
+         "native": {
+          "tg": "Фаронса",
+          "ru": "Франция"
+         }
+        },
+        {
+         "en": "China",
+         "native": {
+          "tg": "Чин",
+          "ru": "Китай"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "China",
+        "Egypt",
+        "Tajikistan"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Ман аз Тоҷикистон ҳастам.",
+        "ru": "Я из Таджикистана."
+       },
+       "answer": "I'm from Tajikistan.",
+       "extra": [
+        "He's",
+        "Is",
+        "you"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "Чин",
+        "ru": "Китай"
+       },
+       "options": [
+        {
+         "en": "China",
+         "emoji": "🐼"
+        },
+        {
+         "en": "Egypt",
+         "emoji": "🐫"
+        },
+        {
+         "en": "Tajikistan",
+         "emoji": "⛰️"
+        }
+       ],
+       "answer": "China"
+      },
+      {
+       "kind": "translate",
+       "en": "He's from Italy.",
+       "options": [
+        {
+         "tg": "Вай аз Италия аст.",
+         "ru": "Он из Италии."
+        },
+        {
+         "tg": "Оё вай аз Фаронса аст?",
+         "ru": "Она из Франции?"
+        },
+        {
+         "tg": "Ту аз куҷоӣ?",
+         "ru": "Откуда ты?"
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "Is she from France?",
+        "Where are you from?",
+        "He's from Italy."
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Оё вай аз Фаронса аст?",
+        "ru": "Она из Франции?"
+       },
+       "answer": "Is she from France?",
+       "extra": [
+        "Italy",
+        "Where",
+        "I'm"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "Тоҷикистон",
+        "ru": "Таджикистан"
+       },
+       "options": [
+        {
+         "en": "Italy",
+         "emoji": "🍕"
+        },
+        {
+         "en": "Tajikistan",
+         "emoji": "⛰️"
+        },
+        {
+         "en": "France",
+         "emoji": "🗼"
+        }
+       ],
+       "answer": "Tajikistan"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "France",
+         "native": {
+          "tg": "Фаронса",
+          "ru": "Франция"
+         }
+        },
+        {
+         "en": "China",
+         "native": {
+          "tg": "Чин",
+          "ru": "Китай"
+         }
+        },
+        {
+         "en": "Egypt",
+         "native": {
+          "tg": "Миср",
+          "ru": "Египет"
+         }
+        },
+        {
+         "en": "Tajikistan",
+         "native": {
+          "tg": "Тоҷикистон",
+          "ru": "Таджикистан"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 10
+    },
+    {
+     "id": 3,
+     "emoji": "🗽",
+     "title": {
+      "tg": "Миллатҳо",
+      "ru": "Национальности",
+      "en": "Nationalities"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "амрикоӣ",
+        "ru": "американец"
+       },
+       "options": [
+        {
+         "en": "Italian",
+         "emoji": "🍝"
+        },
+        {
+         "en": "Japanese",
+         "emoji": "🍣"
+        },
+        {
+         "en": "American",
+         "emoji": "🗽"
+        }
+       ],
+       "answer": "American"
+      },
+      {
+       "kind": "translate",
+       "en": "We're from the USA.",
+       "options": [
+        {
+         "tg": "Мо аз ИМА ҳастем.",
+         "ru": "Мы из США."
+        },
+        {
+         "tg": "Онҳо италиявӣ нестанд.",
+         "ru": "Они не итальянцы."
+        },
+        {
+         "tg": "Шумо донишҷӯ ҳастед?",
+         "ru": "Вы студенты?"
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "American",
+         "native": {
+          "tg": "амрикоӣ",
+          "ru": "американец"
+         }
+        },
+        {
+         "en": "Italian",
+         "native": {
+          "tg": "италиявӣ",
+          "ru": "итальянец"
+         }
+        },
+        {
+         "en": "Japanese",
+         "native": {
+          "tg": "японӣ",
+          "ru": "японец"
+         }
+        },
+        {
+         "en": "Chinese",
+         "native": {
+          "tg": "чинӣ",
+          "ru": "китаец"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "Chinese",
+        "twelve",
+        "student"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Онҳо италиявӣ нестанд.",
+        "ru": "Они не итальянцы."
+       },
+       "answer": "They aren't Italian.",
+       "extra": [
+        "old",
+        "years",
+        "the"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "чинӣ",
+        "ru": "китаец"
+       },
+       "options": [
+        {
+         "en": "twelve",
+         "emoji": "🕛"
+        },
+        {
+         "en": "Chinese",
+         "emoji": "🥢"
+        },
+        {
+         "en": "student",
+         "emoji": "🧑‍🎓"
+        }
+       ],
+       "answer": "Chinese"
+      },
+      {
+       "kind": "translate",
+       "en": "Are you students?",
+       "options": [
+        {
+         "tg": "Шумо донишҷӯ ҳастед?",
+         "ru": "Вы студенты?"
+        },
+        {
+         "tg": "Ман дувоздаҳсолаам.",
+         "ru": "Мне двенадцать лет."
+        },
+        {
+         "tg": "Мо аз ИМА ҳастем.",
+         "ru": "Мы из США."
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "I'm twelve years old.",
+        "We're from the USA.",
+        "Are you students?"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Ман дувоздаҳсолаам.",
+        "ru": "Мне двенадцать лет."
+       },
+       "answer": "I'm twelve years old.",
+       "extra": [
+        "you",
+        "Are",
+        "students"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "донишҷӯ",
+        "ru": "студент"
+       },
+       "options": [
+        {
+         "en": "Japanese",
+         "emoji": "🍣"
+        },
+        {
+         "en": "student",
+         "emoji": "🧑‍🎓"
+        },
+        {
+         "en": "American",
+         "emoji": "🗽"
+        }
+       ],
+       "answer": "student"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "Japanese",
+         "native": {
+          "tg": "японӣ",
+          "ru": "японец"
+         }
+        },
+        {
+         "en": "Chinese",
+         "native": {
+          "tg": "чинӣ",
+          "ru": "китаец"
+         }
+        },
+        {
+         "en": "twelve",
+         "native": {
+          "tg": "дувоздаҳ",
+          "ru": "двенадцать"
+         }
+        },
+        {
+         "en": "student",
+         "native": {
+          "tg": "донишҷӯ",
+          "ru": "студент"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 20
+    },
+    {
+     "id": 4,
+     "emoji": "🔤",
+     "title": {
+      "tg": "Алифбо",
+      "ru": "Алфавит",
+      "en": "The alphabet"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "ном",
+        "ru": "имя"
+       },
+       "options": [
+        {
+         "en": "email",
+         "emoji": "📧"
+        },
+        {
+         "en": "phone number",
+         "emoji": "📞"
+        },
+        {
+         "en": "name",
+         "emoji": "📛"
+        }
+       ],
+       "answer": "name"
+      },
+      {
+       "kind": "translate",
+       "en": "What's your name?",
+       "options": [
+        {
+         "tg": "Номи ту чист?",
+         "ru": "Как тебя зовут?"
+        },
+        {
+         "tg": "Онро ҳарф ба ҳарф чӣ тавр менависанд?",
+         "ru": "Как это пишется?"
+        },
+        {
+         "tg": "Насаби ман Каримов аст.",
+         "ru": "Моя фамилия Каримов."
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "name",
+         "native": {
+          "tg": "ном",
+          "ru": "имя"
+         }
+        },
+        {
+         "en": "phone number",
+         "native": {
+          "tg": "рақами телефон",
+          "ru": "номер телефона"
+         }
+        },
+        {
+         "en": "email",
+         "native": {
+          "tg": "почтаи электронӣ",
+          "ru": "электронная почта"
+         }
+        },
+        {
+         "en": "address",
+         "native": {
+          "tg": "суроға",
+          "ru": "адрес"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "address",
+        "letter",
+        "book"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Онро ҳарф ба ҳарф чӣ тавр менависанд?",
+        "ru": "Как это пишется?"
+       },
+       "answer": "How do you spell it?",
+       "extra": [
+        "My",
+        "phone",
+        "is"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "суроға",
+        "ru": "адрес"
+       },
+       "options": [
+        {
+         "en": "letter",
+         "emoji": "🔤"
+        },
+        {
+         "en": "book",
+         "emoji": "📖"
+        },
+        {
+         "en": "address",
+         "emoji": "🏠"
+        }
+       ],
+       "answer": "address"
+      },
+      {
+       "kind": "translate",
+       "en": "My surname is Karimov.",
+       "options": [
+        {
+         "tg": "Насаби ман Каримов аст.",
+         "ru": "Моя фамилия Каримов."
+        },
+        {
+         "tg": "Рақами телефони ту чанд аст?",
+         "ru": "Какой у тебя номер телефона?"
+        },
+        {
+         "tg": "Номи ту чист?",
+         "ru": "Как тебя зовут?"
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "What's your phone number?",
+        "What's your name?",
+        "My surname is Karimov."
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Рақами телефони ту чанд аст?",
+        "ru": "Какой у тебя номер телефона?"
+       },
+       "answer": "What's your phone number?",
+       "extra": [
+        "Karimov",
+        "How",
+        "name"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "китоб",
+        "ru": "книга"
+       },
+       "options": [
+        {
+         "en": "book",
+         "emoji": "📖"
+        },
+        {
+         "en": "name",
+         "emoji": "📛"
+        },
+        {
+         "en": "email",
+         "emoji": "📧"
+        }
+       ],
+       "answer": "book"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "email",
+         "native": {
+          "tg": "почтаи электронӣ",
+          "ru": "электронная почта"
+         }
+        },
+        {
+         "en": "address",
+         "native": {
+          "tg": "суроға",
+          "ru": "адрес"
+         }
+        },
+        {
+         "en": "letter",
+         "native": {
+          "tg": "ҳарф",
+          "ru": "буква"
+         }
+        },
+        {
+         "en": "book",
+         "native": {
+          "tg": "китоб",
+          "ru": "книга"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 30
+    },
+    {
+     "id": 5,
+     "emoji": "🎒",
+     "title": {
+      "tg": "Дар сумкаи ман",
+      "ru": "В моей сумке",
+      "en": "In my bag"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "калид",
+        "ru": "ключ"
+       },
+       "options": [
+        {
+         "en": "key",
+         "emoji": "🔑"
+        },
+        {
+         "en": "pen",
+         "emoji": "🖊️"
+        },
+        {
+         "en": "wallet",
+         "emoji": "👛"
+        }
+       ],
+       "answer": "key"
+      },
+      {
+       "kind": "translate",
+       "en": "What's this? It's a key.",
+       "options": [
+        {
+         "tg": "Ин чист? Ин калид аст.",
+         "ru": "Что это? Это ключ."
+        },
+        {
+         "tg": "Ин себ аст.",
+         "ru": "Это яблоко."
+        },
+        {
+         "tg": "Ин айнаки ман аст.",
+         "ru": "Это мои очки."
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "key",
+         "native": {
+          "tg": "калид",
+          "ru": "ключ"
+         }
+        },
+        {
+         "en": "pen",
+         "native": {
+          "tg": "ручка",
+          "ru": "ручка"
+         }
+        },
+        {
+         "en": "wallet",
+         "native": {
+          "tg": "ҳамён",
+          "ru": "кошелёк"
+         }
+        },
+        {
+         "en": "glasses",
+         "native": {
+          "tg": "айнак",
+          "ru": "очки"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "glasses",
+        "watch",
+        "apple"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Ин себ аст.",
+        "ru": "Это яблоко."
+       },
+       "answer": "It's an apple.",
+       "extra": [
+        "glasses",
+        "my",
+        "These"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "айнак",
+        "ru": "очки"
+       },
+       "options": [
+        {
+         "en": "apple",
+         "emoji": "🍎"
+        },
+        {
+         "en": "glasses",
+         "emoji": "👓"
+        },
+        {
+         "en": "watch",
+         "emoji": "⌚"
+        }
+       ],
+       "answer": "glasses"
+      },
+      {
+       "kind": "translate",
+       "en": "These are my glasses.",
+       "options": [
+        {
+         "tg": "Ин айнаки ман аст.",
+         "ru": "Это мои очки."
+        },
+        {
+         "tg": "Дар сумкаат чӣ ҳаст?",
+         "ru": "Что в твоей сумке?"
+        },
+        {
+         "tg": "Ин чист? Ин калид аст.",
+         "ru": "Что это? Это ключ."
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "What's in your bag?",
+        "What's this? It's a key.",
+        "These are my glasses."
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Дар сумкаат чӣ ҳаст?",
+        "ru": "Что в твоей сумке?"
+       },
+       "answer": "What's in your bag?",
+       "extra": [
+        "It's",
+        "a",
+        "These"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "себ",
+        "ru": "яблоко"
+       },
+       "options": [
+        {
+         "en": "apple",
+         "emoji": "🍎"
+        },
+        {
+         "en": "wallet",
+         "emoji": "👛"
+        },
+        {
+         "en": "key",
+         "emoji": "🔑"
+        }
+       ],
+       "answer": "apple"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "wallet",
+         "native": {
+          "tg": "ҳамён",
+          "ru": "кошелёк"
+         }
+        },
+        {
+         "en": "glasses",
+         "native": {
+          "tg": "айнак",
+          "ru": "очки"
+         }
+        },
+        {
+         "en": "watch",
+         "native": {
+          "tg": "соати дастӣ",
+          "ru": "часы"
+         }
+        },
+        {
+         "en": "apple",
+         "native": {
+          "tg": "себ",
+          "ru": "яблоко"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 40
+    },
+    {
+     "id": 6,
+     "emoji": "👨‍👩‍👧",
+     "title": {
+      "tg": "Оила",
+      "ru": "Семья",
+      "en": "Family"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "модар",
+        "ru": "мама"
+       },
+       "options": [
+        {
+         "en": "father",
+         "emoji": "👨"
+        },
+        {
+         "en": "mother",
+         "emoji": "👩"
+        },
+        {
+         "en": "brother",
+         "emoji": "👦"
+        }
+       ],
+       "answer": "mother"
+      },
+      {
+       "kind": "translate",
+       "en": "This is my mother.",
+       "options": [
+        {
+         "tg": "Ин модари ман аст.",
+         "ru": "Это моя мама."
+        },
+        {
+         "tg": "Бародари вай даҳсола аст.",
+         "ru": "Её брату десять лет."
+        },
+        {
+         "tg": "Номи вай чист?",
+         "ru": "Как его зовут?"
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "mother",
+         "native": {
+          "tg": "модар",
+          "ru": "мама"
+         }
+        },
+        {
+         "en": "father",
+         "native": {
+          "tg": "падар",
+          "ru": "папа"
+         }
+        },
+        {
+         "en": "brother",
+         "native": {
+          "tg": "бародар",
+          "ru": "брат"
+         }
+        },
+        {
+         "en": "sister",
+         "native": {
+          "tg": "хоҳар",
+          "ru": "сестра"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "sister",
+        "grandmother",
+        "baby"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Бародари вай даҳсола аст.",
+        "ru": "Её брату десять лет."
+       },
+       "answer": "Her brother is ten.",
+       "extra": [
+        "name",
+        "my",
+        "This"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "хоҳар",
+        "ru": "сестра"
+       },
+       "options": [
+        {
+         "en": "grandmother",
+         "emoji": "👵"
+        },
+        {
+         "en": "baby",
+         "emoji": "👶"
+        },
+        {
+         "en": "sister",
+         "emoji": "👧"
+        }
+       ],
+       "answer": "sister"
+      },
+      {
+       "kind": "translate",
+       "en": "What's his name?",
+       "options": [
+        {
+         "tg": "Номи вай чист?",
+         "ru": "Как его зовут?"
+        },
+        {
+         "tg": "Алӣ бародари Сара аст.",
+         "ru": "Али — брат Сары."
+        },
+        {
+         "tg": "Ин модари ман аст.",
+         "ru": "Это моя мама."
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "Ali is Sara's brother.",
+        "This is my mother.",
+        "What's his name?"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Алӣ бародари Сара аст.",
+        "ru": "Али — брат Сары."
+       },
+       "answer": "Ali is Sara's brother.",
+       "extra": [
+        "What's",
+        "my",
+        "mother"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "кӯдак",
+        "ru": "малыш"
+       },
+       "options": [
+        {
+         "en": "baby",
+         "emoji": "👶"
+        },
+        {
+         "en": "brother",
+         "emoji": "👦"
+        },
+        {
+         "en": "mother",
+         "emoji": "👩"
+        }
+       ],
+       "answer": "baby"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "brother",
+         "native": {
+          "tg": "бародар",
+          "ru": "брат"
+         }
+        },
+        {
+         "en": "sister",
+         "native": {
+          "tg": "хоҳар",
+          "ru": "сестра"
+         }
+        },
+        {
+         "en": "grandmother",
+         "native": {
+          "tg": "бибӣ",
+          "ru": "бабушка"
+         }
+        },
+        {
+         "en": "baby",
+         "native": {
+          "tg": "кӯдак",
+          "ru": "малыш"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 50
+    },
+    {
+     "id": 7,
+     "emoji": "🎨",
+     "title": {
+      "tg": "Рангҳо",
+      "ru": "Цвета",
+      "en": "Colours"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "сурх",
+        "ru": "красный"
+       },
+       "options": [
+        {
+         "en": "green",
+         "emoji": "🟢"
+        },
+        {
+         "en": "red",
+         "emoji": "🔴"
+        },
+        {
+         "en": "blue",
+         "emoji": "🔵"
+        }
+       ],
+       "answer": "red"
+      },
+      {
+       "kind": "translate",
+       "en": "My car is red.",
+       "options": [
+        {
+         "tg": "Мошини ман сурх аст.",
+         "ru": "Моя машина красная."
+        },
+        {
+         "tg": "Ин хонаи калон аст.",
+         "ru": "Это большой дом."
+        },
+        {
+         "tg": "Осмон кабуд аст.",
+         "ru": "Небо голубое."
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "red",
+         "native": {
+          "tg": "сурх",
+          "ru": "красный"
+         }
+        },
+        {
+         "en": "blue",
+         "native": {
+          "tg": "кабуд",
+          "ru": "синий"
+         }
+        },
+        {
+         "en": "green",
+         "native": {
+          "tg": "сабз",
+          "ru": "зелёный"
+         }
+        },
+        {
+         "en": "yellow",
+         "native": {
+          "tg": "зард",
+          "ru": "жёлтый"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "yellow",
+        "black",
+        "white"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Ин хонаи калон аст.",
+        "ru": "Это большой дом."
+       },
+       "answer": "It's a big house.",
+       "extra": [
+        "cat",
+        "sky",
+        "I"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "зард",
+        "ru": "жёлтый"
+       },
+       "options": [
+        {
+         "en": "black",
+         "emoji": "⚫"
+        },
+        {
+         "en": "white",
+         "emoji": "⚪"
+        },
+        {
+         "en": "yellow",
+         "emoji": "🟡"
+        }
+       ],
+       "answer": "yellow"
+      },
+      {
+       "kind": "translate",
+       "en": "The sky is blue.",
+       "options": [
+        {
+         "tg": "Осмон кабуд аст.",
+         "ru": "Небо голубое."
+        },
+        {
+         "tg": "Ман гурбаи хурди сиёҳ дорам.",
+         "ru": "У меня маленькая чёрная кошка."
+        },
+        {
+         "tg": "Мошини ман сурх аст.",
+         "ru": "Моя машина красная."
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "I have a small black cat.",
+        "My car is red.",
+        "The sky is blue."
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Ман гурбаи хурди сиёҳ дорам.",
+        "ru": "У меня маленькая чёрная кошка."
+       },
+       "answer": "I have a small black cat.",
+       "extra": [
+        "car",
+        "It's",
+        "big"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "сафед",
+        "ru": "белый"
+       },
+       "options": [
+        {
+         "en": "red",
+         "emoji": "🔴"
+        },
+        {
+         "en": "green",
+         "emoji": "🟢"
+        },
+        {
+         "en": "white",
+         "emoji": "⚪"
+        }
+       ],
+       "answer": "white"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "green",
+         "native": {
+          "tg": "сабз",
+          "ru": "зелёный"
+         }
+        },
+        {
+         "en": "yellow",
+         "native": {
+          "tg": "зард",
+          "ru": "жёлтый"
+         }
+        },
+        {
+         "en": "black",
+         "native": {
+          "tg": "сиёҳ",
+          "ru": "чёрный"
+         }
+        },
+        {
+         "en": "white",
+         "native": {
+          "tg": "сафед",
+          "ru": "белый"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 60
+    },
+    {
+     "id": 8,
+     "emoji": "🏃",
+     "title": {
+      "tg": "Феълҳои асосӣ",
+      "ru": "Основные глаголы",
+      "en": "Common verbs"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "давидан",
+        "ru": "бегать"
+       },
+       "options": [
+        {
+         "en": "sleep",
+         "emoji": "😴"
+        },
+        {
+         "en": "read",
+         "emoji": "📚"
+        },
+        {
+         "en": "run",
+         "emoji": "🏃"
+        }
+       ],
+       "answer": "run"
+      },
+      {
+       "kind": "translate",
+       "en": "I live in Dushanbe.",
+       "options": [
+        {
+         "tg": "Ман дар Душанбе зиндагӣ мекунам.",
+         "ru": "Я живу в Душанбе."
+        },
+        {
+         "tg": "Ту чойро дӯст медорӣ?",
+         "ru": "Ты любишь чай?"
+        },
+        {
+         "tg": "Ман телевизор намебинам.",
+         "ru": "Я не смотрю телевизор."
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "run",
+         "native": {
+          "tg": "давидан",
+          "ru": "бегать"
+         }
+        },
+        {
+         "en": "read",
+         "native": {
+          "tg": "хондан",
+          "ru": "читать"
+         }
+        },
+        {
+         "en": "sleep",
+         "native": {
+          "tg": "хобидан",
+          "ru": "спать"
+         }
+        },
+        {
+         "en": "drink",
+         "native": {
+          "tg": "нӯшидан",
+          "ru": "пить"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "drink",
+        "cook",
+        "swim"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Ту чойро дӯст медорӣ?",
+        "ru": "Ты любишь чай?"
+       },
+       "answer": "Do you like tea?",
+       "extra": [
+        "every",
+        "TV",
+        "books"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "нӯшидан",
+        "ru": "пить"
+       },
+       "options": [
+        {
+         "en": "cook",
+         "emoji": "🍲"
+        },
+        {
+         "en": "drink",
+         "emoji": "🥤"
+        },
+        {
+         "en": "swim",
+         "emoji": "🏊"
+        }
+       ],
+       "answer": "drink"
+      },
+      {
+       "kind": "translate",
+       "en": "I don't watch TV.",
+       "options": [
+        {
+         "tg": "Ман телевизор намебинам.",
+         "ru": "Я не смотрю телевизор."
+        },
+        {
+         "tg": "Ман ҳар рӯз китоб мехонам.",
+         "ru": "Я читаю книги каждый день."
+        },
+        {
+         "tg": "Ман дар Душанбе зиндагӣ мекунам.",
+         "ru": "Я живу в Душанбе."
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "I read books every day.",
+        "I live in Dushanbe.",
+        "I don't watch TV."
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Ман ҳар рӯз китоб мехонам.",
+        "ru": "Я читаю книги каждый день."
+       },
+       "answer": "I read books every day.",
+       "extra": [
+        "Dushanbe",
+        "TV",
+        "don't"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "шино кардан",
+        "ru": "плавать"
+       },
+       "options": [
+        {
+         "en": "run",
+         "emoji": "🏃"
+        },
+        {
+         "en": "swim",
+         "emoji": "🏊"
+        },
+        {
+         "en": "sleep",
+         "emoji": "😴"
+        }
+       ],
+       "answer": "swim"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "sleep",
+         "native": {
+          "tg": "хобидан",
+          "ru": "спать"
+         }
+        },
+        {
+         "en": "drink",
+         "native": {
+          "tg": "нӯшидан",
+          "ru": "пить"
+         }
+        },
+        {
+         "en": "cook",
+         "native": {
+          "tg": "пухтан",
+          "ru": "готовить"
+         }
+        },
+        {
+         "en": "swim",
+         "native": {
+          "tg": "шино кардан",
+          "ru": "плавать"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 70
+    },
+    {
+     "id": 9,
+     "emoji": "🍳",
+     "title": {
+      "tg": "Наҳорӣ",
+      "ru": "Завтрак",
+      "en": "Breakfast"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "тухм",
+        "ru": "яйца"
+       },
+       "options": [
+        {
+         "en": "eggs",
+         "emoji": "🥚"
+        },
+        {
+         "en": "juice",
+         "emoji": "🧃"
+        },
+        {
+         "en": "tea",
+         "emoji": "🍵"
+        }
+       ],
+       "answer": "eggs"
+      },
+      {
+       "kind": "translate",
+       "en": "What do you have for breakfast?",
+       "options": [
+        {
+         "tg": "Ту барои наҳорӣ чӣ мехӯрӣ?",
+         "ru": "Что ты ешь на завтрак?"
+        },
+        {
+         "tg": "Мо тухм мехӯрем ва чой менӯшем.",
+         "ru": "Мы едим яйца и пьём чай."
+        },
+        {
+         "tg": "Онҳо қаҳва наменӯшанд.",
+         "ru": "Они не пьют кофе."
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "eggs",
+         "native": {
+          "tg": "тухм",
+          "ru": "яйца"
+         }
+        },
+        {
+         "en": "tea",
+         "native": {
+          "tg": "чой",
+          "ru": "чай"
+         }
+        },
+        {
+         "en": "juice",
+         "native": {
+          "tg": "шарбат",
+          "ru": "сок"
+         }
+        },
+        {
+         "en": "cheese",
+         "native": {
+          "tg": "панир",
+          "ru": "сыр"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "cheese",
+        "rice",
+        "fish"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Мо тухм мехӯрем ва чой менӯшем.",
+        "ru": "Мы едим яйца и пьём чай."
+       },
+       "answer": "We have eggs and tea.",
+       "extra": [
+        "coffee",
+        "What",
+        "they"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "панир",
+        "ru": "сыр"
+       },
+       "options": [
+        {
+         "en": "rice",
+         "emoji": "🍚"
+        },
+        {
+         "en": "cheese",
+         "emoji": "🧀"
+        },
+        {
+         "en": "fish",
+         "emoji": "🐟"
+        }
+       ],
+       "answer": "cheese"
+      },
+      {
+       "kind": "translate",
+       "en": "They don't drink coffee.",
+       "options": [
+        {
+         "tg": "Онҳо қаҳва наменӯшанд.",
+         "ru": "Они не пьют кофе."
+        },
+        {
+         "tg": "Онҳо моҳиро дӯст медоранд?",
+         "ru": "Они любят рыбу?"
+        },
+        {
+         "tg": "Ту барои наҳорӣ чӣ мехӯрӣ?",
+         "ru": "Что ты ешь на завтрак?"
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "Do they like fish?",
+        "What do you have for breakfast?",
+        "They don't drink coffee."
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Онҳо моҳиро дӯст медоранд?",
+        "ru": "Они любят рыбу?"
+       },
+       "answer": "Do they like fish?",
+       "extra": [
+        "don't",
+        "for",
+        "eggs"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "моҳӣ",
+        "ru": "рыба"
+       },
+       "options": [
+        {
+         "en": "eggs",
+         "emoji": "🥚"
+        },
+        {
+         "en": "fish",
+         "emoji": "🐟"
+        },
+        {
+         "en": "juice",
+         "emoji": "🧃"
+        }
+       ],
+       "answer": "fish"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "juice",
+         "native": {
+          "tg": "шарбат",
+          "ru": "сок"
+         }
+        },
+        {
+         "en": "cheese",
+         "native": {
+          "tg": "панир",
+          "ru": "сыр"
+         }
+        },
+        {
+         "en": "rice",
+         "native": {
+          "tg": "биринҷ",
+          "ru": "рис"
+         }
+        },
+        {
+         "en": "fish",
+         "native": {
+          "tg": "моҳӣ",
+          "ru": "рыба"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 80
+    },
+    {
+     "id": 10,
+     "emoji": "👩‍🏫",
+     "title": {
+      "tg": "Кор",
+      "ru": "Работа",
+      "en": "Work"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "ҳамшираи шафқат",
+        "ru": "медсестра"
+       },
+       "options": [
+        {
+         "en": "police officer",
+         "emoji": "👮"
+        },
+        {
+         "en": "nurse",
+         "emoji": "🧑‍⚕️"
+        },
+        {
+         "en": "driver",
+         "emoji": "🚗"
+        }
+       ],
+       "answer": "nurse"
+      },
+      {
+       "kind": "translate",
+       "en": "She works in a hospital.",
+       "options": [
+        {
+         "tg": "Вай дар беморхона кор мекунад.",
+         "ru": "Она работает в больнице."
+        },
+        {
+         "tg": "Вай такси меронад.",
+         "ru": "Он водит такси."
+        },
+        {
+         "tg": "Падарат чӣ кор мекунад?",
+         "ru": "Кем работает твой папа?"
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "nurse",
+         "native": {
+          "tg": "ҳамшираи шафқат",
+          "ru": "медсестра"
+         }
+        },
+        {
+         "en": "police officer",
+         "native": {
+          "tg": "политсия",
+          "ru": "полицейский"
+         }
+        },
+        {
+         "en": "driver",
+         "native": {
+          "tg": "ронанда",
+          "ru": "водитель"
+         }
+        },
+        {
+         "en": "shop assistant",
+         "native": {
+          "tg": "фурӯшанда",
+          "ru": "продавец"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "shop assistant",
+        "teacher",
+        "school"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Вай такси меронад.",
+        "ru": "Он водит такси."
+       },
+       "answer": "He drives a taxi.",
+       "extra": [
+        "father",
+        "hospital",
+        "on"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "фурӯшанда",
+        "ru": "продавец"
+       },
+       "options": [
+        {
+         "en": "teacher",
+         "emoji": "👩‍🏫"
+        },
+        {
+         "en": "school",
+         "emoji": "🏫"
+        },
+        {
+         "en": "shop assistant",
+         "emoji": "🛍️"
+        }
+       ],
+       "answer": "shop assistant"
+      },
+      {
+       "kind": "translate",
+       "en": "What does your father do?",
+       "options": [
+        {
+         "tg": "Падарат чӣ кор мекунад?",
+         "ru": "Кем работает твой папа?"
+        },
+        {
+         "tg": "Вай рӯзҳои якшанбе кор намекунад.",
+         "ru": "Она не работает по воскресеньям."
+        },
+        {
+         "tg": "Вай дар беморхона кор мекунад.",
+         "ru": "Она работает в больнице."
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "She doesn't work on Sundays.",
+        "She works in a hospital.",
+        "What does your father do?"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Вай рӯзҳои якшанбе кор намекунад.",
+        "ru": "Она не работает по воскресеньям."
+       },
+       "answer": "She doesn't work on Sundays.",
+       "extra": [
+        "hospital",
+        "your",
+        "does"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "мактаб",
+        "ru": "школа"
+       },
+       "options": [
+        {
+         "en": "nurse",
+         "emoji": "🧑‍⚕️"
+        },
+        {
+         "en": "school",
+         "emoji": "🏫"
+        },
+        {
+         "en": "driver",
+         "emoji": "🚗"
+        }
+       ],
+       "answer": "school"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "driver",
+         "native": {
+          "tg": "ронанда",
+          "ru": "водитель"
+         }
+        },
+        {
+         "en": "shop assistant",
+         "native": {
+          "tg": "фурӯшанда",
+          "ru": "продавец"
+         }
+        },
+        {
+         "en": "teacher",
+         "native": {
+          "tg": "муаллим",
+          "ru": "учитель"
+         }
+        },
+        {
+         "en": "school",
+         "native": {
+          "tg": "мактаб",
+          "ru": "школа"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 90
+    },
+    {
+     "id": 11,
+     "emoji": "🕒",
+     "title": {
+      "tg": "Вақт",
+      "ru": "Время",
+      "en": "Time"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "соат",
+        "ru": "часы"
+       },
+       "options": [
+        {
+         "en": "clock",
+         "emoji": "🕒"
+        },
+        {
+         "en": "night",
+         "emoji": "🌙"
+        },
+        {
+         "en": "morning",
+         "emoji": "🌅"
+        }
+       ],
+       "answer": "clock"
+      },
+      {
+       "kind": "translate",
+       "en": "What time is it?",
+       "options": [
+        {
+         "tg": "Соат чанд аст?",
+         "ru": "Который час?"
+        },
+        {
+         "tg": "Соат ҳафту ним аст.",
+         "ru": "Половина восьмого."
+        },
+        {
+         "tg": "Ман ҳамеша барвақт мехезам.",
+         "ru": "Я всегда рано встаю."
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "clock",
+         "native": {
+          "tg": "соат",
+          "ru": "часы"
+         }
+        },
+        {
+         "en": "morning",
+         "native": {
+          "tg": "саҳар",
+          "ru": "утро"
+         }
+        },
+        {
+         "en": "night",
+         "native": {
+          "tg": "шаб",
+          "ru": "ночь"
+         }
+        },
+        {
+         "en": "Monday",
+         "native": {
+          "tg": "душанбе",
+          "ru": "понедельник"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "Monday",
+        "lunch",
+        "weekend"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Соат ҳафту ним аст.",
+        "ru": "Половина восьмого."
+       },
+       "answer": "It's half past seven.",
+       "extra": [
+        "early",
+        "get",
+        "is"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "душанбе",
+        "ru": "понедельник"
+       },
+       "options": [
+        {
+         "en": "lunch",
+         "emoji": "🥪"
+        },
+        {
+         "en": "weekend",
+         "emoji": "🎉"
+        },
+        {
+         "en": "Monday",
+         "emoji": "📅"
+        }
+       ],
+       "answer": "Monday"
+      },
+      {
+       "kind": "translate",
+       "en": "I always get up early.",
+       "options": [
+        {
+         "tg": "Ман ҳамеша барвақт мехезам.",
+         "ru": "Я всегда рано встаю."
+        },
+        {
+         "tg": "Вай ҳеҷ гоҳ шабона қаҳва наменӯшад.",
+         "ru": "Она никогда не пьёт кофе ночью."
+        },
+        {
+         "tg": "Соат чанд аст?",
+         "ru": "Который час?"
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "She never drinks coffee at night.",
+        "What time is it?",
+        "I always get up early."
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Вай ҳеҷ гоҳ шабона қаҳва наменӯшад.",
+        "ru": "Она никогда не пьёт кофе ночью."
+       },
+       "answer": "She never drinks coffee at night.",
+       "extra": [
+        "up",
+        "it",
+        "is"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "рӯзҳои истироҳат",
+        "ru": "выходные"
+       },
+       "options": [
+        {
+         "en": "clock",
+         "emoji": "🕒"
+        },
+        {
+         "en": "weekend",
+         "emoji": "🎉"
+        },
+        {
+         "en": "night",
+         "emoji": "🌙"
+        }
+       ],
+       "answer": "weekend"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "night",
+         "native": {
+          "tg": "шаб",
+          "ru": "ночь"
+         }
+        },
+        {
+         "en": "Monday",
+         "native": {
+          "tg": "душанбе",
+          "ru": "понедельник"
+         }
+        },
+        {
+         "en": "lunch",
+         "native": {
+          "tg": "хӯроки нисфирӯзӣ",
+          "ru": "обед"
+         }
+        },
+        {
+         "en": "weekend",
+         "native": {
+          "tg": "рӯзҳои истироҳат",
+          "ru": "выходные"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 100
+    },
+    {
+     "id": 12,
+     "emoji": "🎸",
+     "title": {
+      "tg": "Ман метавонам",
+      "ru": "Я умею",
+      "en": "I can"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "евро",
+        "ru": "евро"
+       },
+       "options": [
+        {
+         "en": "euro",
+         "emoji": "💶"
+        },
+        {
+         "en": "guitar",
+         "emoji": "🎸"
+        },
+        {
+         "en": "cake",
+         "emoji": "🍰"
+        }
+       ],
+       "answer": "euro"
+      },
+      {
+       "kind": "translate",
+       "en": "How much is it?",
+       "options": [
+        {
+         "tg": "Ин чанд пул аст?",
+         "ru": "Сколько это стоит?"
+        },
+        {
+         "tg": "Ин панҷ евро аст.",
+         "ru": "Это стоит пять евро."
+        },
+        {
+         "tg": "Ту гитара навохта метавонӣ?",
+         "ru": "Ты умеешь играть на гитаре?"
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "euro",
+         "native": {
+          "tg": "евро",
+          "ru": "евро"
+         }
+        },
+        {
+         "en": "cake",
+         "native": {
+          "tg": "торт",
+          "ru": "торт"
+         }
+        },
+        {
+         "en": "guitar",
+         "native": {
+          "tg": "гитара",
+          "ru": "гитара"
+         }
+        },
+        {
+         "en": "car",
+         "native": {
+          "tg": "мошин",
+          "ru": "машина"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "car",
+        "bike",
+        "piano"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Ин панҷ евро аст.",
+        "ru": "Это стоит пять евро."
+       },
+       "answer": "It's five euros.",
+       "extra": [
+        "the",
+        "play",
+        "is"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "мошин",
+        "ru": "машина"
+       },
+       "options": [
+        {
+         "en": "piano",
+         "emoji": "🎹"
+        },
+        {
+         "en": "bike",
+         "emoji": "🚲"
+        },
+        {
+         "en": "car",
+         "emoji": "🚙"
+        }
+       ],
+       "answer": "car"
+      },
+      {
+       "kind": "translate",
+       "en": "Can you play the guitar?",
+       "options": [
+        {
+         "tg": "Ту гитара навохта метавонӣ?",
+         "ru": "Ты умеешь играть на гитаре?"
+        },
+        {
+         "tg": "Ман шино карда наметавонам.",
+         "ru": "Я не умею плавать."
+        },
+        {
+         "tg": "Ин чанд пул аст?",
+         "ru": "Сколько это стоит?"
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "I can't swim.",
+        "How much is it?",
+        "Can you play the guitar?"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Ман шино карда наметавонам.",
+        "ru": "Я не умею плавать."
+       },
+       "answer": "I can't swim.",
+       "extra": [
+        "Can",
+        "guitar",
+        "it"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "пианино",
+        "ru": "пианино"
+       },
+       "options": [
+        {
+         "en": "piano",
+         "emoji": "🎹"
+        },
+        {
+         "en": "guitar",
+         "emoji": "🎸"
+        },
+        {
+         "en": "euro",
+         "emoji": "💶"
+        }
+       ],
+       "answer": "piano"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "guitar",
+         "native": {
+          "tg": "гитара",
+          "ru": "гитара"
+         }
+        },
+        {
+         "en": "car",
+         "native": {
+          "tg": "мошин",
+          "ru": "машина"
+         }
+        },
+        {
+         "en": "bike",
+         "native": {
+          "tg": "велосипед",
+          "ru": "велосипед"
+         }
+        },
+        {
+         "en": "piano",
+         "native": {
+          "tg": "пианино",
+          "ru": "пианино"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 110
+    }
+   ]
+  },
+  {
+   "key": "elementary",
+   "cefr": "A2",
+   "name": "Elementary",
+   "subtitle": {
+    "tg": "Ҳаёти ҳаррӯза",
+    "ru": "Повседневная жизнь",
+    "en": "Everyday life"
+   },
+   "color": "#0EA5E9",
+   "shadow": "#0284C7",
+   "levels": [
+    {
+     "id": 13,
+     "emoji": "⏰",
+     "title": {
+      "tg": "Реҷаи рӯз",
+      "ru": "Распорядок дня",
+      "en": "Daily routine"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "соатзанг",
+        "ru": "будильник"
+       },
+       "options": [
+        {
+         "en": "alarm clock",
+         "emoji": "⏰"
+        },
+        {
+         "en": "bed",
+         "emoji": "🛏️"
+        },
+        {
+         "en": "breakfast",
+         "emoji": "🍳"
+        }
+       ],
+       "answer": "alarm clock"
+      },
+      {
+       "kind": "translate",
+       "en": "I wake up at seven.",
+       "options": [
+        {
+         "tg": "Ман соати ҳафт бедор мешавам.",
+         "ru": "Я просыпаюсь в семь."
+        },
+        {
+         "tg": "Ман ҳар саҳар наҳорӣ мехӯрам.",
+         "ru": "Я завтракаю каждое утро."
+        },
+        {
+         "tg": "Вай бо автобус ба мактаб меравад.",
+         "ru": "Она ездит в школу на автобусе."
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "alarm clock",
+         "native": {
+          "tg": "соатзанг",
+          "ru": "будильник"
+         }
+        },
+        {
+         "en": "breakfast",
+         "native": {
+          "tg": "наҳорӣ",
+          "ru": "завтрак"
+         }
+        },
+        {
+         "en": "bed",
+         "native": {
+          "tg": "кат",
+          "ru": "кровать"
+         }
+        },
+        {
+         "en": "toothbrush",
+         "native": {
+          "tg": "чуткаи дандон",
+          "ru": "зубная щётка"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "toothbrush",
+        "shower",
+        "bus"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Ман ҳар саҳар наҳорӣ мехӯрам.",
+        "ru": "Я завтракаю каждое утро."
+       },
+       "answer": "I eat breakfast every morning.",
+       "extra": [
+        "ten",
+        "wake",
+        "at"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "чуткаи дандон",
+        "ru": "зубная щётка"
+       },
+       "options": [
+        {
+         "en": "shower",
+         "emoji": "🚿"
+        },
+        {
+         "en": "toothbrush",
+         "emoji": "🪥"
+        },
+        {
+         "en": "bus",
+         "emoji": "🚌"
+        }
+       ],
+       "answer": "toothbrush"
+      },
+      {
+       "kind": "translate",
+       "en": "She goes to school by bus.",
+       "options": [
+        {
+         "tg": "Вай бо автобус ба мактаб меравад.",
+         "ru": "Она ездит в школу на автобусе."
+        },
+        {
+         "tg": "Мо соати даҳ хоб меравем.",
+         "ru": "Мы ложимся спать в десять."
+        },
+        {
+         "tg": "Ман соати ҳафт бедор мешавам.",
+         "ru": "Я просыпаюсь в семь."
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "We go to bed at ten.",
+        "I wake up at seven.",
+        "She goes to school by bus."
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Мо соати даҳ хоб меравем.",
+        "ru": "Мы ложимся спать в десять."
+       },
+       "answer": "We go to bed at ten.",
+       "extra": [
+        "seven",
+        "breakfast",
+        "bus"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "автобус",
+        "ru": "автобус"
+       },
+       "options": [
+        {
+         "en": "alarm clock",
+         "emoji": "⏰"
+        },
+        {
+         "en": "bus",
+         "emoji": "🚌"
+        },
+        {
+         "en": "bed",
+         "emoji": "🛏️"
+        }
+       ],
+       "answer": "bus"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "bed",
+         "native": {
+          "tg": "кат",
+          "ru": "кровать"
+         }
+        },
+        {
+         "en": "toothbrush",
+         "native": {
+          "tg": "чуткаи дандон",
+          "ru": "зубная щётка"
+         }
+        },
+        {
+         "en": "shower",
+         "native": {
+          "tg": "душ",
+          "ru": "душ"
+         }
+        },
+        {
+         "en": "bus",
+         "native": {
+          "tg": "автобус",
+          "ru": "автобус"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 120
+    },
+    {
+     "id": 14,
+     "emoji": "🛒",
+     "title": {
+      "tg": "Харид",
+      "ru": "Покупки",
+      "en": "Shopping"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "мағоза",
+        "ru": "магазин"
+       },
+       "options": [
+        {
+         "en": "money",
+         "emoji": "💵"
+        },
+        {
+         "en": "bread",
+         "emoji": "🍞"
+        },
+        {
+         "en": "shop",
+         "emoji": "🏪"
+        }
+       ],
+       "answer": "shop"
+      },
+      {
+       "kind": "translate",
+       "en": "How much is this bag?",
+       "options": [
+        {
+         "tg": "Ин сумка чанд пул аст?",
+         "ru": "Сколько стоит эта сумка?"
+        },
+        {
+         "tg": "Ман мехоҳам нон харам.",
+         "ru": "Я хочу купить хлеб."
+        },
+        {
+         "tg": "Мағоза имрӯз кушода аст.",
+         "ru": "Магазин сегодня открыт."
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "shop",
+         "native": {
+          "tg": "мағоза",
+          "ru": "магазин"
+         }
+        },
+        {
+         "en": "money",
+         "native": {
+          "tg": "пул",
+          "ru": "деньги"
+         }
+        },
+        {
+         "en": "bread",
+         "native": {
+          "tg": "нон",
+          "ru": "хлеб"
+         }
+        },
+        {
+         "en": "milk",
+         "native": {
+          "tg": "шир",
+          "ru": "молоко"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "milk",
+        "bag",
+        "shoes"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Ман мехоҳам нон харам.",
+        "ru": "Я хочу купить хлеб."
+       },
+       "answer": "I want to buy bread.",
+       "extra": [
+        "bag",
+        "this",
+        "too"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "шир",
+        "ru": "молоко"
+       },
+       "options": [
+        {
+         "en": "shoes",
+         "emoji": "👟"
+        },
+        {
+         "en": "milk",
+         "emoji": "🥛"
+        },
+        {
+         "en": "bag",
+         "emoji": "👜"
+        }
+       ],
+       "answer": "milk"
+      },
+      {
+       "kind": "translate",
+       "en": "The shop is open today.",
+       "options": [
+        {
+         "tg": "Мағоза имрӯз кушода аст.",
+         "ru": "Магазин сегодня открыт."
+        },
+        {
+         "tg": "Ин пойафзол хеле калон аст.",
+         "ru": "Эта обувь слишком большая."
+        },
+        {
+         "tg": "Ин сумка чанд пул аст?",
+         "ru": "Сколько стоит эта сумка?"
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "These shoes are too big.",
+        "How much is this bag?",
+        "The shop is open today."
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Ин пойафзол хеле калон аст.",
+        "ru": "Эта обувь слишком большая."
+       },
+       "answer": "These shoes are too big.",
+       "extra": [
+        "this",
+        "much",
+        "bread"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "пойафзол",
+        "ru": "обувь"
+       },
+       "options": [
+        {
+         "en": "shoes",
+         "emoji": "👟"
+        },
+        {
+         "en": "bread",
+         "emoji": "🍞"
+        },
+        {
+         "en": "shop",
+         "emoji": "🏪"
+        }
+       ],
+       "answer": "shoes"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "bread",
+         "native": {
+          "tg": "нон",
+          "ru": "хлеб"
+         }
+        },
+        {
+         "en": "milk",
+         "native": {
+          "tg": "шир",
+          "ru": "молоко"
+         }
+        },
+        {
+         "en": "bag",
+         "native": {
+          "tg": "сумка",
+          "ru": "сумка"
+         }
+        },
+        {
+         "en": "shoes",
+         "native": {
+          "tg": "пойафзол",
+          "ru": "обувь"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 130
+    },
+    {
+     "id": 15,
+     "emoji": "⛅",
+     "title": {
+      "tg": "Обу ҳаво",
+      "ru": "Погода",
+      "en": "Weather"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "офтоб",
+        "ru": "солнце"
+       },
+       "options": [
+        {
+         "en": "rain",
+         "emoji": "🌧️"
+        },
+        {
+         "en": "snow",
+         "emoji": "❄️"
+        },
+        {
+         "en": "sun",
+         "emoji": "☀️"
+        }
+       ],
+       "answer": "sun"
+      },
+      {
+       "kind": "translate",
+       "en": "It is sunny today.",
+       "options": [
+        {
+         "tg": "Имрӯз ҳаво офтобӣ аст.",
+         "ru": "Сегодня солнечно."
+        },
+        {
+         "tg": "Берун борон меборад.",
+         "ru": "На улице идёт дождь."
+        },
+        {
+         "tg": "Чатратро гир.",
+         "ru": "Возьми свой зонт."
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "sun",
+         "native": {
+          "tg": "офтоб",
+          "ru": "солнце"
+         }
+        },
+        {
+         "en": "rain",
+         "native": {
+          "tg": "борон",
+          "ru": "дождь"
+         }
+        },
+        {
+         "en": "snow",
+         "native": {
+          "tg": "барф",
+          "ru": "снег"
+         }
+        },
+        {
+         "en": "wind",
+         "native": {
+          "tg": "шамол",
+          "ru": "ветер"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "wind",
+        "cloud",
+        "umbrella"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Берун борон меборад.",
+        "ru": "На улице идёт дождь."
+       },
+       "answer": "It is raining outside.",
+       "extra": [
+        "Take",
+        "in",
+        "winter"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "шамол",
+        "ru": "ветер"
+       },
+       "options": [
+        {
+         "en": "cloud",
+         "emoji": "☁️"
+        },
+        {
+         "en": "umbrella",
+         "emoji": "☂️"
+        },
+        {
+         "en": "wind",
+         "emoji": "💨"
+        }
+       ],
+       "answer": "wind"
+      },
+      {
+       "kind": "translate",
+       "en": "Take your umbrella.",
+       "options": [
+        {
+         "tg": "Чатратро гир.",
+         "ru": "Возьми свой зонт."
+        },
+        {
+         "tg": "Зимистон барф меборад.",
+         "ru": "Зимой идёт снег."
+        },
+        {
+         "tg": "Имрӯз ҳаво офтобӣ аст.",
+         "ru": "Сегодня солнечно."
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "It snows in winter.",
+        "It is sunny today.",
+        "Take your umbrella."
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Зимистон барф меборад.",
+        "ru": "Зимой идёт снег."
+       },
+       "answer": "It snows in winter.",
+       "extra": [
+        "outside",
+        "umbrella",
+        "today"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "чатр",
+        "ru": "зонт"
+       },
+       "options": [
+        {
+         "en": "snow",
+         "emoji": "❄️"
+        },
+        {
+         "en": "umbrella",
+         "emoji": "☂️"
+        },
+        {
+         "en": "sun",
+         "emoji": "☀️"
+        }
+       ],
+       "answer": "umbrella"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "snow",
+         "native": {
+          "tg": "барф",
+          "ru": "снег"
+         }
+        },
+        {
+         "en": "wind",
+         "native": {
+          "tg": "шамол",
+          "ru": "ветер"
+         }
+        },
+        {
+         "en": "cloud",
+         "native": {
+          "tg": "абр",
+          "ru": "облако"
+         }
+        },
+        {
+         "en": "umbrella",
+         "native": {
+          "tg": "чатр",
+          "ru": "зонт"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 140
+    }
+   ]
+  },
+  {
+   "key": "preIntermediate",
+   "cefr": "B1",
+   "name": "Pre-Intermediate",
+   "subtitle": {
+    "tg": "Сафар ва кор",
+    "ru": "Путешествия и работа",
+    "en": "Travel and work"
+   },
+   "color": "#14B8A6",
+   "shadow": "#0D9488",
+   "levels": [
+    {
+     "id": 16,
+     "emoji": "✈️",
+     "title": {
+      "tg": "Сафар",
+      "ru": "Путешествия",
+      "en": "Travel"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "фурудгоҳ",
+        "ru": "аэропорт"
+       },
+       "options": [
+        {
+         "en": "airport",
+         "emoji": "🛫"
+        },
+        {
+         "en": "passport",
+         "emoji": "🛂"
+        },
+        {
+         "en": "ticket",
+         "emoji": "🎫"
+        }
+       ],
+       "answer": "airport"
+      },
+      {
+       "kind": "translate",
+       "en": "Where is the airport?",
+       "options": [
+        {
+         "tg": "Фурудгоҳ дар куҷост?",
+         "ru": "Где находится аэропорт?"
+        },
+        {
+         "tg": "Ман ҳуҷраи меҳмонхонаро брон кардам.",
+         "ru": "Я забронировал номер в гостинице."
+        },
+        {
+         "tg": "Шиносномаатро фаромӯш накун.",
+         "ru": "Не забудь свой паспорт."
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "airport",
+         "native": {
+          "tg": "фурудгоҳ",
+          "ru": "аэропорт"
+         }
+        },
+        {
+         "en": "ticket",
+         "native": {
+          "tg": "чипта",
+          "ru": "билет"
+         }
+        },
+        {
+         "en": "passport",
+         "native": {
+          "tg": "шиноснома",
+          "ru": "паспорт"
+         }
+        },
+        {
+         "en": "suitcase",
+         "native": {
+          "tg": "ҷомадон",
+          "ru": "чемодан"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "suitcase",
+        "hotel",
+        "map"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Ман ҳуҷраи меҳмонхонаро брон кардам.",
+        "ru": "Я забронировал номер в гостинице."
+       },
+       "answer": "I have booked a hotel room.",
+       "extra": [
+        "is",
+        "airport",
+        "forget"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "ҷомадон",
+        "ru": "чемодан"
+       },
+       "options": [
+        {
+         "en": "map",
+         "emoji": "🗺️"
+        },
+        {
+         "en": "hotel",
+         "emoji": "🏨"
+        },
+        {
+         "en": "suitcase",
+         "emoji": "🧳"
+        }
+       ],
+       "answer": "suitcase"
+      },
+      {
+       "kind": "translate",
+       "en": "Don't forget your passport.",
+       "options": [
+        {
+         "tg": "Шиносномаатро фаромӯш накун.",
+         "ru": "Не забудь свой паспорт."
+        },
+        {
+         "tg": "Мо ҳафтаи оянда ба Лондон сафар мекунем.",
+         "ru": "На следующей неделе мы едем в Лондон."
+        },
+        {
+         "tg": "Фурудгоҳ дар куҷост?",
+         "ru": "Где находится аэропорт?"
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "We are travelling to London next week.",
+        "Where is the airport?",
+        "Don't forget your passport."
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Мо ҳафтаи оянда ба Лондон сафар мекунем.",
+        "ru": "На следующей неделе мы едем в Лондон."
+       },
+       "answer": "We are travelling to London next week.",
+       "extra": [
+        "Don't",
+        "forget",
+        "passport"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "харита",
+        "ru": "карта"
+       },
+       "options": [
+        {
+         "en": "map",
+         "emoji": "🗺️"
+        },
+        {
+         "en": "airport",
+         "emoji": "🛫"
+        },
+        {
+         "en": "passport",
+         "emoji": "🛂"
+        }
+       ],
+       "answer": "map"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "passport",
+         "native": {
+          "tg": "шиноснома",
+          "ru": "паспорт"
+         }
+        },
+        {
+         "en": "suitcase",
+         "native": {
+          "tg": "ҷомадон",
+          "ru": "чемодан"
+         }
+        },
+        {
+         "en": "hotel",
+         "native": {
+          "tg": "меҳмонхона",
+          "ru": "гостиница"
+         }
+        },
+        {
+         "en": "map",
+         "native": {
+          "tg": "харита",
+          "ru": "карта"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 150
+    },
+    {
+     "id": 17,
+     "emoji": "🏥",
+     "title": {
+      "tg": "Саломатӣ",
+      "ru": "Здоровье",
+      "en": "Health"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "духтур",
+        "ru": "врач"
+       },
+       "options": [
+        {
+         "en": "doctor",
+         "emoji": "🧑‍⚕️"
+        },
+        {
+         "en": "medicine",
+         "emoji": "💊"
+        },
+        {
+         "en": "hospital",
+         "emoji": "🏥"
+        }
+       ],
+       "answer": "doctor"
+      },
+      {
+       "kind": "translate",
+       "en": "I have a headache.",
+       "options": [
+        {
+         "tg": "Сарам дард мекунад.",
+         "ru": "У меня болит голова."
+        },
+        {
+         "tg": "Ту бояд ба духтур муроҷиат кунӣ.",
+         "ru": "Тебе стоит сходить к врачу."
+        },
+        {
+         "tg": "Ин доруро рӯзе ду бор нӯш.",
+         "ru": "Принимай это лекарство два раза в день."
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "doctor",
+         "native": {
+          "tg": "духтур",
+          "ru": "врач"
+         }
+        },
+        {
+         "en": "medicine",
+         "native": {
+          "tg": "дору",
+          "ru": "лекарство"
+         }
+        },
+        {
+         "en": "hospital",
+         "native": {
+          "tg": "беморхона",
+          "ru": "больница"
+         }
+        },
+        {
+         "en": "fever",
+         "native": {
+          "tg": "табларза",
+          "ru": "температура"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "fever",
+        "tooth",
+        "heart"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Ту бояд ба духтур муроҷиат кунӣ.",
+        "ru": "Тебе стоит сходить к врачу."
+       },
+       "answer": "You should see a doctor.",
+       "extra": [
+        "twice",
+        "for",
+        "good"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "табларза",
+        "ru": "температура"
+       },
+       "options": [
+        {
+         "en": "heart",
+         "emoji": "❤️"
+        },
+        {
+         "en": "fever",
+         "emoji": "🤒"
+        },
+        {
+         "en": "tooth",
+         "emoji": "🦷"
+        }
+       ],
+       "answer": "fever"
+      },
+      {
+       "kind": "translate",
+       "en": "Take this medicine twice a day.",
+       "options": [
+        {
+         "tg": "Ин доруро рӯзе ду бор нӯш.",
+         "ru": "Принимай это лекарство два раза в день."
+        },
+        {
+         "tg": "Варзиш барои дили ту фоиданок аст.",
+         "ru": "Спорт полезен для сердца."
+        },
+        {
+         "tg": "Сарам дард мекунад.",
+         "ru": "У меня болит голова."
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "Sport is good for your heart.",
+        "I have a headache.",
+        "Take this medicine twice a day."
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Варзиш барои дили ту фоиданок аст.",
+        "ru": "Спорт полезен для сердца."
+       },
+       "answer": "Sport is good for your heart.",
+       "extra": [
+        "twice",
+        "this",
+        "medicine"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "дил",
+        "ru": "сердце"
+       },
+       "options": [
+        {
+         "en": "heart",
+         "emoji": "❤️"
+        },
+        {
+         "en": "doctor",
+         "emoji": "🧑‍⚕️"
+        },
+        {
+         "en": "hospital",
+         "emoji": "🏥"
+        }
+       ],
+       "answer": "heart"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "hospital",
+         "native": {
+          "tg": "беморхона",
+          "ru": "больница"
+         }
+        },
+        {
+         "en": "fever",
+         "native": {
+          "tg": "табларза",
+          "ru": "температура"
+         }
+        },
+        {
+         "en": "tooth",
+         "native": {
+          "tg": "дандон",
+          "ru": "зуб"
+         }
+        },
+        {
+         "en": "heart",
+         "native": {
+          "tg": "дил",
+          "ru": "сердце"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 160
+    },
+    {
+     "id": 18,
+     "emoji": "💼",
+     "title": {
+      "tg": "Касбҳо",
+      "ru": "Профессии",
+      "en": "Jobs"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "муҳандис",
+        "ru": "инженер"
+       },
+       "options": [
+        {
+         "en": "cook",
+         "emoji": "🧑‍🍳"
+        },
+        {
+         "en": "pilot",
+         "emoji": "🧑‍✈️"
+        },
+        {
+         "en": "engineer",
+         "emoji": "👷"
+        }
+       ],
+       "answer": "engineer"
+      },
+      {
+       "kind": "translate",
+       "en": "My brother works as an engineer.",
+       "options": [
+        {
+         "tg": "Бародарам муҳандис шуда кор мекунад.",
+         "ru": "Мой брат работает инженером."
+        },
+        {
+         "tg": "Вай мехоҳад халабон шавад.",
+         "ru": "Она хочет стать пилотом."
+        },
+        {
+         "tg": "Идора соати нӯҳ кушода мешавад.",
+         "ru": "Офис открывается в девять."
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "engineer",
+         "native": {
+          "tg": "муҳандис",
+          "ru": "инженер"
+         }
+        },
+        {
+         "en": "cook",
+         "native": {
+          "tg": "ошпаз",
+          "ru": "повар"
+         }
+        },
+        {
+         "en": "pilot",
+         "native": {
+          "tg": "халабон",
+          "ru": "пилот"
+         }
+        },
+        {
+         "en": "farmer",
+         "native": {
+          "tg": "деҳқон",
+          "ru": "фермер"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "farmer",
+        "artist",
+        "office"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Вай мехоҳад халабон шавад.",
+        "ru": "Она хочет стать пилотом."
+       },
+       "answer": "She wants to become a pilot.",
+       "extra": [
+        "works",
+        "at",
+        "an"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "деҳқон",
+        "ru": "фермер"
+       },
+       "options": [
+        {
+         "en": "office",
+         "emoji": "🏢"
+        },
+        {
+         "en": "artist",
+         "emoji": "🧑‍🎨"
+        },
+        {
+         "en": "farmer",
+         "emoji": "🧑‍🌾"
+        }
+       ],
+       "answer": "farmer"
+      },
+      {
+       "kind": "translate",
+       "en": "The office opens at nine.",
+       "options": [
+        {
+         "tg": "Идора соати нӯҳ кушода мешавад.",
+         "ru": "Офис открывается в девять."
+        },
+        {
+         "tg": "Ту бо чӣ кор машғулӣ?",
+         "ru": "Кем ты работаешь?"
+        },
+        {
+         "tg": "Бародарам муҳандис шуда кор мекунад.",
+         "ru": "Мой брат работает инженером."
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "What do you do for a living?",
+        "My brother works as an engineer.",
+        "The office opens at nine."
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Ту бо чӣ кор машғулӣ?",
+        "ru": "Кем ты работаешь?"
+       },
+       "answer": "What do you do for a living?",
+       "extra": [
+        "works",
+        "The",
+        "brother"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "идора",
+        "ru": "офис"
+       },
+       "options": [
+        {
+         "en": "office",
+         "emoji": "🏢"
+        },
+        {
+         "en": "pilot",
+         "emoji": "🧑‍✈️"
+        },
+        {
+         "en": "engineer",
+         "emoji": "👷"
+        }
+       ],
+       "answer": "office"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "pilot",
+         "native": {
+          "tg": "халабон",
+          "ru": "пилот"
+         }
+        },
+        {
+         "en": "farmer",
+         "native": {
+          "tg": "деҳқон",
+          "ru": "фермер"
+         }
+        },
+        {
+         "en": "artist",
+         "native": {
+          "tg": "рассом",
+          "ru": "художник"
+         }
+        },
+        {
+         "en": "office",
+         "native": {
+          "tg": "идора",
+          "ru": "офис"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 170
+    }
+   ]
+  },
+  {
+   "key": "intermediate",
+   "cefr": "B2",
+   "name": "Intermediate",
+   "subtitle": {
+    "tg": "Ҷаҳони атроф",
+    "ru": "Мир вокруг",
+    "en": "The world around us"
+   },
+   "color": "#F97316",
+   "shadow": "#EA580C",
+   "levels": [
+    {
+     "id": 19,
+     "emoji": "🌳",
+     "title": {
+      "tg": "Табиат",
+      "ru": "Природа",
+      "en": "Nature"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "кӯҳ",
+        "ru": "гора"
+       },
+       "options": [
+        {
+         "en": "river",
+         "emoji": "🏞️"
+        },
+        {
+         "en": "mountain",
+         "emoji": "⛰️"
+        },
+        {
+         "en": "forest",
+         "emoji": "🌲"
+        }
+       ],
+       "answer": "mountain"
+      },
+      {
+       "kind": "translate",
+       "en": "Tajikistan is famous for its mountains.",
+       "options": [
+        {
+         "tg": "Тоҷикистон бо кӯҳҳояш машҳур аст.",
+         "ru": "Таджикистан славится своими горами."
+        },
+        {
+         "tg": "Дарё аз водӣ мегузарад.",
+         "ru": "Река течёт через долину."
+        },
+        {
+         "tg": "Мо бояд ҷангалҳоямонро ҳифз кунем.",
+         "ru": "Мы должны беречь наши леса."
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "mountain",
+         "native": {
+          "tg": "кӯҳ",
+          "ru": "гора"
+         }
+        },
+        {
+         "en": "river",
+         "native": {
+          "tg": "дарё",
+          "ru": "река"
+         }
+        },
+        {
+         "en": "forest",
+         "native": {
+          "tg": "ҷангал",
+          "ru": "лес"
+         }
+        },
+        {
+         "en": "flower",
+         "native": {
+          "tg": "гул",
+          "ru": "цветок"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "flower",
+        "sea",
+        "desert"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Дарё аз водӣ мегузарад.",
+        "ru": "Река течёт через долину."
+       },
+       "answer": "The river flows through the valley.",
+       "extra": [
+        "protect",
+        "is",
+        "Tajikistan"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "гул",
+        "ru": "цветок"
+       },
+       "options": [
+        {
+         "en": "sea",
+         "emoji": "🌊"
+        },
+        {
+         "en": "flower",
+         "emoji": "🌸"
+        },
+        {
+         "en": "desert",
+         "emoji": "🏜️"
+        }
+       ],
+       "answer": "flower"
+      },
+      {
+       "kind": "translate",
+       "en": "We should protect our forests.",
+       "options": [
+        {
+         "tg": "Мо бояд ҷангалҳоямонро ҳифз кунем.",
+         "ru": "Мы должны беречь наши леса."
+        },
+        {
+         "tg": "Гулҳо дар баҳор мешукуфанд.",
+         "ru": "Цветы распускаются весной."
+        },
+        {
+         "tg": "Тоҷикистон бо кӯҳҳояш машҳур аст.",
+         "ru": "Таджикистан славится своими горами."
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "Flowers bloom in spring.",
+        "Tajikistan is famous for its mountains.",
+        "We should protect our forests."
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Гулҳо дар баҳор мешукуфанд.",
+        "ru": "Цветы распускаются весной."
+       },
+       "answer": "Flowers bloom in spring.",
+       "extra": [
+        "river",
+        "protect",
+        "its"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "биёбон",
+        "ru": "пустыня"
+       },
+       "options": [
+        {
+         "en": "forest",
+         "emoji": "🌲"
+        },
+        {
+         "en": "desert",
+         "emoji": "🏜️"
+        },
+        {
+         "en": "mountain",
+         "emoji": "⛰️"
+        }
+       ],
+       "answer": "desert"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "forest",
+         "native": {
+          "tg": "ҷангал",
+          "ru": "лес"
+         }
+        },
+        {
+         "en": "flower",
+         "native": {
+          "tg": "гул",
+          "ru": "цветок"
+         }
+        },
+        {
+         "en": "sea",
+         "native": {
+          "tg": "баҳр",
+          "ru": "море"
+         }
+        },
+        {
+         "en": "desert",
+         "native": {
+          "tg": "биёбон",
+          "ru": "пустыня"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 180
+    },
+    {
+     "id": 20,
+     "emoji": "💻",
+     "title": {
+      "tg": "Технология",
+      "ru": "Технологии",
+      "en": "Technology"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "компютер",
+        "ru": "компьютер"
+       },
+       "options": [
+        {
+         "en": "phone",
+         "emoji": "📱"
+        },
+        {
+         "en": "computer",
+         "emoji": "💻"
+        },
+        {
+         "en": "robot",
+         "emoji": "🤖"
+        }
+       ],
+       "answer": "computer"
+      },
+      {
+       "kind": "translate",
+       "en": "My phone battery is almost dead.",
+       "options": [
+        {
+         "tg": "Батареяи телефонам қариб тамом шуд.",
+         "ru": "Батарея моего телефона почти села."
+        },
+        {
+         "tg": "Роботҳо метавонанд ба одамон дар кор кумак кунанд.",
+         "ru": "Роботы могут помогать людям в работе."
+        },
+        {
+         "tg": "Ман барои хондан аз интернет истифода мебарам.",
+         "ru": "Я использую интернет для учёбы."
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "computer",
+         "native": {
+          "tg": "компютер",
+          "ru": "компьютер"
+         }
+        },
+        {
+         "en": "phone",
+         "native": {
+          "tg": "телефон",
+          "ru": "телефон"
+         }
+        },
+        {
+         "en": "robot",
+         "native": {
+          "tg": "робот",
+          "ru": "робот"
+         }
+        },
+        {
+         "en": "internet",
+         "native": {
+          "tg": "интернет",
+          "ru": "интернет"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "internet",
+        "camera",
+        "battery"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Роботҳо метавонанд ба одамон дар кор кумак кунанд.",
+        "ru": "Роботы могут помогать людям в работе."
+       },
+       "answer": "Robots can help people at work.",
+       "extra": [
+        "is",
+        "quickly",
+        "use"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "интернет",
+        "ru": "интернет"
+       },
+       "options": [
+        {
+         "en": "battery",
+         "emoji": "🔋"
+        },
+        {
+         "en": "camera",
+         "emoji": "📷"
+        },
+        {
+         "en": "internet",
+         "emoji": "🌐"
+        }
+       ],
+       "answer": "internet"
+      },
+      {
+       "kind": "translate",
+       "en": "I use the internet to study.",
+       "options": [
+        {
+         "tg": "Ман барои хондан аз интернет истифода мебарам.",
+         "ru": "Я использую интернет для учёбы."
+        },
+        {
+         "tg": "Технология хеле зуд тағйир меёбад.",
+         "ru": "Технологии меняются очень быстро."
+        },
+        {
+         "tg": "Батареяи телефонам қариб тамом шуд.",
+         "ru": "Батарея моего телефона почти села."
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "Technology changes very quickly.",
+        "My phone battery is almost dead.",
+        "I use the internet to study."
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Технология хеле зуд тағйир меёбад.",
+        "ru": "Технологии меняются очень быстро."
+       },
+       "answer": "Technology changes very quickly.",
+       "extra": [
+        "battery",
+        "I",
+        "study"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "батарея",
+        "ru": "батарея"
+       },
+       "options": [
+        {
+         "en": "robot",
+         "emoji": "🤖"
+        },
+        {
+         "en": "battery",
+         "emoji": "🔋"
+        },
+        {
+         "en": "computer",
+         "emoji": "💻"
+        }
+       ],
+       "answer": "battery"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "robot",
+         "native": {
+          "tg": "робот",
+          "ru": "робот"
+         }
+        },
+        {
+         "en": "internet",
+         "native": {
+          "tg": "интернет",
+          "ru": "интернет"
+         }
+        },
+        {
+         "en": "camera",
+         "native": {
+          "tg": "камера",
+          "ru": "камера"
+         }
+        },
+        {
+         "en": "battery",
+         "native": {
+          "tg": "батарея",
+          "ru": "батарея"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 190
+    },
+    {
+     "id": 21,
+     "emoji": "🏙️",
+     "title": {
+      "tg": "Ҳаёти шаҳр",
+      "ru": "Городская жизнь",
+      "en": "City life"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "кӯча",
+        "ru": "улица"
+       },
+       "options": [
+        {
+         "en": "traffic light",
+         "emoji": "🚦"
+        },
+        {
+         "en": "bridge",
+         "emoji": "🌉"
+        },
+        {
+         "en": "street",
+         "emoji": "🛣️"
+        }
+       ],
+       "answer": "street"
+      },
+      {
+       "kind": "translate",
+       "en": "The city is very busy in the morning.",
+       "options": [
+        {
+         "tg": "Саҳарӣ шаҳр хеле серодам аст.",
+         "ru": "Утром город очень оживлённый."
+        },
+        {
+         "tg": "Кӯчаро дар назди светофор гузар.",
+         "ru": "Переходи улицу на светофоре."
+        },
+        {
+         "tg": "Осорхона дар паҳлӯи кӯпрук аст.",
+         "ru": "Музей находится рядом с мостом."
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "street",
+         "native": {
+          "tg": "кӯча",
+          "ru": "улица"
+         }
+        },
+        {
+         "en": "bridge",
+         "native": {
+          "tg": "кӯпрук",
+          "ru": "мост"
+         }
+        },
+        {
+         "en": "traffic light",
+         "native": {
+          "tg": "светофор",
+          "ru": "светофор"
+         }
+        },
+        {
+         "en": "museum",
+         "native": {
+          "tg": "осорхона",
+          "ru": "музей"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "museum",
+        "train",
+        "taxi"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Кӯчаро дар назди светофор гузар.",
+        "ru": "Переходи улицу на светофоре."
+       },
+       "answer": "Cross the street at the traffic light.",
+       "extra": [
+        "take",
+        "in",
+        "next"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "осорхона",
+        "ru": "музей"
+       },
+       "options": [
+        {
+         "en": "museum",
+         "emoji": "🏛️"
+        },
+        {
+         "en": "taxi",
+         "emoji": "🚕"
+        },
+        {
+         "en": "train",
+         "emoji": "🚆"
+        }
+       ],
+       "answer": "museum"
+      },
+      {
+       "kind": "translate",
+       "en": "The museum is next to the bridge.",
+       "options": [
+        {
+         "tg": "Осорхона дар паҳлӯи кӯпрук аст.",
+         "ru": "Музей находится рядом с мостом."
+        },
+        {
+         "tg": "Бо такси рафтан тезтар аст.",
+         "ru": "На такси быстрее."
+        },
+        {
+         "tg": "Саҳарӣ шаҳр хеле серодам аст.",
+         "ru": "Утром город очень оживлённый."
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "It is faster to take a taxi.",
+        "The city is very busy in the morning.",
+        "The museum is next to the bridge."
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Бо такси рафтан тезтар аст.",
+        "ru": "На такси быстрее."
+       },
+       "answer": "It is faster to take a taxi.",
+       "extra": [
+        "traffic",
+        "bridge",
+        "the"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "такси",
+        "ru": "такси"
+       },
+       "options": [
+        {
+         "en": "traffic light",
+         "emoji": "🚦"
+        },
+        {
+         "en": "taxi",
+         "emoji": "🚕"
+        },
+        {
+         "en": "street",
+         "emoji": "🛣️"
+        }
+       ],
+       "answer": "taxi"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "traffic light",
+         "native": {
+          "tg": "светофор",
+          "ru": "светофор"
+         }
+        },
+        {
+         "en": "museum",
+         "native": {
+          "tg": "осорхона",
+          "ru": "музей"
+         }
+        },
+        {
+         "en": "train",
+         "native": {
+          "tg": "қатора",
+          "ru": "поезд"
+         }
+        },
+        {
+         "en": "taxi",
+         "native": {
+          "tg": "такси",
+          "ru": "такси"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 200
+    }
+   ]
+  },
+  {
+   "key": "upperIntermediate",
+   "cefr": "C1",
+   "name": "Upper-Intermediate",
+   "subtitle": {
+    "tg": "Илм ва ВАО",
+    "ru": "Наука и СМИ",
+    "en": "Science and media"
+   },
+   "color": "#F43F5E",
+   "shadow": "#E11D48",
+   "levels": [
+    {
+     "id": 22,
+     "emoji": "🔬",
+     "title": {
+      "tg": "Илм",
+      "ru": "Наука",
+      "en": "Science"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "микроскоп",
+        "ru": "микроскоп"
+       },
+       "options": [
+        {
+         "en": "planet",
+         "emoji": "🪐"
+        },
+        {
+         "en": "magnet",
+         "emoji": "🧲"
+        },
+        {
+         "en": "microscope",
+         "emoji": "🔬"
+        }
+       ],
+       "answer": "microscope"
+      },
+      {
+       "kind": "translate",
+       "en": "Scientists made an important discovery.",
+       "options": [
+        {
+         "tg": "Олимон кашфиёти муҳим карданд.",
+         "ru": "Учёные сделали важное открытие."
+        },
+        {
+         "tg": "Мо дар синф озмоиш гузарондем.",
+         "ru": "Мы провели эксперимент на уроке."
+        },
+        {
+         "tg": "Муштарӣ бузургтарин сайёра аст.",
+         "ru": "Юпитер — самая большая планета."
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "microscope",
+         "native": {
+          "tg": "микроскоп",
+          "ru": "микроскоп"
+         }
+        },
+        {
+         "en": "planet",
+         "native": {
+          "tg": "сайёра",
+          "ru": "планета"
+         }
+        },
+        {
+         "en": "magnet",
+         "native": {
+          "tg": "оҳанрабо",
+          "ru": "магнит"
+         }
+        },
+        {
+         "en": "experiment",
+         "native": {
+          "tg": "озмоиш",
+          "ru": "эксперимент"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "experiment",
+        "telescope",
+        "atom"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Мо дар синф озмоиш гузарондем.",
+        "ru": "Мы провели эксперимент на уроке."
+       },
+       "answer": "We carried out an experiment in class.",
+       "extra": [
+        "A",
+        "observe",
+        "largest"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "озмоиш",
+        "ru": "эксперимент"
+       },
+       "options": [
+        {
+         "en": "telescope",
+         "emoji": "🔭"
+        },
+        {
+         "en": "atom",
+         "emoji": "⚛️"
+        },
+        {
+         "en": "experiment",
+         "emoji": "🧪"
+        }
+       ],
+       "answer": "experiment"
+      },
+      {
+       "kind": "translate",
+       "en": "Jupiter is the largest planet.",
+       "options": [
+        {
+         "tg": "Муштарӣ бузургтарин сайёра аст.",
+         "ru": "Юпитер — самая большая планета."
+        },
+        {
+         "tg": "Телескоп ба мо барои мушоҳидаи ситораҳо кумак мекунад.",
+         "ru": "Телескоп помогает нам наблюдать за звёздами."
+        },
+        {
+         "tg": "Олимон кашфиёти муҳим карданд.",
+         "ru": "Учёные сделали важное открытие."
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "A telescope helps us observe the stars.",
+        "Scientists made an important discovery.",
+        "Jupiter is the largest planet."
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Телескоп ба мо барои мушоҳидаи ситораҳо кумак мекунад.",
+        "ru": "Телескоп помогает нам наблюдать за звёздами."
+       },
+       "answer": "A telescope helps us observe the stars.",
+       "extra": [
+        "largest",
+        "is",
+        "class"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "атом",
+        "ru": "атом"
+       },
+       "options": [
+        {
+         "en": "microscope",
+         "emoji": "🔬"
+        },
+        {
+         "en": "magnet",
+         "emoji": "🧲"
+        },
+        {
+         "en": "atom",
+         "emoji": "⚛️"
+        }
+       ],
+       "answer": "atom"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "magnet",
+         "native": {
+          "tg": "оҳанрабо",
+          "ru": "магнит"
+         }
+        },
+        {
+         "en": "experiment",
+         "native": {
+          "tg": "озмоиш",
+          "ru": "эксперимент"
+         }
+        },
+        {
+         "en": "telescope",
+         "native": {
+          "tg": "телескоп",
+          "ru": "телескоп"
+         }
+        },
+        {
+         "en": "atom",
+         "native": {
+          "tg": "атом",
+          "ru": "атом"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 210
+    },
+    {
+     "id": 23,
+     "emoji": "📰",
+     "title": {
+      "tg": "ВАО",
+      "ru": "СМИ",
+      "en": "Media"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "рӯзнома",
+        "ru": "газета"
+       },
+       "options": [
+        {
+         "en": "television",
+         "emoji": "📺"
+        },
+        {
+         "en": "newspaper",
+         "emoji": "📰"
+        },
+        {
+         "en": "radio",
+         "emoji": "📻"
+        }
+       ],
+       "answer": "newspaper"
+      },
+      {
+       "kind": "translate",
+       "en": "I read the news online every day.",
+       "options": [
+        {
+         "tg": "Ман ҳар рӯз ахборро дар интернет мехонам.",
+         "ru": "Я каждый день читаю новости в интернете."
+        },
+        {
+         "tg": "На ҳама чиз дар шабакаҳои иҷтимоӣ рост аст.",
+         "ru": "Не всё в социальных сетях правда."
+        },
+        {
+         "tg": "Рӯзноманигор бо вазир мусоҳиба кард.",
+         "ru": "Журналист взял интервью у министра."
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "newspaper",
+         "native": {
+          "tg": "рӯзнома",
+          "ru": "газета"
+         }
+        },
+        {
+         "en": "radio",
+         "native": {
+          "tg": "радио",
+          "ru": "радио"
+         }
+        },
+        {
+         "en": "television",
+         "native": {
+          "tg": "телевизор",
+          "ru": "телевизор"
+         }
+        },
+        {
+         "en": "microphone",
+         "native": {
+          "tg": "микрофон",
+          "ru": "микрофон"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "microphone",
+        "news",
+        "advertisement"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "На ҳама чиз дар шабакаҳои иҷтимоӣ рост аст.",
+        "ru": "Не всё в социальных сетях правда."
+       },
+       "answer": "Not everything on social media is true.",
+       "extra": [
+        "Advertisements",
+        "minister",
+        "day"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "микрофон",
+        "ru": "микрофон"
+       },
+       "options": [
+        {
+         "en": "microphone",
+         "emoji": "🎤"
+        },
+        {
+         "en": "advertisement",
+         "emoji": "📢"
+        },
+        {
+         "en": "news",
+         "emoji": "🗞️"
+        }
+       ],
+       "answer": "microphone"
+      },
+      {
+       "kind": "translate",
+       "en": "The journalist interviewed the minister.",
+       "options": [
+        {
+         "tg": "Рӯзноманигор бо вазир мусоҳиба кард.",
+         "ru": "Журналист взял интервью у министра."
+        },
+        {
+         "tg": "Реклама ба он чи мо мехарем таъсир мерасонад.",
+         "ru": "Реклама влияет на то, что мы покупаем."
+        },
+        {
+         "tg": "Ман ҳар рӯз ахборро дар интернет мехонам.",
+         "ru": "Я каждый день читаю новости в интернете."
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "Advertisements influence what we buy.",
+        "I read the news online every day.",
+        "The journalist interviewed the minister."
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Реклама ба он чи мо мехарем таъсир мерасонад.",
+        "ru": "Реклама влияет на то, что мы покупаем."
+       },
+       "answer": "Advertisements influence what we buy.",
+       "extra": [
+        "the",
+        "news",
+        "every"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "реклама",
+        "ru": "реклама"
+       },
+       "options": [
+        {
+         "en": "newspaper",
+         "emoji": "📰"
+        },
+        {
+         "en": "advertisement",
+         "emoji": "📢"
+        },
+        {
+         "en": "television",
+         "emoji": "📺"
+        }
+       ],
+       "answer": "advertisement"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "television",
+         "native": {
+          "tg": "телевизор",
+          "ru": "телевизор"
+         }
+        },
+        {
+         "en": "microphone",
+         "native": {
+          "tg": "микрофон",
+          "ru": "микрофон"
+         }
+        },
+        {
+         "en": "news",
+         "native": {
+          "tg": "ахбор",
+          "ru": "новости"
+         }
+        },
+        {
+         "en": "advertisement",
+         "native": {
+          "tg": "реклама",
+          "ru": "реклама"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 220
+    },
+    {
+     "id": 24,
+     "emoji": "🌍",
+     "title": {
+      "tg": "Муҳити зист",
+      "ru": "Окружающая среда",
+      "en": "Environment"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "коркарди партов",
+        "ru": "переработка"
+       },
+       "options": [
+        {
+         "en": "recycling",
+         "emoji": "♻️"
+        },
+        {
+         "en": "pollution",
+         "emoji": "🏭"
+        },
+        {
+         "en": "Earth",
+         "emoji": "🌍"
+        }
+       ],
+       "answer": "recycling"
+      },
+      {
+       "kind": "translate",
+       "en": "Recycling reduces waste.",
+       "options": [
+        {
+         "tg": "Коркарди партов миқдори партовҳоро кам мекунад.",
+         "ru": "Переработка сокращает количество отходов."
+        },
+        {
+         "tg": "Ифлосшавии ҳаво мушкили ҷиддӣ аст.",
+         "ru": "Загрязнение воздуха — серьёзная проблема."
+        },
+        {
+         "tg": "Мо бояд об ва энергияро сарфа кунем.",
+         "ru": "Мы должны экономить воду и энергию."
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "recycling",
+         "native": {
+          "tg": "коркарди партов",
+          "ru": "переработка"
+         }
+        },
+        {
+         "en": "pollution",
+         "native": {
+          "tg": "ифлосшавӣ",
+          "ru": "загрязнение"
+         }
+        },
+        {
+         "en": "Earth",
+         "native": {
+          "tg": "Замин",
+          "ru": "Земля"
+         }
+        },
+        {
+         "en": "energy",
+         "native": {
+          "tg": "энергия",
+          "ru": "энергия"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "energy",
+        "water",
+        "wildlife"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Ифлосшавии ҳаво мушкили ҷиддӣ аст.",
+        "ru": "Загрязнение воздуха — серьёзная проблема."
+       },
+       "answer": "Air pollution is a serious problem.",
+       "extra": [
+        "water",
+        "reduces",
+        "We"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "энергия",
+        "ru": "энергия"
+       },
+       "options": [
+        {
+         "en": "water",
+         "emoji": "💧"
+        },
+        {
+         "en": "wildlife",
+         "emoji": "🐾"
+        },
+        {
+         "en": "energy",
+         "emoji": "⚡"
+        }
+       ],
+       "answer": "energy"
+      },
+      {
+       "kind": "translate",
+       "en": "We must save water and energy.",
+       "options": [
+        {
+         "tg": "Мо бояд об ва энергияро сарфа кунем.",
+         "ru": "Мы должны экономить воду и энергию."
+        },
+        {
+         "tg": "Тағйирёбии иқлим ба тамоми сайёра таъсир мерасонад.",
+         "ru": "Изменение климата влияет на всю планету."
+        },
+        {
+         "tg": "Коркарди партов миқдори партовҳоро кам мекунад.",
+         "ru": "Переработка сокращает количество отходов."
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "Climate change affects the whole planet.",
+        "Recycling reduces waste.",
+        "We must save water and energy."
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Тағйирёбии иқлим ба тамоми сайёра таъсир мерасонад.",
+        "ru": "Изменение климата влияет на всю планету."
+       },
+       "answer": "Climate change affects the whole planet.",
+       "extra": [
+        "a",
+        "We",
+        "reduces"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "олами ҳайвонот",
+        "ru": "дикая природа"
+       },
+       "options": [
+        {
+         "en": "recycling",
+         "emoji": "♻️"
+        },
+        {
+         "en": "wildlife",
+         "emoji": "🐾"
+        },
+        {
+         "en": "Earth",
+         "emoji": "🌍"
+        }
+       ],
+       "answer": "wildlife"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "Earth",
+         "native": {
+          "tg": "Замин",
+          "ru": "Земля"
+         }
+        },
+        {
+         "en": "energy",
+         "native": {
+          "tg": "энергия",
+          "ru": "энергия"
+         }
+        },
+        {
+         "en": "water",
+         "native": {
+          "tg": "об",
+          "ru": "вода"
+         }
+        },
+        {
+         "en": "wildlife",
+         "native": {
+          "tg": "олами ҳайвонот",
+          "ru": "дикая природа"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 230
+    }
+   ]
+  },
+  {
+   "key": "advanced",
+   "cefr": "C2",
+   "name": "Advanced",
+   "subtitle": {
+    "tg": "Ҷомеа ва фарҳанг",
+    "ru": "Общество и культура",
+    "en": "Society and culture"
+   },
+   "color": "#8B5CF6",
+   "shadow": "#7C3AED",
+   "levels": [
+    {
+     "id": 25,
+     "emoji": "🏛️",
+     "title": {
+      "tg": "Ҷомеа",
+      "ru": "Общество",
+      "en": "Society"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "ҳукумат",
+        "ru": "правительство"
+       },
+       "options": [
+        {
+         "en": "vote",
+         "emoji": "🗳️"
+        },
+        {
+         "en": "government",
+         "emoji": "🏛️"
+        },
+        {
+         "en": "law",
+         "emoji": "⚖️"
+        }
+       ],
+       "answer": "government"
+      },
+      {
+       "kind": "translate",
+       "en": "Everyone is equal before the law.",
+       "options": [
+        {
+         "tg": "Ҳама дар назди қонун баробаранд.",
+         "ru": "Все равны перед законом."
+        },
+        {
+         "tg": "Шаҳрвандон ҳуқуқи овоз доданро доранд.",
+         "ru": "Граждане имеют право голосовать."
+        },
+        {
+         "tg": "Ихтиёриён ба ҷамъияти маҳаллӣ кумак мекунанд.",
+         "ru": "Волонтёры помогают местному сообществу."
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "government",
+         "native": {
+          "tg": "ҳукумат",
+          "ru": "правительство"
+         }
+        },
+        {
+         "en": "law",
+         "native": {
+          "tg": "қонун",
+          "ru": "закон"
+         }
+        },
+        {
+         "en": "vote",
+         "native": {
+          "tg": "овоз",
+          "ru": "голос"
+         }
+        },
+        {
+         "en": "community",
+         "native": {
+          "tg": "ҷамъият",
+          "ru": "сообщество"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "community",
+        "freedom",
+        "volunteer"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Шаҳрвандон ҳуқуқи овоз доданро доранд.",
+        "ru": "Граждане имеют право голосовать."
+       },
+       "answer": "Citizens have the right to vote.",
+       "extra": [
+        "democracy",
+        "of",
+        "local"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "ҷамъият",
+        "ru": "сообщество"
+       },
+       "options": [
+        {
+         "en": "community",
+         "emoji": "🤝"
+        },
+        {
+         "en": "volunteer",
+         "emoji": "🙋"
+        },
+        {
+         "en": "freedom",
+         "emoji": "🕊️"
+        }
+       ],
+       "answer": "community"
+      },
+      {
+       "kind": "translate",
+       "en": "Volunteers help the local community.",
+       "options": [
+        {
+         "tg": "Ихтиёриён ба ҷамъияти маҳаллӣ кумак мекунанд.",
+         "ru": "Волонтёры помогают местному сообществу."
+        },
+        {
+         "tg": "Озодии сухан дар демократия муҳим аст.",
+         "ru": "Свобода слова необходима в демократии."
+        },
+        {
+         "tg": "Ҳама дар назди қонун баробаранд.",
+         "ru": "Все равны перед законом."
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "Freedom of speech is essential in a democracy.",
+        "Everyone is equal before the law.",
+        "Volunteers help the local community."
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Озодии сухан дар демократия муҳим аст.",
+        "ru": "Свобода слова необходима в демократии."
+       },
+       "answer": "Freedom of speech is essential in a democracy.",
+       "extra": [
+        "Citizens",
+        "to",
+        "community"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "ихтиёрӣ",
+        "ru": "волонтёр"
+       },
+       "options": [
+        {
+         "en": "vote",
+         "emoji": "🗳️"
+        },
+        {
+         "en": "government",
+         "emoji": "🏛️"
+        },
+        {
+         "en": "volunteer",
+         "emoji": "🙋"
+        }
+       ],
+       "answer": "volunteer"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "vote",
+         "native": {
+          "tg": "овоз",
+          "ru": "голос"
+         }
+        },
+        {
+         "en": "community",
+         "native": {
+          "tg": "ҷамъият",
+          "ru": "сообщество"
+         }
+        },
+        {
+         "en": "freedom",
+         "native": {
+          "tg": "озодӣ",
+          "ru": "свобода"
+         }
+        },
+        {
+         "en": "volunteer",
+         "native": {
+          "tg": "ихтиёрӣ",
+          "ru": "волонтёр"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 240
+    },
+    {
+     "id": 26,
+     "emoji": "📈",
+     "title": {
+      "tg": "Иқтисод",
+      "ru": "Экономика",
+      "en": "Economy"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "бонк",
+        "ru": "банк"
+       },
+       "options": [
+        {
+         "en": "coin",
+         "emoji": "🪙"
+        },
+        {
+         "en": "bank",
+         "emoji": "🏦"
+        },
+        {
+         "en": "credit card",
+         "emoji": "💳"
+        }
+       ],
+       "answer": "bank"
+      },
+      {
+       "kind": "translate",
+       "en": "Prices have risen sharply this year.",
+       "options": [
+        {
+         "tg": "Имсол нархҳо якбора боло рафтанд.",
+         "ru": "В этом году цены резко выросли."
+        },
+        {
+         "tg": "Бонк ба корхонаҳои хурд қарз пешниҳод мекунад.",
+         "ru": "Банк предлагает кредиты малому бизнесу."
+        },
+        {
+         "tg": "Рушди иқтисодӣ ҷойҳои нави корӣ ба вуҷуд меорад.",
+         "ru": "Экономический рост создаёт новые рабочие места."
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "bank",
+         "native": {
+          "tg": "бонк",
+          "ru": "банк"
+         }
+        },
+        {
+         "en": "coin",
+         "native": {
+          "tg": "танга",
+          "ru": "монета"
+         }
+        },
+        {
+         "en": "credit card",
+         "native": {
+          "tg": "корти бонкӣ",
+          "ru": "банковская карта"
+         }
+        },
+        {
+         "en": "growth",
+         "native": {
+          "tg": "рушд",
+          "ru": "рост"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "growth",
+        "price",
+        "salary"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Бонк ба корхонаҳои хурд қарз пешниҳод мекунад.",
+        "ru": "Банк предлагает кредиты малому бизнесу."
+       },
+       "answer": "The bank offers loans to small businesses.",
+       "extra": [
+        "have",
+        "risen",
+        "Prices"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "рушд",
+        "ru": "рост"
+       },
+       "options": [
+        {
+         "en": "salary",
+         "emoji": "💰"
+        },
+        {
+         "en": "price",
+         "emoji": "🏷️"
+        },
+        {
+         "en": "growth",
+         "emoji": "📈"
+        }
+       ],
+       "answer": "growth"
+      },
+      {
+       "kind": "translate",
+       "en": "Economic growth creates new jobs.",
+       "options": [
+        {
+         "tg": "Рушди иқтисодӣ ҷойҳои нави корӣ ба вуҷуд меорад.",
+         "ru": "Экономический рост создаёт новые рабочие места."
+        },
+        {
+         "tg": "Вай ҳар моҳ як қисми маошашро захира мекунад.",
+         "ru": "Она каждый месяц откладывает часть зарплаты."
+        },
+        {
+         "tg": "Имсол нархҳо якбора боло рафтанд.",
+         "ru": "В этом году цены резко выросли."
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "She saves part of her salary every month.",
+        "Prices have risen sharply this year.",
+        "Economic growth creates new jobs."
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Вай ҳар моҳ як қисми маошашро захира мекунад.",
+        "ru": "Она каждый месяц откладывает часть зарплаты."
+       },
+       "answer": "She saves part of her salary every month.",
+       "extra": [
+        "Prices",
+        "to",
+        "creates"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "маош",
+        "ru": "зарплата"
+       },
+       "options": [
+        {
+         "en": "salary",
+         "emoji": "💰"
+        },
+        {
+         "en": "bank",
+         "emoji": "🏦"
+        },
+        {
+         "en": "credit card",
+         "emoji": "💳"
+        }
+       ],
+       "answer": "salary"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "credit card",
+         "native": {
+          "tg": "корти бонкӣ",
+          "ru": "банковская карта"
+         }
+        },
+        {
+         "en": "growth",
+         "native": {
+          "tg": "рушд",
+          "ru": "рост"
+         }
+        },
+        {
+         "en": "price",
+         "native": {
+          "tg": "нарх",
+          "ru": "цена"
+         }
+        },
+        {
+         "en": "salary",
+         "native": {
+          "tg": "маош",
+          "ru": "зарплата"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 250
+    },
+    {
+     "id": 27,
+     "emoji": "🎭",
+     "title": {
+      "tg": "Фарҳанг ва санъат",
+      "ru": "Культура и искусство",
+      "en": "Culture & art"
+     },
+     "exercises": [
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "театр",
+        "ru": "театр"
+       },
+       "options": [
+        {
+         "en": "theatre",
+         "emoji": "🎭"
+        },
+        {
+         "en": "painting",
+         "emoji": "🖼️"
+        },
+        {
+         "en": "poetry",
+         "emoji": "📜"
+        }
+       ],
+       "answer": "theatre"
+      },
+      {
+       "kind": "translate",
+       "en": "Rudaki is considered the father of Persian poetry.",
+       "options": [
+        {
+         "tg": "Рӯдакӣ падари шеъри форсӣ ҳисоб мешавад.",
+         "ru": "Рудаки считается отцом персидской поэзии."
+        },
+        {
+         "tg": "Расм дар музояда фурӯхта шуд.",
+         "ru": "Картину продали на аукционе."
+        },
+        {
+         "tg": "Анъанаҳо аз насл ба насл мегузаранд.",
+         "ru": "Традиции передаются из поколения в поколение."
+        }
+       ]
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "theatre",
+         "native": {
+          "tg": "театр",
+          "ru": "театр"
+         }
+        },
+        {
+         "en": "painting",
+         "native": {
+          "tg": "расм",
+          "ru": "картина"
+         }
+        },
+        {
+         "en": "poetry",
+         "native": {
+          "tg": "шеър",
+          "ru": "поэзия"
+         }
+        },
+        {
+         "en": "sculpture",
+         "native": {
+          "tg": "ҳайкал",
+          "ru": "скульптура"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "sculpture",
+        "orchestra",
+        "festival"
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Расм дар музояда фурӯхта шуд.",
+        "ru": "Картину продали на аукционе."
+       },
+       "answer": "The painting was sold at an auction.",
+       "extra": [
+        "father",
+        "festival",
+        "considered"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "ҳайкал",
+        "ru": "скульптура"
+       },
+       "options": [
+        {
+         "en": "orchestra",
+         "emoji": "🎻"
+        },
+        {
+         "en": "festival",
+         "emoji": "🎉"
+        },
+        {
+         "en": "sculpture",
+         "emoji": "🗿"
+        }
+       ],
+       "answer": "sculpture"
+      },
+      {
+       "kind": "translate",
+       "en": "Traditions are passed down from generation to generation.",
+       "options": [
+        {
+         "tg": "Анъанаҳо аз насл ба насл мегузаранд.",
+         "ru": "Традиции передаются из поколения в поколение."
+        },
+        {
+         "tg": "Ҷашнвора аз тамоми ҷаҳон меҳмононро ҷалб мекунад.",
+         "ru": "Фестиваль привлекает гостей со всего мира."
+        },
+        {
+         "tg": "Рӯдакӣ падари шеъри форсӣ ҳисоб мешавад.",
+         "ru": "Рудаки считается отцом персидской поэзии."
+        }
+       ]
+      },
+      {
+       "kind": "listen",
+       "options": [
+        "The festival attracts visitors from all over the world.",
+        "Rudaki is considered the father of Persian poetry.",
+        "Traditions are passed down from generation to generation."
+       ]
+      },
+      {
+       "kind": "build",
+       "native": {
+        "tg": "Ҷашнвора аз тамоми ҷаҳон меҳмононро ҷалб мекунад.",
+        "ru": "Фестиваль привлекает гостей со всего мира."
+       },
+       "answer": "The festival attracts visitors from all over the world.",
+       "extra": [
+        "down",
+        "to",
+        "generation"
+       ]
+      },
+      {
+       "kind": "picture",
+       "prompt": {
+        "tg": "ҷашнвора",
+        "ru": "фестиваль"
+       },
+       "options": [
+        {
+         "en": "festival",
+         "emoji": "🎉"
+        },
+        {
+         "en": "poetry",
+         "emoji": "📜"
+        },
+        {
+         "en": "theatre",
+         "emoji": "🎭"
+        }
+       ],
+       "answer": "festival"
+      },
+      {
+       "kind": "match",
+       "pairs": [
+        {
+         "en": "poetry",
+         "native": {
+          "tg": "шеър",
+          "ru": "поэзия"
+         }
+        },
+        {
+         "en": "sculpture",
+         "native": {
+          "tg": "ҳайкал",
+          "ru": "скульптура"
+         }
+        },
+        {
+         "en": "orchestra",
+         "native": {
+          "tg": "оркестр",
+          "ru": "оркестр"
+         }
+        },
+        {
+         "en": "festival",
+         "native": {
+          "tg": "ҷашнвора",
+          "ru": "фестиваль"
+         }
+        }
+       ]
+      }
+     ],
+     "requiredXp": 260
+    }
+   ]
+  }
+ ]
+}

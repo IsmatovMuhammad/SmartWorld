@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Search, SearchX } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { cn } from '../../lib/format';
+import { glassSurface, useGlass } from '../../lib/glass';
 import { EmptyState, type EmptyStateProps } from './EmptyState';
 
 export interface Column<T> {
@@ -36,6 +37,7 @@ export function DataTable<T>({
   onRowClick,
 }: DataTableProps<T>) {
   const { t } = useLanguage();
+  const glass = useGlass();
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
 
@@ -70,7 +72,7 @@ export function DataTable<T>({
                 }}
                 placeholder={searchPlaceholder ?? t('table.search')}
                 aria-label={searchPlaceholder ?? t('table.search')}
-                className="h-9 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                className="h-9 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none dark:border-[#2C3866] dark:bg-[#0F1530] dark:text-slate-100"
               />
             </div>
           ) : (
@@ -83,11 +85,11 @@ export function DataTable<T>({
       {paginated.length === 0 ? (
         <EmptyState icon={<SearchX className="h-6 w-6" />} title={t('table.noResultsTitle')} description={t('table.noResultsDesc')} />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div className={cn('overflow-hidden rounded-2xl', glass ? glassSurface : 'border border-slate-200/80 bg-white dark:border-[#232D52] dark:bg-[#141C36]')}>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/80 text-xs font-semibold tracking-wider text-slate-500 uppercase dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
+                <tr className="border-b border-slate-100 bg-slate-50/80 text-xs font-semibold tracking-wider text-slate-500 uppercase dark:border-[#232D52] dark:bg-[#1A2142]/60 dark:text-slate-400">
                   {columns.map((col) => (
                     <th key={col.key} className={cn('px-4 py-3 whitespace-nowrap', col.className)}>
                       {col.header}
@@ -95,13 +97,13 @@ export function DataTable<T>({
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+              <tbody className="divide-y divide-slate-100 dark:divide-[#232D52]">
                 {paginated.map((row) => (
                   <tr
                     key={keyExtractor(row)}
                     onClick={onRowClick ? () => onRowClick(row) : undefined}
                     className={cn(
-                      'transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40',
+                      'transition-colors hover:bg-slate-50/70 dark:hover:bg-[#1A2142]/40',
                       onRowClick && 'cursor-pointer',
                     )}
                   >
@@ -117,7 +119,7 @@ export function DataTable<T>({
           </div>
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+            <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-xs text-slate-500 dark:border-[#232D52] dark:text-slate-400">
               <span>
                 {t('table.showing', {
                   from: (safePage - 1) * pageSize + 1,
@@ -130,7 +132,7 @@ export function DataTable<T>({
                   type="button"
                   disabled={safePage <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 dark:border-[#2C3866] dark:bg-[#141C36] dark:text-slate-300 dark:hover:bg-[#1A2142] dark:hover:text-white"
                   aria-label={t('table.prevPage')}
                 >
                   <ChevronLeft className="h-4 w-4" />
@@ -142,7 +144,7 @@ export function DataTable<T>({
                   type="button"
                   disabled={safePage >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 dark:border-[#2C3866] dark:bg-[#141C36] dark:text-slate-300 dark:hover:bg-[#1A2142] dark:hover:text-white"
                   aria-label={t('table.nextPage')}
                 >
                   <ChevronRight className="h-4 w-4" />

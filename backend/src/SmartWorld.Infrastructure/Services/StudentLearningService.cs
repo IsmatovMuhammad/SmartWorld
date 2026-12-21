@@ -14,14 +14,10 @@ using static SmartWorld.Infrastructure.Services.ServiceHelpers;
 namespace SmartWorld.Infrastructure.Services;
 
 /// <summary>
-/// A student's own learning data. Progress is only recorded by explicit student actions:
-/// marking a lesson complete or submitting a finished exercise.
+/// A student's own learning data. Progress comes from finished learning-path levels.
 /// </summary>
 public class StudentLearningService : IStudentLearningService
 {
-    public const decimal PassThresholdPercent = 70m;
-    public const int CoinsPerPassedExercise = 1;
-
     private readonly AppDbContext _db;
 
     public StudentLearningService(AppDbContext db) => _db = db;
@@ -33,23 +29,7 @@ public class StudentLearningService : IStudentLearningService
             .Where(gs => gs.StudentId == studentId && gs.IsActive && gs.Group.IsActive)
             .Select(gs => gs.Group);
 
-    private IQueryable<Lesson> AccessibleLessons(Guid studentId)
-    {
-        var courseIds = ActiveGroups(studentId).Select(g => g.CourseId);
-        return _db.Lessons.Where(l => l.IsPublished && courseIds.Contains(l.CourseId));
-    }
-
-    /// <summary>Exercises written by the teacher of one of the student's groups, for that group's level.</summary>
-    private IQueryable<Exercise> AccessibleExercises(Guid studentId)
-    {
-        var groups = ActiveGroups(studentId);
-        return _db.Exercises.Where(e =>
-            e.IsPublished &&
-            e.Questions.Any() &&
-            groups.Any(g => g.TeacherId == e.TeacherId && (g.LevelName ?? g.Course.LevelTag) == e.CefrLevel));
-    }
-
-    // ---------------- Courses & lessons ----------------
+    // ---------------- Courses ----------------
 
     public async Task<List<StudentCourseDto>> GetMyCoursesAsync(Guid userId, CancellationToken ct = default)
     {
@@ -57,240 +37,9 @@ public class StudentLearningService : IStudentLearningService
         return await GetCoursesForStudentAsync(studentId, ct);
     }
 
-    private async Task<List<StudentCourseDto>> GetCoursesForStudentAsync(Guid studentId, CancellationToken ct)
-    {
-        var rows = await ActiveGroups(studentId)
-            .Select(g => new
-            {
-                g.Course.Id,
-                g.Course.Title,
-                g.Course.Code,
-                g.Course.LevelTag,
-                g.Course.Color,
-                g.Course.Description,
-                GroupName = g.Name,
-                TeacherName = g.Teacher.FirstName + " " + g.Teacher.LastName,
-                TotalLessons = g.Course.Lessons.Count(l => l.IsPublished),
-                CompletedLessons = g.Course.Lessons.Count(l => l.IsPublished && l.Completions.Any(c => c.StudentId == studentId))
-            })
-            .ToListAsync(ct);
-
-        return rows
-            .GroupBy(r => r.Id)
-            .Select(g => g.First())
-            .Select(r => new StudentCourseDto
-            {
-                Id = r.Id,
-                Title = r.Title,
-                Code = r.Code,
-                LevelTag = r.LevelTag,
-                Color = r.Color,
-                Description = r.Description,
-                GroupName = r.GroupName,
-                TeacherName = r.TeacherName,
-                TotalLessons = r.TotalLessons,
-                CompletedLessons = r.CompletedLessons,
-                ProgressPercent = r.TotalLessons == 0 ? 0 : (int)Math.Round(r.CompletedLessons * 100.0 / r.TotalLessons)
-            })
-            .OrderBy(c => c.Title)
-            .ToList();
-    }
-
-    public async Task<List<LessonDto>> GetMyLessonsAsync(Guid userId, CancellationToken ct = default)
-    {
-        var studentId = await GetStudentIdAsync(_db, userId, ct);
-        return await AccessibleLessons(studentId)
-            .AsNoTracking()
-            .OrderBy(l => l.Course.Title).ThenBy(l => l.OrderIndex)
-            .Select(l => new LessonDto
-            {
-                Id = l.Id,
-                CourseId = l.CourseId,
-                CourseTitle = l.Course.Title,
-                OrderIndex = l.OrderIndex,
-                Title = l.Title,
-                Content = l.Content,
-                VideoUrl = l.VideoUrl,
-                EstimatedMinutes = l.EstimatedMinutes,
-                IsPublished = l.IsPublished,
-                IsCompleted = l.Completions.Any(c => c.StudentId == studentId),
-                CompletedAt = l.Completions.Where(c => c.StudentId == studentId).Select(c => (DateTime?)c.CompletedAt).FirstOrDefault()
-            })
-            .ToListAsync(ct);
-    }
-
-    public async Task<LessonDto> CompleteLessonAsync(Guid userId, Guid lessonId, CancellationToken ct = default)
-    {
-        var studentId = await GetStudentIdAsync(_db, userId, ct);
-        if (!await AccessibleLessons(studentId).AnyAsync(l => l.Id == lessonId, ct))
-            throw new ForbiddenException("This lesson is not part of your courses.", "lesson_not_available");
-
-        if (!await _db.LessonCompletions.AnyAsync(c => c.StudentId == studentId && c.LessonId == lessonId, ct))
-        {
-            var student = await _db.Students.FirstAsync(s => s.Id == studentId, ct);
-            _db.LessonCompletions.Add(new LessonCompletion { StudentId = studentId, LessonId = lessonId, CompletedAt = DateTime.UtcNow });
-            RegisterActivity(student);
-            await _db.SaveChangesAsync(ct);
-        }
-
-        return (await GetMyLessonsAsync(userId, ct)).First(l => l.Id == lessonId);
-    }
-
-    // ---------------- Exercises ----------------
-
-    public async Task<List<StudentExerciseSummaryDto>> GetMyExercisesAsync(Guid userId, CancellationToken ct = default)
-    {
-        var studentId = await GetStudentIdAsync(_db, userId, ct);
-        return await AccessibleExercises(studentId)
-            .AsNoTracking()
-            .OrderBy(e => e.CefrLevel).ThenBy(e => e.Title)
-            .Select(e => new StudentExerciseSummaryDto
-            {
-                Id = e.Id,
-                Title = e.Title,
-                CefrLevel = e.CefrLevel,
-                Description = e.Description,
-                TeacherName = e.Teacher.FirstName + " " + e.Teacher.LastName,
-                QuestionsCount = e.Questions.Count(),
-                AttemptsCount = e.Attempts.Count(a => a.StudentId == studentId),
-                BestScorePercent = e.Attempts.Where(a => a.StudentId == studentId).Max(a => (decimal?)a.ScorePercent),
-                IsCompleted = e.Attempts.Any(a => a.StudentId == studentId && a.IsPassed)
-            })
-            .ToListAsync(ct);
-    }
-
-    public async Task<StudentExerciseDto> GetExerciseAsync(Guid userId, Guid exerciseId, CancellationToken ct = default)
-    {
-        var studentId = await GetStudentIdAsync(_db, userId, ct);
-        var exercise = await AccessibleExercises(studentId)
-            .AsNoTracking()
-            .Where(e => e.Id == exerciseId)
-            .Select(e => new StudentExerciseDto
-            {
-                Id = e.Id,
-                Title = e.Title,
-                CefrLevel = e.CefrLevel,
-                Description = e.Description,
-                TeacherName = e.Teacher.FirstName + " " + e.Teacher.LastName,
-                PassThresholdPercent = PassThresholdPercent,
-                IsCompleted = e.Attempts.Any(a => a.StudentId == studentId && a.IsPassed),
-                // Correct answers are intentionally not included.
-                Questions = e.Questions.OrderBy(q => q.OrderIndex).Select(q => new StudentQuestionDto
-                {
-                    Id = q.Id,
-                    OrderIndex = q.OrderIndex,
-                    PromptRu = q.PromptRu,
-                    PromptTg = q.PromptTg
-                }).ToList()
-            })
-            .FirstOrDefaultAsync(ct);
-
-        return exercise ?? throw new ForbiddenException("This exercise is not available to you.", "exercise_not_available");
-    }
-
-    public async Task<ExerciseResultDto> SubmitExerciseAsync(Guid userId, Guid exerciseId, SubmitExerciseRequest request, CancellationToken ct = default)
-    {
-        var studentId = await GetStudentIdAsync(_db, userId, ct);
-        var exercise = await AccessibleExercises(studentId)
-            .Include(e => e.Questions)
-            .AsNoTracking()
-            .FirstOrDefaultAsync(e => e.Id == exerciseId, ct)
-            ?? throw new ForbiddenException("This exercise is not available to you.", "exercise_not_available");
-
-        var questions = exercise.Questions.OrderBy(q => q.OrderIndex).ToList();
-        var answers = (request.Answers ?? [])
-            .GroupBy(a => a.QuestionId)
-            .ToDictionary(g => g.Key, g => g.First().Answer ?? string.Empty);
-
-        if (questions.Count == 0 || questions.Any(q => !answers.ContainsKey(q.Id)) || answers.Keys.Any(k => questions.All(q => q.Id != k)))
-        {
-            throw new ValidationException("Answer every question of the exercise before submitting.", "answer_all");
-        }
-
-        var attempt = new ExerciseAttempt
-        {
-            StudentId = studentId,
-            ExerciseId = exerciseId,
-            CompletedAt = DateTime.UtcNow,
-            TotalQuestions = questions.Count
-        };
-
-        var results = new List<AnswerResultDto>();
-        foreach (var q in questions)
-        {
-            var given = answers[q.Id].Trim();
-            if (given.Length > 500) given = given[..500];
-            var correct = IsCorrect(given, q.CorrectAnswer);
-            attempt.Answers.Add(new StudentAnswer { QuestionId = q.Id, TextAnswer = given, IsCorrect = correct });
-            results.Add(new AnswerResultDto
-            {
-                QuestionId = q.Id,
-                GivenAnswer = given,
-                CorrectAnswer = q.CorrectAnswer.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault() ?? q.CorrectAnswer,
-                IsCorrect = correct
-            });
-        }
-
-        attempt.CorrectAnswers = results.Count(r => r.IsCorrect);
-        attempt.ScorePercent = Math.Round(attempt.CorrectAnswers * 100m / attempt.TotalQuestions, 2);
-        attempt.IsPassed = attempt.ScorePercent >= PassThresholdPercent;
-
-        await using var tx = await _db.Database.BeginTransactionAsync(ct);
-        var student = await _db.Students.FirstAsync(s => s.Id == studentId, ct);
-        _db.ExerciseAttempts.Add(attempt);
-        RegisterActivity(student);
-
-        var coinsAwarded = 0;
-        if (attempt.IsPassed)
-        {
-            var alreadyRewarded = await _db.CoinTransactions.AnyAsync(c =>
-                c.StudentId == studentId && c.Type == CoinTransactionType.ExerciseCompletion && c.ReferenceId == exerciseId, ct);
-            if (!alreadyRewarded)
-            {
-                coinsAwarded = CoinsPerPassedExercise;
-                student.TotalCoins += coinsAwarded;
-                _db.CoinTransactions.Add(new CoinTransaction
-                {
-                    StudentId = studentId,
-                    Amount = coinsAwarded,
-                    Type = CoinTransactionType.ExerciseCompletion,
-                    ReferenceId = exerciseId,
-                    Description = $"Passed exercise \"{exercise.Title}\" ({attempt.ScorePercent:0.#}%)",
-                    BalanceAfter = student.TotalCoins
-                });
-            }
-        }
-
-        await _db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
-
-        return new ExerciseResultDto
-        {
-            AttemptId = attempt.Id,
-            TotalQuestions = attempt.TotalQuestions,
-            CorrectAnswers = attempt.CorrectAnswers,
-            ScorePercent = attempt.ScorePercent,
-            IsPassed = attempt.IsPassed,
-            CoinsAwarded = coinsAwarded,
-            TotalCoins = student.TotalCoins,
-            CurrentStreak = student.CurrentStreak,
-            Answers = results
-        };
-    }
-
-    private static readonly Regex Spaces = new(@"\s+", RegexOptions.Compiled);
-
-    private static string Normalize(string value) =>
-        Spaces.Replace(value.Trim().ToLowerInvariant().Replace('’', '\''), " ").Trim(' ', '.', '!', '?', ',');
-
-    private static bool IsCorrect(string given, string correctAnswer)
-    {
-        var normalized = Normalize(given);
-        if (normalized.Length == 0) return false;
-        return correctAnswer
-            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Any(accepted => Normalize(accepted) == normalized);
-    }
+    /// <summary>A course's progress is the share of learning-path levels of its CEFR level the student has finished.</summary>
+    private async Task<List<StudentCourseDto>> GetCoursesForStudentAsync(Guid studentId, CancellationToken ct) =>
+        (await ComputeProgressAsync(studentId, ct)).Courses;
 
     // ---------------- Progress ----------------
 
@@ -305,8 +54,7 @@ public class StudentLearningService : IStudentLearningService
 
     /// <summary>
     /// Computes progress for many students with a fixed number of queries (no per-student round trips).
-    /// Rules are the same for every caller: only published lessons of the student's active groups' courses,
-    /// and only published exercises (with questions) written by the teacher of one of those groups at that group's level.
+    /// Progress is the share of learning-path levels finished; a course counts the levels of its group's CEFR level.
     /// </summary>
     internal async Task<Dictionary<Guid, StudentProgressDto>> ComputeProgressBatchAsync(IReadOnlyCollection<Guid> studentIds, CancellationToken ct)
     {
@@ -337,93 +85,34 @@ public class StudentLearningService : IStudentLearningService
             })
             .ToListAsync(ct);
 
-        var courseIds = memberships.Select(m => m.CourseId).Distinct().ToList();
-        var teacherIds = memberships.Select(m => m.TeacherId).Distinct().ToList();
+        var levels = LearningPathService.Levels;
+        var levelById = levels.ToDictionary(l => l.Id);
 
-        var lessons = await _db.Lessons.AsNoTracking()
-            .Where(l => l.IsPublished && courseIds.Contains(l.CourseId))
-            .Select(l => new { l.Id, l.CourseId })
-            .ToListAsync(ct);
-
-        var completions = (await _db.LessonCompletions.AsNoTracking()
+        var completions = (await _db.PathLevelCompletions.AsNoTracking()
                 .Where(c => ids.Contains(c.StudentId))
-                .Select(c => new { c.StudentId, c.LessonId })
+                .Select(c => new { c.Id, c.StudentId, c.LevelId, c.Mistakes, c.CompletedAt })
                 .ToListAsync(ct))
-            .ToLookup(c => c.StudentId, c => c.LessonId);
-
-        var exercises = await _db.Exercises.AsNoTracking()
-            .Where(e => e.IsPublished && e.Questions.Any() && teacherIds.Contains(e.TeacherId))
-            .Select(e => new { e.Id, e.TeacherId, e.CefrLevel })
-            .ToListAsync(ct);
-
-        var passed = (await _db.ExerciseAttempts.AsNoTracking()
-                .Where(a => ids.Contains(a.StudentId) && a.IsPassed)
-                .Select(a => new { a.StudentId, a.ExerciseId })
-                .Distinct()
-                .ToListAsync(ct))
-            .ToLookup(a => a.StudentId, a => a.ExerciseId);
-
-        var answerStats = await _db.StudentAnswers.AsNoTracking()
-            .Where(a => ids.Contains(a.ExerciseAttempt.StudentId))
-            .GroupBy(a => a.ExerciseAttempt.StudentId)
-            .Select(g => new { StudentId = g.Key, Total = g.Count(), Correct = g.Count(a => a.IsCorrect) })
-            .ToDictionaryAsync(x => x.StudentId, ct);
-
-        var recent = (await _db.Students.AsNoTracking()
-                .Where(s => ids.Contains(s.Id))
-                .SelectMany(s => s.ExerciseAttempts
-                    .OrderByDescending(a => a.CompletedAt)
-                    .Take(10)
-                    .Select(a => new
-                    {
-                        a.StudentId,
-                        Dto = new AttemptHistoryDto
-                        {
-                            Id = a.Id,
-                            ExerciseId = a.ExerciseId,
-                            ExerciseTitle = a.Exercise.Title,
-                            CefrLevel = a.Exercise.CefrLevel,
-                            TotalQuestions = a.TotalQuestions,
-                            CorrectAnswers = a.CorrectAnswers,
-                            ScorePercent = a.ScorePercent,
-                            IsPassed = a.IsPassed,
-                            CompletedAt = a.CompletedAt
-                        }
-                    }))
-                .ToListAsync(ct))
-            .ToLookup(x => x.StudentId, x => x.Dto);
+            .Where(c => levelById.ContainsKey(c.LevelId))
+            .ToLookup(c => c.StudentId);
 
         var result = new Dictionary<Guid, StudentProgressDto>();
         foreach (var student in students)
         {
             var groups = memberships.Where(m => m.StudentId == student.Id).ToList();
-            var studentCourseIds = groups.Select(g => g.CourseId).ToHashSet();
-            var accessibleLessons = lessons.Where(l => studentCourseIds.Contains(l.CourseId)).ToList();
-            var completedLessonIds = completions[student.Id].ToHashSet();
+            var runs = completions[student.Id].ToList();
+            var doneIds = runs.Select(r => r.LevelId).ToHashSet();
 
-            var accessibleExercises = exercises
-                .Where(e => groups.Any(g => g.TeacherId == e.TeacherId && g.Level == e.CefrLevel))
-                .Select(e => e.Id)
-                .ToList();
-            var passedIds = passed[student.Id].ToHashSet();
-
-            var totalLessons = accessibleLessons.Count;
-            var completedLessons = accessibleLessons.Count(l => completedLessonIds.Contains(l.Id));
-            var totalExercises = accessibleExercises.Count;
-            var completedExercises = accessibleExercises.Count(passedIds.Contains);
-            var totalItems = totalLessons + totalExercises;
-            var doneItems = completedLessons + completedExercises;
-            answerStats.TryGetValue(student.Id, out var answers);
-            var totalAnswers = answers?.Total ?? 0;
-            var correctAnswers = answers?.Correct ?? 0;
+            // Accuracy: every exercise of a finished level counts once per run; each mistake is one wrong answer.
+            var totalAnswers = runs.Sum(r => levelById[r.LevelId].ExerciseCount);
+            var correctAnswers = runs.Sum(r => Math.Max(0, levelById[r.LevelId].ExerciseCount - r.Mistakes));
 
             var courses = groups
                 .GroupBy(g => g.CourseId)
                 .Select(cg => cg.First())
                 .Select(g =>
                 {
-                    var courseLessons = accessibleLessons.Where(l => l.CourseId == g.CourseId).ToList();
-                    var done = courseLessons.Count(l => completedLessonIds.Contains(l.Id));
+                    var courseLevels = levels.Where(l => string.Equals(l.Cefr, g.Level, StringComparison.OrdinalIgnoreCase)).ToList();
+                    var done = courseLevels.Count(l => doneIds.Contains(l.Id));
                     return new StudentCourseDto
                     {
                         Id = g.CourseId,
@@ -434,29 +123,50 @@ public class StudentLearningService : IStudentLearningService
                         Description = g.CourseDescription,
                         GroupName = g.GroupName,
                         TeacherName = g.TeacherName,
-                        TotalLessons = courseLessons.Count,
-                        CompletedLessons = done,
-                        ProgressPercent = courseLessons.Count == 0 ? 0 : (int)Math.Round(done * 100.0 / courseLessons.Count)
+                        TotalLevels = courseLevels.Count,
+                        CompletedLevels = done,
+                        ProgressPercent = courseLevels.Count == 0 ? 0 : (int)Math.Round(done * 100.0 / courseLevels.Count)
                     };
                 })
                 .OrderBy(c => c.Title)
                 .ToList();
 
+            var recent = runs
+                .OrderByDescending(r => r.CompletedAt)
+                .Take(10)
+                .Select(r =>
+                {
+                    var level = levelById[r.LevelId];
+                    var correct = Math.Max(0, level.ExerciseCount - r.Mistakes);
+                    return new AttemptHistoryDto
+                    {
+                        Id = r.Id,
+                        LevelId = r.LevelId,
+                        Title = level.TitleEn,
+                        CefrLevel = level.Cefr,
+                        TotalQuestions = level.ExerciseCount,
+                        CorrectAnswers = correct,
+                        ScorePercent = level.ExerciseCount == 0 ? 100 : Math.Round(correct * 100m / level.ExerciseCount, 2),
+                        IsPassed = true,
+                        CompletedAt = r.CompletedAt
+                    };
+                })
+                .ToList();
+
+            var completedLevels = doneIds.Count;
             result[student.Id] = new StudentProgressDto
             {
                 TotalCoins = student.TotalCoins,
                 CurrentStreak = EffectiveStreak(student.CurrentStreak, student.LastActivityDate),
                 LongestStreak = student.LongestStreak,
-                CompletedLessons = completedLessons,
-                TotalLessons = totalLessons,
-                CompletedExercises = completedExercises,
-                TotalExercises = totalExercises,
-                ProgressPercent = totalItems == 0 ? 0 : (int)Math.Round(doneItems * 100.0 / totalItems),
+                CompletedLevels = completedLevels,
+                TotalLevels = levels.Count,
+                ProgressPercent = levels.Count == 0 ? 0 : (int)Math.Round(completedLevels * 100.0 / levels.Count),
                 CorrectAnswers = correctAnswers,
                 TotalAnswers = totalAnswers,
                 AccuracyPercent = totalAnswers == 0 ? 0 : (int)Math.Round(correctAnswers * 100.0 / totalAnswers),
                 Courses = courses,
-                RecentAttempts = recent[student.Id].OrderByDescending(a => a.CompletedAt).ToList()
+                RecentAttempts = recent
             };
         }
 
@@ -522,7 +232,7 @@ public class StudentLearningService : IStudentLearningService
             return (await BuildProfilesAsync([studentId], teacherId, ct)).Single();
         }
 
-        if (actor.Role == Roles.Admin) return (await BuildProfilesAsync([studentId], null, ct)).Single();
+        if (actor.Role is Roles.Admin or Roles.SuperAdmin) return (await BuildProfilesAsync([studentId], null, ct)).Single();
 
         throw new ForbiddenException("You are not allowed to view this student.", "forbidden_student_view");
     }
@@ -535,7 +245,7 @@ public class StudentLearningService : IStudentLearningService
         var infos = await (from s in _db.Students.AsNoTracking()
                            join u in _db.Users on s.UserId equals u.Id
                            where studentIds.Contains(s.Id)
-                           select new { s.Id, s.FirstName, s.LastName, u.Email, s.PhoneNumber, u.IsActive, s.CreatedAt, s.ParentName, s.ParentPhoneNumber })
+                           select new { s.Id, s.FirstName, s.LastName, u.Email, s.PhoneNumber, u.IsActive, s.CreatedAt, s.ParentName, s.ParentPhoneNumber, s.MotherPhoneNumber })
             .ToListAsync(ct);
 
         // A teacher only sees the student's groups that the teacher leads.
@@ -558,25 +268,6 @@ public class StudentLearningService : IStudentLearningService
                 })
                 .ToListAsync(ct))
             .ToLookup(g => g.StudentId, g => g.Dto);
-
-        var attendance = await _db.Attendances.AsNoTracking()
-            .Where(a => studentIds.Contains(a.StudentId))
-            .GroupBy(a => new { a.StudentId, a.Status })
-            .Select(g => new { g.Key.StudentId, g.Key.Status, Count = g.Count() })
-            .ToListAsync(ct);
-        AttendanceSummaryDto Summary(Guid id)
-        {
-            var rows = attendance.Where(a => a.StudentId == id).ToList();
-            int Of(Domain.Enums.AttendanceStatus st) => rows.Where(r => r.Status == st).Sum(r => r.Count);
-            return new AttendanceSummaryDto
-            {
-                Total = rows.Sum(r => r.Count),
-                Present = Of(Domain.Enums.AttendanceStatus.Present),
-                Absent = Of(Domain.Enums.AttendanceStatus.Absent),
-                Late = Of(Domain.Enums.AttendanceStatus.Late),
-                Excused = Of(Domain.Enums.AttendanceStatus.Excused)
-            };
-        }
 
         var progress = await ComputeProgressBatchAsync(studentIds, ct);
 
@@ -614,8 +305,8 @@ public class StudentLearningService : IStudentLearningService
             JoinedAt = info.CreatedAt,
             ParentName = info.ParentName,
             ParentPhoneNumber = info.ParentPhoneNumber,
+            MotherPhoneNumber = info.MotherPhoneNumber,
             Groups = groups[info.Id].ToList(),
-            Attendance = Summary(info.Id),
             Progress = progress[info.Id],
             Debts = teacherId != null ? null : debts[info.Id].ToList(),
             TotalDebt = teacherId != null ? null : debts[info.Id].Sum(d => d.RemainingDebt)

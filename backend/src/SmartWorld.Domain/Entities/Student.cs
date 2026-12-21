@@ -14,7 +14,10 @@ public class Student : BaseEntity
 
     // Parent / legal guardian information (restricted by consent)
     public string? ParentName { get; set; }
+    /// <summary>Father's phone.</summary>
     public string? ParentPhoneNumber { get; set; }
+    /// <summary>Mother's phone.</summary>
+    public string? MotherPhoneNumber { get; set; }
     public bool ParentContactConsent { get; set; }
 
     // Learning metrics
@@ -29,8 +32,8 @@ public class Student : BaseEntity
     public Branch? Branch { get; set; }
     public ICollection<GroupStudent> GroupEnrollments { get; set; } = [];
     public ICollection<StudentCourseEnrollment> CourseEnrollments { get; set; } = [];
-    public ICollection<LessonCompletion> LessonCompletions { get; set; } = [];
     public ICollection<ExerciseAttempt> ExerciseAttempts { get; set; } = [];
+    public ICollection<PathLevelCompletion> PathLevelCompletions { get; set; } = [];
     public ICollection<CoinTransaction> CoinTransactions { get; set; } = [];
     public ICollection<Attendance> AttendanceRecords { get; set; } = [];
     public ICollection<HomeworkSubmission> HomeworkSubmissions { get; set; } = [];

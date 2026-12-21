@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.cert/
+*.tsbuildinfo
+npm-debug.log*
+Dockerfile
+.dockerignore

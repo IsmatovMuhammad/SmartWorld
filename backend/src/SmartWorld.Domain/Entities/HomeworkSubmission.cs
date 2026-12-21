@@ -9,6 +9,8 @@ public class HomeworkSubmission : BaseEntity
     public Guid StudentId { get; set; }
     public string AnswerText { get; set; } = string.Empty;
     public string? AttachmentUrl { get; set; }
+    /// <summary>The student's answers to the homework questions as JSON: {questionId: answer}.</summary>
+    public string? AnswersJson { get; set; }
     public DateTime SubmittedAt { get; set; } = DateTime.UtcNow;
     public int? Score { get; set; }
     public string? TeacherFeedback { get; set; }

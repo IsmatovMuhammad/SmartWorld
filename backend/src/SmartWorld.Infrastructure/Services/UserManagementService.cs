@@ -190,6 +190,7 @@ public class UserManagementService : IUserManagementService
                    PhoneNumber = s.PhoneNumber,
                    ParentName = s.ParentName,
                    ParentPhoneNumber = s.ParentPhoneNumber,
+                   MotherPhoneNumber = s.MotherPhoneNumber,
                    IsActive = u.IsActive,
                    GroupsCount = s.GroupEnrollments.Count(gs => gs.IsActive),
                    CreatedAt = s.CreatedAt
@@ -208,7 +209,8 @@ public class UserManagementService : IUserManagementService
             LastName = user.LastName,
             PhoneNumber = user.PhoneNumber,
             ParentName = Optional(request.ParentName, 150),
-            ParentPhoneNumber = Optional(request.ParentPhoneNumber, 30),
+            ParentPhoneNumber = Phone(request.ParentPhoneNumber, "ParentPhoneNumber"),
+            MotherPhoneNumber = Phone(request.MotherPhoneNumber, "MotherPhoneNumber"),
             IsActive = true
         };
         _db.Students.Add(student);
@@ -228,7 +230,8 @@ public class UserManagementService : IUserManagementService
         student.LastName = user.LastName;
         student.PhoneNumber = user.PhoneNumber;
         student.ParentName = Optional(request.ParentName, 150);
-        student.ParentPhoneNumber = Optional(request.ParentPhoneNumber, 30);
+        student.ParentPhoneNumber = Phone(request.ParentPhoneNumber, "ParentPhoneNumber");
+        student.MotherPhoneNumber = Phone(request.MotherPhoneNumber, "MotherPhoneNumber");
         if (student.IsActive && !user.IsActive)
         {
             // A deactivated student leaves all groups: months that already started stay billed, no new ones.
@@ -260,14 +263,16 @@ public class UserManagementService : IUserManagementService
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
         await _db.StudentAnswers.IgnoreQueryFilters().Where(a => a.ExerciseAttempt.StudentId == studentId).ExecuteDeleteAsync(ct);
         await _db.ExerciseAttempts.IgnoreQueryFilters().Where(a => a.StudentId == studentId).ExecuteDeleteAsync(ct);
-        await _db.LessonCompletions.IgnoreQueryFilters().Where(c => c.StudentId == studentId).ExecuteDeleteAsync(ct);
         await _db.CoinTransactions.IgnoreQueryFilters().Where(c => c.StudentId == studentId).ExecuteDeleteAsync(ct);
+        await _db.PathLevelCompletions.IgnoreQueryFilters().Where(c => c.StudentId == studentId).ExecuteDeleteAsync(ct);
         await _db.GroupStudents.IgnoreQueryFilters().Where(g => g.StudentId == studentId).ExecuteDeleteAsync(ct);
         await _db.Attendances.IgnoreQueryFilters().Where(a => a.StudentId == studentId).ExecuteDeleteAsync(ct);
         await _db.HomeworkSubmissions.IgnoreQueryFilters().Where(h => h.StudentId == studentId).ExecuteDeleteAsync(ct);
         await _db.ExamResults.IgnoreQueryFilters().Where(r => r.StudentId == studentId).ExecuteDeleteAsync(ct);
         await _db.Certificates.IgnoreQueryFilters().Where(c => c.StudentId == studentId).ExecuteDeleteAsync(ct);
         await _db.StudentCourseEnrollments.IgnoreQueryFilters().Where(e => e.StudentId == studentId).ExecuteDeleteAsync(ct);
+        await _db.JournalEntries.IgnoreQueryFilters().Where(e => e.StudentId == studentId).ExecuteDeleteAsync(ct);
+        await _db.JournalDays.IgnoreQueryFilters().Where(e => e.StudentId == studentId).ExecuteDeleteAsync(ct);
         await _db.Students.IgnoreQueryFilters().Where(s => s.Id == studentId).ExecuteDeleteAsync(ct);
         await DeleteIdentityUserAsync(student.UserId, ct);
         Audit(_db, actor, "Delete", "Student", studentId);
@@ -326,7 +331,7 @@ public class UserManagementService : IUserManagementService
             EmailConfirmed = true,
             FirstName = firstName,
             LastName = lastName,
-            PhoneNumber = Optional(request.PhoneNumber, 30),
+            PhoneNumber = Phone(request.PhoneNumber),
             IsActive = true
         };
 
@@ -346,7 +351,7 @@ public class UserManagementService : IUserManagementService
 
         user.FirstName = Required(request.FirstName, "FirstName", 100);
         user.LastName = Required(request.LastName, "LastName", 100);
-        user.PhoneNumber = Optional(request.PhoneNumber, 30);
+        user.PhoneNumber = Phone(request.PhoneNumber);
         user.IsActive = request.IsActive;
         user.UpdatedAt = DateTime.UtcNow;
 

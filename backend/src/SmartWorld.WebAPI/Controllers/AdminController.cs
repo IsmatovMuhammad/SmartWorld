@@ -12,7 +12,8 @@ namespace SmartWorld.WebAPI.Controllers;
 
 /// <summary>Admin only: manage students, teachers, courses (with lessons) and groups.</summary>
 [Route("api/admin")]
-[Authorize(Roles = Roles.Admin)]
+// The SuperAdmin can do everything an admin does, across all branches.
+[Authorize(Roles = Roles.Admin + "," + Roles.SuperAdmin)]
 public class AdminController : ApiControllerBase
 {
     private readonly IUserManagementService _users;
@@ -21,6 +22,7 @@ public class AdminController : ApiControllerBase
     private readonly IDashboardService _dashboard;
     private readonly IRecordsService _records;
     private readonly IPaymentService _payments;
+    private readonly IOperationsService _operations;
 
     public AdminController(
         IUserManagementService users,
@@ -28,8 +30,10 @@ public class AdminController : ApiControllerBase
         IStudentLearningService learning,
         IDashboardService dashboard,
         IRecordsService records,
-        IPaymentService payments)
+        IPaymentService payments,
+        IOperationsService operations)
     {
+        _operations = operations;
         _payments = payments;
         _users = users;
         _academic = academic;
@@ -125,25 +129,6 @@ public class AdminController : ApiControllerBase
     public async Task<ActionResult<ApiResponse<CourseDto>>> ReorderLevels(Guid courseId, [FromBody] ReorderLevelsRequest request, CancellationToken ct) =>
         OkData(await _academic.ReorderLevelsAsync(courseId, request, CurrentActor, ct), "Levels reordered.");
 
-    [HttpGet("courses/{courseId:guid}/lessons")]
-    public async Task<ActionResult<ApiResponse<List<LessonDto>>>> GetLessons(Guid courseId, CancellationToken ct) =>
-        OkData(await _academic.GetLessonsAsync(courseId, ct));
-
-    [HttpPost("courses/{courseId:guid}/lessons")]
-    public async Task<ActionResult<ApiResponse<LessonDto>>> CreateLesson(Guid courseId, [FromBody] LessonRequest request, CancellationToken ct) =>
-        CreatedData(await _academic.CreateLessonAsync(courseId, request, CurrentActor, ct), "Lesson created.");
-
-    [HttpPut("lessons/{id:guid}")]
-    public async Task<ActionResult<ApiResponse<LessonDto>>> UpdateLesson(Guid id, [FromBody] LessonRequest request, CancellationToken ct) =>
-        OkData(await _academic.UpdateLessonAsync(id, request, CurrentActor, ct), "Lesson updated.");
-
-    [HttpDelete("lessons/{id:guid}")]
-    public async Task<ActionResult<ApiResponse<object>>> DeleteLesson(Guid id, CancellationToken ct)
-    {
-        await _academic.DeleteLessonAsync(id, CurrentActor, ct);
-        return Deleted("Lesson deleted.");
-    }
-
     // ---------- Groups ----------
 
     [HttpGet("groups")]
@@ -173,11 +158,7 @@ public class AdminController : ApiControllerBase
     public async Task<ActionResult<ApiResponse<GroupDto>>> RemoveMember(Guid id, Guid studentId, CancellationToken ct) =>
         OkData(await _academic.RemoveStudentFromGroupAsync(id, studentId, CurrentActor, ct), "Student removed from group.");
 
-    // ---------- Read-only records ----------
-
-    [HttpGet("schedules")]
-    public async Task<ActionResult<ApiResponse<List<ScheduleRecordDto>>>> Schedules(CancellationToken ct) =>
-        OkData(await _records.GetSchedulesAsync(CurrentActor, ct));
+    // ---------- Payments ----------
 
     [HttpPost("payments/{id:guid}/pay")]
     public async Task<ActionResult<ApiResponse<PaymentRecordDto>>> RecordPayment(Guid id, [FromBody] RecordPaymentRequest request, CancellationToken ct) =>
@@ -199,7 +180,24 @@ public class AdminController : ApiControllerBase
     public async Task<ActionResult<ApiResponse<StudentPaymentResultDto>>> RecordStudentPayment(Guid id, [FromBody] RecordPaymentRequest request, CancellationToken ct) =>
         OkData(await _payments.RecordStudentPaymentAsync(id, request, CurrentActor, ct), "Payment recorded.");
 
+    // ---------- Expenses ----------
+
     [HttpGet("expenses")]
     public async Task<ActionResult<ApiResponse<List<ExpenseRecordDto>>>> Expenses(CancellationToken ct) =>
         OkData(await _records.GetExpensesAsync(ct));
+
+    [HttpPost("expenses")]
+    public async Task<ActionResult<ApiResponse<ExpenseRecordDto>>> CreateExpense([FromBody] ExpenseRequest request, CancellationToken ct) =>
+        CreatedData(await _operations.CreateExpenseAsync(request, CurrentActor, ct), "Expense recorded.");
+
+    [HttpPut("expenses/{id:guid}")]
+    public async Task<ActionResult<ApiResponse<ExpenseRecordDto>>> UpdateExpense(Guid id, [FromBody] ExpenseRequest request, CancellationToken ct) =>
+        OkData(await _operations.UpdateExpenseAsync(id, request, CurrentActor, ct), "Expense updated.");
+
+    [HttpDelete("expenses/{id:guid}")]
+    public async Task<ActionResult<ApiResponse<object>>> DeleteExpense(Guid id, CancellationToken ct)
+    {
+        await _operations.DeleteExpenseAsync(id, CurrentActor, ct);
+        return Deleted("Expense deleted.");
+    }
 }

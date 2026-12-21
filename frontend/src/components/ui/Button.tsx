@@ -18,9 +18,9 @@ const variantStyles: Record<ButtonVariant, string> = {
   secondary:
     'bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200',
   outline:
-    'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800',
+    'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2C3866] dark:bg-[#141C36] dark:text-slate-200 dark:hover:bg-[#1A2142]',
   ghost:
-    'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white',
+    'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-[#1A2142] dark:hover:text-white',
   danger:
     'bg-rose-600 text-white hover:bg-rose-700 focus-visible:ring-rose-500',
 };

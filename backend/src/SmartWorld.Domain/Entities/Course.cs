@@ -21,7 +21,6 @@ public class Course : BaseEntity
     public Guid? BranchId { get; set; }
 
     public Branch? Branch { get; set; }
-    public ICollection<Lesson> Lessons { get; set; } = [];
     public ICollection<CourseLevel> Levels { get; set; } = [];
     public ICollection<Group> Groups { get; set; } = [];
     public ICollection<StudentCourseEnrollment> Enrollments { get; set; } = [];

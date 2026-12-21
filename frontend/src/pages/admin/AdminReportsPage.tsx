@@ -22,12 +22,11 @@ export const AdminReportsPage: React.FC = () => {
                   [t('stat.teachers'), fmt.number(d.teachersCount)],
                   [t('stat.groups'), fmt.number(d.groupsCount)],
                   [t('stat.courses'), fmt.number(d.coursesCount)],
-                  [t('stat.lessons'), fmt.number(d.lessonsCount)],
                   [t('stat.payments'), fmt.number(d.finance.paymentsCount)],
                   [t('finance.revenue'), fmt.currency(d.finance.totalRevenue)],
                   [t('finance.netProfit'), fmt.currency(d.finance.netProfit)],
                 ].map(([k, v]) => (
-                  <div key={k} className="rounded-xl bg-slate-50 p-3 dark:bg-slate-950/60">
+                  <div key={k} className="rounded-xl bg-slate-50 p-3 dark:bg-[#0F1530]/60">
                     <dt className="text-xs text-slate-500">{k}</dt>
                     <dd className="text-lg font-bold">{v}</dd>
                   </div>

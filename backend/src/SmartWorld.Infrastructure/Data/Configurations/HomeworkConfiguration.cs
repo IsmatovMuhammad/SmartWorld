@@ -24,11 +24,6 @@ public class HomeworkConfiguration : IEntityTypeConfiguration<Homework>
             .HasForeignKey(x => x.TeacherId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasOne(x => x.Lesson)
-            .WithMany(l => l.Homeworks)
-            .HasForeignKey(x => x.LessonId)
-            .OnDelete(DeleteBehavior.SetNull);
-
         builder.HasIndex(x => new { x.GroupId, x.DueDate });
     }
 }

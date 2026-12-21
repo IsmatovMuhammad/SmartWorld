@@ -35,13 +35,13 @@ export const StudentCoursesPage: React.FC = () => {
                   {c.description && <p className="text-sm text-slate-600 dark:text-slate-300">{c.description}</p>}
                   <div className="space-y-1">
                     <div className="flex justify-between text-xs text-slate-500">
-                      <span>{t('student.courses.lessonsDone', { done: c.completedLessons, total: c.totalLessons })}</span>
+                      <span>{t('student.courses.levelsDone', { done: c.completedLevels, total: c.totalLevels })}</span>
                       <span>{c.progressPercent}%</span>
                     </div>
                     <ProgressBar percent={c.progressPercent} color={c.color} />
                   </div>
-                  <Link to="/student/lessons">
-                    <Button size="sm" variant="outline">{t('student.courses.openLessons')}</Button>
+                  <Link to="/student/path">
+                    <Button size="sm" variant="outline">{t('path.continue')}</Button>
                   </Link>
                 </Card>
               ))}

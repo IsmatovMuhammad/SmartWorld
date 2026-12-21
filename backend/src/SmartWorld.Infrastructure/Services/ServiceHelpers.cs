@@ -33,6 +33,18 @@ internal static class ServiceHelpers
         return trimmed.Length > maxLength ? trimmed[..maxLength] : trimmed;
     }
 
+    private static readonly System.Text.RegularExpressions.Regex PhonePattern = new(@"^\+?[0-9][0-9 ()\-]{3,28}$");
+
+    /// <summary>An optional phone number: digits, an optional leading +, spaces, dashes and brackets; 5 to 30 characters.</summary>
+    public static string? Phone(string? value, string field = "PhoneNumber")
+    {
+        var trimmed = value?.Trim();
+        if (string.IsNullOrEmpty(trimmed)) return null;
+        if (!PhonePattern.IsMatch(trimmed) || trimmed.Count(char.IsDigit) < 5)
+            throw ValidationException.Field(field, "phone_invalid", "Enter a phone number: digits, +, spaces or dashes.");
+        return trimmed;
+    }
+
     public static string CefrLevel(string? value, string field = "CefrLevel")
     {
         var level = value?.Trim().ToUpperInvariant();

@@ -18,6 +18,7 @@ public class StudentConfiguration : IEntityTypeConfiguration<Student>
         builder.Property(x => x.ProfileImageUrl).HasMaxLength(500);
         builder.Property(x => x.ParentName).HasMaxLength(150);
         builder.Property(x => x.ParentPhoneNumber).HasMaxLength(30);
+        builder.Property(x => x.MotherPhoneNumber).HasMaxLength(30);
 
         builder.HasOne<ApplicationUser>()
             .WithOne()

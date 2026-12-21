@@ -1,5 +1,6 @@
 import React from 'react';
 import { cn } from '../../lib/format';
+import { glassSurface, useGlass } from '../../lib/glass';
 
 interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   padding?: 'none' | 'sm' | 'md' | 'lg';
@@ -11,6 +12,7 @@ export const Card: React.FC<CardProps> = ({
   children,
   ...props
 }) => {
+  const glass = useGlass();
   const padClass =
     padding === 'none'
       ? ''
@@ -23,7 +25,8 @@ export const Card: React.FC<CardProps> = ({
   return (
     <div
       className={cn(
-        'rounded-2xl border border-slate-200/80 bg-white shadow-xs transition-colors dark:border-slate-800 dark:bg-slate-900/90',
+        'rounded-2xl transition-colors',
+        glass ? glassSurface : 'border border-slate-200/80 bg-white shadow-xs dark:border-[#232D52] dark:bg-[#141C36]',
         padClass,
         className,
       )}

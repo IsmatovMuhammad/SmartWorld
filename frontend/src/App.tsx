@@ -4,48 +4,50 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
-import { ExerciseGuardProvider } from './context/ExerciseGuardContext';
 import { AppShell } from './components/layout/AppShell';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
 
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { ProfileSettingsPage } from './pages/shared/ProfileSettingsPage';
 
 import { StudentDashboardPage } from './pages/student/StudentDashboardPage';
 import { StudentCoursesPage } from './pages/student/StudentCoursesPage';
 import { StudentLessonPage } from './pages/student/StudentLessonPage';
-import { StudentExercisePage } from './pages/student/StudentExercisePage';
+import { StudentLessonCoursePage } from './pages/student/StudentLessonCoursePage';
+import { StudentLeoPracticePage } from './pages/student/StudentLeoPracticePage';
+import { StudentPathPage } from './pages/student/path/StudentPathPage';
+import { StudentPathLessonPage } from './pages/student/path/StudentPathLessonPage';
+import { StudentWordsPage } from './pages/student/words/StudentWordsPage';
+import { StudentWordsSessionPage } from './pages/student/words/StudentWordsSessionPage';
 import { StudentExamsPage } from './pages/student/StudentExamsPage';
-import { StudentProgressPage } from './pages/student/StudentProgressPage';
-import { StudentAttendancePage } from './pages/student/StudentAttendancePage';
+import { StudentJournalPage } from './pages/student/StudentJournalPage';
 import { StudentHomeworkPage } from './pages/student/StudentHomeworkPage';
+import { StudentHomeworkRunPage } from './pages/student/StudentHomeworkRunPage';
 import { StudentCoinsPage } from './pages/student/StudentCoinsPage';
-import { StudentCertificatesPage } from './pages/student/StudentCertificatesPage';
-import { StudentMessagesPage } from './pages/student/StudentMessagesPage';
 
 import { TeacherDashboardPage } from './pages/teacher/TeacherDashboardPage';
 import { TeacherGroupsPage } from './pages/teacher/TeacherGroupsPage';
 import { TeacherGroupDetailsPage } from './pages/teacher/TeacherGroupDetailsPage';
 import { TeacherStudentsPage } from './pages/teacher/TeacherStudentsPage';
-import { TeacherExercisesPage } from './pages/teacher/TeacherExercisesPage';
 import { TeacherHomeworkPage } from './pages/teacher/TeacherHomeworkPage';
 import { TeacherExamsPage } from './pages/teacher/TeacherExamsPage';
-import { TeacherAttendancePage } from './pages/teacher/TeacherAttendancePage';
 import { TeacherProgressPage } from './pages/teacher/TeacherProgressPage';
-import { TeacherMessagesPage } from './pages/teacher/TeacherMessagesPage';
+import { TeacherJournalPage } from './pages/teacher/TeacherJournalPage';
 
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminUsersPage } from './pages/admin/AdminUsersPage';
 import { AdminBranchesPage } from './pages/admin/AdminBranchesPage';
 import { AdminGroupsPage } from './pages/admin/AdminGroupsPage';
 import { AdminCoursesPage } from './pages/admin/AdminCoursesPage';
-import { AdminSchedulesPage } from './pages/admin/AdminSchedulesPage';
+import { AdminLessonsPage } from './pages/admin/AdminLessonsPage';
+import { AdminAiAssistantPage } from './pages/admin/AdminAiAssistantPage';
+import { AdminLessonCoursePage } from './pages/admin/AdminLessonCoursePage';
 import { AdminPaymentsPage } from './pages/admin/AdminPaymentsPage';
 import { AdminExpensesPage } from './pages/admin/AdminExpensesPage';
 import { AdminReportsPage } from './pages/admin/AdminReportsPage';
-import { AdminNotificationsPage } from './pages/admin/AdminNotificationsPage';
 
 import { SuperAdminOverviewPage } from './pages/superadmin/SuperAdminOverviewPage';
 import { SuperAdminAdminsPage } from './pages/superadmin/SuperAdminAdminsPage';
@@ -54,6 +56,7 @@ import { SuperAdminRolesUsersPage } from './pages/superadmin/SuperAdminRolesUser
 import { SuperAdminFinancePage } from './pages/superadmin/SuperAdminFinancePage';
 import { SuperAdminAuditLogsPage } from './pages/superadmin/SuperAdminAuditLogsPage';
 import { SuperAdminSettingsPage } from './pages/superadmin/SuperAdminSettingsPage';
+import { StudentWelcomeGate } from './pages/WelcomeScreen';
 
 const RootRedirect: React.FC = () => {
   const { user, isAuthenticated, isLoading, getDefaultRouteForRole } = useAuth();
@@ -69,23 +72,29 @@ const router = createBrowserRouter(
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         {/* Student Routes */}
         <Route element={<ProtectedRoute allowedRoles={['Student']} />}>
+          <Route element={<StudentWelcomeGate />}>
           <Route element={<AppShell />}>
             <Route path="/student/dashboard" element={<StudentDashboardPage />} />
             <Route path="/student/courses" element={<StudentCoursesPage />} />
             <Route path="/student/lessons" element={<StudentLessonPage />} />
-            <Route path="/student/exercises" element={<StudentExercisePage />} />
-            <Route path="/student/exercises/:exerciseId" element={<StudentExercisePage />} />
+            <Route path="/student/lessons/:courseId" element={<StudentLessonCoursePage />} />
+            <Route path="/student/practice" element={<StudentLeoPracticePage />} />
+            <Route path="/student/path" element={<StudentPathPage />} />
+            <Route path="/student/words" element={<StudentWordsPage />} />
             <Route path="/student/exams" element={<StudentExamsPage />} />
-            <Route path="/student/progress" element={<StudentProgressPage />} />
-            <Route path="/student/attendance" element={<StudentAttendancePage />} />
+            <Route path="/student/journal" element={<StudentJournalPage />} />
             <Route path="/student/homework" element={<StudentHomeworkPage />} />
+            <Route path="/student/homework/:homeworkId" element={<StudentHomeworkRunPage />} />
             <Route path="/student/coins" element={<StudentCoinsPage />} />
-            <Route path="/student/certificates" element={<StudentCertificatesPage />} />
-            <Route path="/student/messages" element={<StudentMessagesPage />} />
             <Route path="/student/profile" element={<ProfileSettingsPage />} />
+          </Route>
+          {/* A lesson fills the whole screen, without the side menu. */}
+          <Route path="/student/path/:levelId" element={<StudentPathLessonPage />} />
+          <Route path="/student/words/:mode" element={<StudentWordsSessionPage />} />
           </Route>
         </Route>
 
@@ -96,12 +105,10 @@ const router = createBrowserRouter(
             <Route path="/teacher/groups" element={<TeacherGroupsPage />} />
             <Route path="/teacher/groups/:groupId" element={<TeacherGroupDetailsPage />} />
             <Route path="/teacher/students" element={<TeacherStudentsPage />} />
-            <Route path="/teacher/exercises" element={<TeacherExercisesPage />} />
             <Route path="/teacher/homework" element={<TeacherHomeworkPage />} />
             <Route path="/teacher/exams" element={<TeacherExamsPage />} />
-            <Route path="/teacher/attendance" element={<TeacherAttendancePage />} />
+            <Route path="/teacher/journal" element={<TeacherJournalPage />} />
             <Route path="/teacher/progress" element={<TeacherProgressPage />} />
-            <Route path="/teacher/messages" element={<TeacherMessagesPage />} />
             <Route path="/teacher/profile" element={<ProfileSettingsPage />} />
           </Route>
         </Route>
@@ -110,16 +117,23 @@ const router = createBrowserRouter(
         <Route element={<ProtectedRoute allowedRoles={['Admin']} />}>
           <Route element={<AppShell />}>
             <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
-            <Route path="/admin/users" element={<AdminUsersPage />} />
             <Route path="/admin/branches" element={<AdminBranchesPage />} />
+            <Route path="/admin/reports" element={<AdminReportsPage />} />
+            <Route path="/admin/profile" element={<ProfileSettingsPage />} />
+          </Route>
+        </Route>
+
+        {/* Day-to-day centre work: the admin and the SuperAdmin share these pages */}
+        <Route element={<ProtectedRoute allowedRoles={['Admin', 'SuperAdmin']} />}>
+          <Route element={<AppShell />}>
+            <Route path="/admin/users" element={<AdminUsersPage />} />
             <Route path="/admin/groups" element={<AdminGroupsPage />} />
             <Route path="/admin/courses" element={<AdminCoursesPage />} />
-            <Route path="/admin/schedules" element={<AdminSchedulesPage />} />
+            <Route path="/admin/lessons" element={<AdminLessonsPage />} />
+            <Route path="/admin/ai" element={<AdminAiAssistantPage />} />
+            <Route path="/admin/lessons/:courseId" element={<AdminLessonCoursePage />} />
             <Route path="/admin/payments" element={<AdminPaymentsPage />} />
             <Route path="/admin/expenses" element={<AdminExpensesPage />} />
-            <Route path="/admin/reports" element={<AdminReportsPage />} />
-            <Route path="/admin/notifications" element={<AdminNotificationsPage />} />
-            <Route path="/admin/profile" element={<ProfileSettingsPage />} />
           </Route>
         </Route>
 
@@ -148,9 +162,7 @@ export function App() {
       <LanguageProvider>
         <ToastProvider>
           <AuthProvider>
-            <ExerciseGuardProvider>
-              <RouterProvider router={router} />
-            </ExerciseGuardProvider>
+            <RouterProvider router={router} />
           </AuthProvider>
         </ToastProvider>
       </LanguageProvider>

@@ -43,7 +43,7 @@ export const FormSelect: React.FC<
       <select
         id={selectId}
         {...props}
-        className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+        className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 dark:border-[#2C3866] dark:bg-[#0F1530] dark:text-slate-100"
       >
         {children}
       </select>
@@ -65,7 +65,7 @@ export const FormTextarea: React.FC<React.TextareaHTMLAttributes<HTMLTextAreaEle
       <textarea
         id={areaId}
         {...props}
-        className="min-h-24 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+        className="min-h-24 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none dark:border-[#2C3866] dark:bg-[#0F1530] dark:text-slate-100"
       />
     </div>
   );
@@ -84,7 +84,7 @@ export const Checkbox: React.FC<{ label: string; checked: boolean; onChange: (v:
 
 /** Progress bar, optionally in the course's color. */
 export const ProgressBar: React.FC<{ percent: number; color?: string | null }> = ({ percent, color }) => (
-  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-[#1A2142]">
     <div
       className="h-full rounded-full transition-all"
       style={{ width: `${Math.max(0, Math.min(100, percent))}%`, backgroundColor: color || DEFAULT_COURSE_COLOR }}

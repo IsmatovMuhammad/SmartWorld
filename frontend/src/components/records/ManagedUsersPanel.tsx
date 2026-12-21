@@ -48,10 +48,11 @@ interface FormState {
   specialization: string;
   parentName: string;
   parentPhoneNumber: string;
+  motherPhoneNumber: string;
   isActive: boolean;
 }
 
-const emptyForm: FormState = { firstName: '', lastName: '', email: '', password: '', phoneNumber: '', specialization: '', parentName: '', parentPhoneNumber: '', isActive: true };
+const emptyForm: FormState = { firstName: '', lastName: '', email: '', password: '', phoneNumber: '', specialization: '', parentName: '', parentPhoneNumber: '', motherPhoneNumber: '', isActive: true };
 
 export const ManagedUsersPanel: React.FC<Props> = ({ entity, load, create, update, remove, withSpecialization, extraColumns = [], onView }) => {
   const { t, fmt } = useLanguage();
@@ -60,6 +61,7 @@ export const ManagedUsersPanel: React.FC<Props> = ({ entity, load, create, updat
   const [form, setForm] = useState<FormState | null>(null);
   const [deleting, setDeleting] = useState<ManagedUser | null>(null);
   const [saving, setSaving] = useState(false);
+  const [onlyNoGroup, setOnlyNoGroup] = useState(false);
   const txt = TEXT[entity];
   const isStudent = entity === 'Student';
 
@@ -76,6 +78,7 @@ export const ManagedUsersPanel: React.FC<Props> = ({ entity, load, create, updat
         specialization: form.specialization || undefined,
         parentName: isStudent ? form.parentName || undefined : undefined,
         parentPhoneNumber: isStudent ? form.parentPhoneNumber || undefined : undefined,
+        motherPhoneNumber: isStudent ? form.motherPhoneNumber || undefined : undefined,
       };
       if (form.id) {
         const updated = await update(form.id, { ...common, isActive: form.isActive, newPassword: form.password || undefined });
@@ -139,6 +142,7 @@ export const ManagedUsersPanel: React.FC<Props> = ({ entity, load, create, updat
                 specialization: u.specialization ?? '',
                 parentName: u.parentName ?? '',
                 parentPhoneNumber: u.parentPhoneNumber ?? '',
+                motherPhoneNumber: u.motherPhoneNumber ?? '',
                 isActive: u.isActive,
               })
             }
@@ -161,7 +165,28 @@ export const ManagedUsersPanel: React.FC<Props> = ({ entity, load, create, updat
         </Button>
       </div>
       <AsyncView state={state}>
-        {(list) => (
+        {(all) => {
+          const canFilter = entity !== 'Admin';
+          const noGroup = all.filter((u) => (u.groupsCount ?? 0) === 0).length;
+          const list = canFilter && onlyNoGroup ? all.filter((u) => (u.groupsCount ?? 0) === 0) : all;
+          const chip = (active: boolean) =>
+            `inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+              active
+                ? 'bg-indigo-600 text-white dark:bg-[#5B4CF5]'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-[#8A93B5] dark:hover:bg-[#1A2142] dark:hover:text-white'
+            }`;
+          return (
+          <div className="space-y-4">
+            {canFilter && (
+              <div className="inline-flex gap-1 rounded-xl border border-slate-200 bg-white p-1 dark:border-[#232D52] dark:bg-[#141C36]" role="tablist">
+                <button type="button" role="tab" aria-selected={!onlyNoGroup} className={chip(!onlyNoGroup)} onClick={() => setOnlyNoGroup(false)}>
+                  {t('users.filterAll')} <span className="opacity-70">{all.length}</span>
+                </button>
+                <button type="button" role="tab" aria-selected={onlyNoGroup} className={chip(onlyNoGroup)} onClick={() => setOnlyNoGroup(true)}>
+                  {t('users.filterNoGroup')} <span className="opacity-70">{noGroup}</span>
+                </button>
+              </div>
+            )}
           <DataTable
             data={list}
             columns={columns}
@@ -169,9 +194,15 @@ export const ManagedUsersPanel: React.FC<Props> = ({ entity, load, create, updat
             searchPlaceholder={t(txt.search)}
             searchFilter={(u, q) => u.fullName.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)}
             onRowClick={onView}
-            empty={{ icon: ICON[entity], title: t(txt.emptyTitle), description: t(txt.emptyDesc), actionLabel: t(txt.add), onAction: () => setForm({ ...emptyForm }) }}
+            empty={
+              canFilter && onlyNoGroup && all.length > 0
+                ? { icon: ICON[entity], title: t('users.noGroupEmpty'), description: t('users.noGroupEmptyDesc') }
+                : { icon: ICON[entity], title: t(txt.emptyTitle), description: t(txt.emptyDesc), actionLabel: t(txt.add), onAction: () => setForm({ ...emptyForm }) }
+            }
           />
-        )}
+          </div>
+          );
+        }}
       </AsyncView>
 
       <Modal open={Boolean(form)} onClose={() => setForm(null)} title={form?.id ? t(txt.edit) : t(txt.add)}>
@@ -181,7 +212,7 @@ export const ManagedUsersPanel: React.FC<Props> = ({ entity, load, create, updat
               <Input label={t('field.FirstName')} required value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} />
               <Input label={t('field.LastName')} required value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} />
             </div>
-            <Input label={t('field.Email')} type="email" required disabled={Boolean(form.id)} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            <Input label={t('field.Email')} type="email" autoComplete="off" required disabled={Boolean(form.id)} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             <Input
               label={form.id ? t('form.newPasswordOptional') : t('field.Password')}
               type="password"
@@ -191,14 +222,14 @@ export const ManagedUsersPanel: React.FC<Props> = ({ entity, load, create, updat
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
             />
-            <Input label={t('form.phoneOptional')} value={form.phoneNumber} onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })} />
+            <Input label={t('form.phoneOptional')} type="tel" autoComplete="off" placeholder="+992 90 000 0000" value={form.phoneNumber} onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })} />
             {withSpecialization && (
               <Input label={t('form.specializationOptional')} value={form.specialization} onChange={(e) => setForm({ ...form, specialization: e.target.value })} />
             )}
             {isStudent && (
               <div className="grid gap-4 sm:grid-cols-2">
-                <Input label={t('form.parentNameOptional')} value={form.parentName} onChange={(e) => setForm({ ...form, parentName: e.target.value })} />
-                <Input label={t('form.parentPhoneOptional')} value={form.parentPhoneNumber} onChange={(e) => setForm({ ...form, parentPhoneNumber: e.target.value })} />
+                <Input label={t('form.fatherPhoneOptional')} type="tel" autoComplete="off" placeholder="+992 90 000 0000" value={form.parentPhoneNumber} onChange={(e) => setForm({ ...form, parentPhoneNumber: e.target.value })} />
+                <Input label={t('form.motherPhoneOptional')} type="tel" autoComplete="off" placeholder="+992 90 000 0000" value={form.motherPhoneNumber} onChange={(e) => setForm({ ...form, motherPhoneNumber: e.target.value })} />
               </div>
             )}
             {isStudent && !form.id && <p className="text-xs text-slate-500 dark:text-slate-400">{t('users.studentNoGroupHint')}</p>}

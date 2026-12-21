@@ -50,9 +50,9 @@ export const SidePanel: React.FC<SidePanelProps> = ({ open, onClose, title, subt
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-            className="absolute top-0 right-0 flex h-full w-full flex-col bg-white shadow-2xl md:w-1/2 md:min-w-[480px] md:max-w-[880px] dark:bg-slate-900"
+            className="absolute top-0 right-0 flex h-full w-full flex-col bg-white shadow-2xl md:w-1/2 md:min-w-[480px] md:max-w-[880px] dark:bg-[#141C36]"
           >
-            <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+            <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 dark:border-[#232D52]">
               <div className="min-w-0">
                 <h2 className="truncate text-lg font-semibold text-slate-900 dark:text-white">{title}</h2>
                 {subtitle && <p className="truncate text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>}
@@ -60,7 +60,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({ open, onClose, title, subt
               <button
                 type="button"
                 onClick={onClose}
-                className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#1A2142] dark:hover:text-slate-200"
                 aria-label={t('common.close')}
               >
                 <X className="h-5 w-5" />

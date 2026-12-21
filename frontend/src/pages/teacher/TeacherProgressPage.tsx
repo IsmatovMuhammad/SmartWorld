@@ -15,8 +15,7 @@ export const TeacherProgressPage: React.FC = () => {
   const columns: Column<StudentProfile>[] = [
     { key: 'name', header: t('col.student'), render: (s) => <span className="font-medium">{s.fullName}</span> },
     { key: 'bar', header: t('col.progress'), render: (s) => <div className="w-40 space-y-1"><ProgressBar percent={s.progress.progressPercent} color={s.groups[0]?.courseColor} /><p className="text-xs text-slate-500">{s.progress.progressPercent}%</p></div> },
-    { key: 'lessons', header: t('col.lessons'), render: (s) => `${s.progress.completedLessons}/${s.progress.totalLessons}` },
-    { key: 'ex', header: t('col.exercises'), render: (s) => `${s.progress.completedExercises}/${s.progress.totalExercises}` },
+    { key: 'ex', header: t('col.levels'), render: (s) => `${s.progress.completedLevels}/${s.progress.totalLevels}` },
     { key: 'acc', header: t('col.accuracy'), render: (s) => `${s.progress.accuracyPercent}%` },
     { key: 'streak', header: t('col.streak'), render: (s) => t('common.days', { n: s.progress.currentStreak }) },
   ];

@@ -13,6 +13,7 @@ public record CreateUserRequest
     /// <summary>Students only: parent / guardian contact.</summary>
     public string? ParentName { get; init; }
     public string? ParentPhoneNumber { get; init; }
+    public string? MotherPhoneNumber { get; init; }
 }
 
 public record UpdateUserRequest
@@ -25,6 +26,7 @@ public record UpdateUserRequest
     /// <summary>Students only: parent / guardian contact.</summary>
     public string? ParentName { get; init; }
     public string? ParentPhoneNumber { get; init; }
+    public string? MotherPhoneNumber { get; init; }
     /// <summary>Optional new password; leave empty to keep the current one.</summary>
     public string? NewPassword { get; init; }
 }
@@ -42,6 +44,7 @@ public record ManagedUserDto
     public string? Specialization { get; init; }
     public string? ParentName { get; init; }
     public string? ParentPhoneNumber { get; init; }
+    public string? MotherPhoneNumber { get; init; }
     public bool IsActive { get; init; }
     public int GroupsCount { get; init; }
     public int StudentsCount { get; init; }
@@ -90,7 +93,7 @@ public record BranchDto
     public int TeachersCount { get; init; }
 }
 
-// ---------- Courses & Lessons ----------
+// ---------- Courses ----------
 
 public record CourseRequest
 {
@@ -115,7 +118,6 @@ public record CourseDto
     public decimal Price { get; init; }
     public int DurationMonths { get; init; }
     public bool IsPublished { get; init; }
-    public int LessonsCount { get; init; }
     public int GroupsCount { get; init; }
     public string Color { get; init; } = string.Empty;
     public List<CourseLevelDto> Levels { get; init; } = [];
@@ -141,33 +143,6 @@ public record ReorderLevelsRequest
     public List<Guid> LevelIds { get; init; } = [];
 }
 
-public record LessonRequest
-{
-    public string Title { get; init; } = string.Empty;
-    public string Content { get; init; } = string.Empty;
-    public string? VideoUrl { get; init; }
-    public int EstimatedMinutes { get; init; } = 15;
-    public int? OrderIndex { get; init; }
-    public bool IsPublished { get; init; } = true;
-}
-
-public record LessonDto
-{
-    public Guid Id { get; init; }
-    public Guid CourseId { get; init; }
-    public string CourseTitle { get; init; } = string.Empty;
-    public string CourseColor { get; init; } = string.Empty;
-    public int OrderIndex { get; init; }
-    public string Title { get; init; } = string.Empty;
-    public string Content { get; init; } = string.Empty;
-    public string? VideoUrl { get; init; }
-    public int EstimatedMinutes { get; init; }
-    public bool IsPublished { get; init; }
-    /// <summary>Only filled for the current student.</summary>
-    public bool IsCompleted { get; init; }
-    public DateTime? CompletedAt { get; init; }
-}
-
 // ---------- Groups ----------
 
 public record GroupRequest
@@ -176,6 +151,8 @@ public record GroupRequest
     public Guid CourseId { get; init; }
     public Guid TeacherId { get; init; }
     public string? LevelName { get; init; }
+    /// <summary>Branch the group belongs to; null = no branch.</summary>
+    public Guid? BranchId { get; init; }
     public int MaxCapacity { get; init; } = 20;
     public DateOnly? StartDate { get; init; }
     public bool IsActive { get; init; } = true;
@@ -199,22 +176,14 @@ public record GroupDto
     public Guid TeacherId { get; init; }
     public string TeacherName { get; init; } = string.Empty;
     public string LevelName { get; init; } = string.Empty;
+    public Guid? BranchId { get; init; }
+    public string? BranchName { get; init; }
     public int MaxCapacity { get; init; }
     public int StudentsCount { get; init; }
     public DateOnly StartDate { get; init; }
     public bool IsActive { get; init; }
-    public List<GroupScheduleDto> Schedule { get; init; } = [];
     /// <summary>Filled only by endpoints that return group details.</summary>
     public List<GroupMemberDto> Members { get; init; } = [];
-}
-
-public record GroupScheduleDto
-{
-    /// <summary>English day name (Monday …); clients translate it.</summary>
-    public string DayOfWeek { get; init; } = string.Empty;
-    public string StartTime { get; init; } = string.Empty;
-    public string EndTime { get; init; } = string.Empty;
-    public string? Room { get; init; }
 }
 
 public record AddGroupMemberRequest

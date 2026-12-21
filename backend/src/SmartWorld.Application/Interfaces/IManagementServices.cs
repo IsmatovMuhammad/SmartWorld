@@ -50,10 +50,6 @@ public interface IAcademicService
     Task<CourseDto> DeleteLevelAsync(Guid levelId, Actor actor, CancellationToken ct = default);
     Task<CourseDto> ReorderLevelsAsync(Guid courseId, ReorderLevelsRequest request, Actor actor, CancellationToken ct = default);
 
-    Task<List<LessonDto>> GetLessonsAsync(Guid courseId, CancellationToken ct = default);
-    Task<LessonDto> CreateLessonAsync(Guid courseId, LessonRequest request, Actor actor, CancellationToken ct = default);
-    Task<LessonDto> UpdateLessonAsync(Guid lessonId, LessonRequest request, Actor actor, CancellationToken ct = default);
-    Task DeleteLessonAsync(Guid lessonId, Actor actor, CancellationToken ct = default);
 
     Task<List<GroupDto>> GetGroupsAsync(CancellationToken ct = default);
     Task<GroupDto> CreateGroupAsync(GroupRequest request, Actor actor, CancellationToken ct = default);
@@ -77,28 +73,10 @@ public interface IAcademicService
     Task<List<StudentLookupDto>> SearchStudentsAsync(string query, Actor actor, CancellationToken ct = default);
 }
 
-public interface IExerciseService
-{
-    Task<List<TeacherExerciseDto>> GetTeacherExercisesAsync(Actor actor, CancellationToken ct = default);
-    Task<TeacherExerciseDto> CreateExerciseAsync(ExerciseRequest request, Actor actor, CancellationToken ct = default);
-    Task<TeacherExerciseDto> UpdateExerciseAsync(Guid exerciseId, ExerciseRequest request, Actor actor, CancellationToken ct = default);
-    Task DeleteExerciseAsync(Guid exerciseId, Actor actor, CancellationToken ct = default);
-
-    Task<TeacherExerciseDto> AddQuestionAsync(Guid exerciseId, QuestionRequest request, Actor actor, CancellationToken ct = default);
-    Task<TeacherExerciseDto> UpdateQuestionAsync(Guid questionId, QuestionRequest request, Actor actor, CancellationToken ct = default);
-    Task<TeacherExerciseDto> DeleteQuestionAsync(Guid questionId, Actor actor, CancellationToken ct = default);
-}
-
 /// <summary>Everything a student sees about their own learning. All data is scoped to the calling student.</summary>
 public interface IStudentLearningService
 {
     Task<List<StudentCourseDto>> GetMyCoursesAsync(Guid userId, CancellationToken ct = default);
-    Task<List<LessonDto>> GetMyLessonsAsync(Guid userId, CancellationToken ct = default);
-    Task<LessonDto> CompleteLessonAsync(Guid userId, Guid lessonId, CancellationToken ct = default);
-
-    Task<List<StudentExerciseSummaryDto>> GetMyExercisesAsync(Guid userId, CancellationToken ct = default);
-    Task<StudentExerciseDto> GetExerciseAsync(Guid userId, Guid exerciseId, CancellationToken ct = default);
-    Task<ExerciseResultDto> SubmitExerciseAsync(Guid userId, Guid exerciseId, SubmitExerciseRequest request, CancellationToken ct = default);
 
     Task<StudentProgressDto> GetMyProgressAsync(Guid userId, CancellationToken ct = default);
     Task<List<CoinTransactionDto>> GetMyCoinTransactionsAsync(Guid userId, CancellationToken ct = default);
@@ -127,6 +105,8 @@ public interface IPaymentService
 public interface IDashboardService
 {
     Task<StudentDashboardDto> GetStudentDashboardAsync(Guid userId, CancellationToken ct = default);
+    /// <summary>Learning-path lessons and homework per day (week, month) or per month (year).</summary>
+    Task<StudentActivityDto> GetStudentActivityAsync(Guid userId, string? period, CancellationToken ct = default);
     Task<TeacherDashboardDto> GetTeacherDashboardAsync(Guid userId, CancellationToken ct = default);
     Task<AdminDashboardDto> GetAdminDashboardAsync(CancellationToken ct = default);
     Task<SuperAdminOverviewDto> GetSuperAdminOverviewAsync(CancellationToken ct = default);
@@ -137,14 +117,13 @@ public interface IDashboardService
 public interface IRecordsService
 {
     Task<SystemSettingRecordDto> UpdateSettingAsync(Guid id, string value, Actor actor, CancellationToken ct = default);
-    Task<List<ScheduleRecordDto>> GetSchedulesAsync(Actor actor, CancellationToken ct = default);
-    Task<List<AttendanceRecordDto>> GetAttendanceAsync(Actor actor, CancellationToken ct = default);
     Task<List<HomeworkRecordDto>> GetHomeworkAsync(Actor actor, CancellationToken ct = default);
     Task<List<ExamRecordDto>> GetExamsAsync(Actor actor, CancellationToken ct = default);
     Task<List<ExpenseRecordDto>> GetExpensesAsync(CancellationToken ct = default);
-    Task<List<CertificateRecordDto>> GetMyCertificatesAsync(Guid userId, CancellationToken ct = default);
-    Task<List<MessageRecordDto>> GetMyMessagesAsync(Guid userId, CancellationToken ct = default);
-    Task<List<NotificationRecordDto>> GetMyNotificationsAsync(Guid userId, CancellationToken ct = default);
     Task<List<AuditLogRecordDto>> GetAuditLogsAsync(CancellationToken ct = default);
     Task<List<SystemSettingRecordDto>> GetSettingsAsync(CancellationToken ct = default);
+    /// <summary>Students whose first name, last name or email (field: firstName, lastName, email) contains the text, with their coins.</summary>
+    Task<List<StudentCoinsDto>> SearchStudentCoinsAsync(string? query, string? field, CancellationToken ct = default);
+    /// <summary>Sets a student's coins to zero and records it.</summary>
+    Task<StudentCoinsDto> ResetStudentCoinsAsync(Guid studentId, Actor actor, CancellationToken ct = default);
 }

@@ -34,75 +34,6 @@ public class RecordsService : IRecordsService
         }
     }
 
-    public async Task<List<ScheduleRecordDto>> GetSchedulesAsync(Actor actor, CancellationToken ct = default)
-    {
-        var groups = await ScopedGroupsAsync(actor, ct);
-        var groupIds = groups.Select(g => g.Id);
-        var rows = await _db.Schedules.AsNoTracking()
-            .Where(s => s.IsActive && groupIds.Contains(s.GroupId))
-            .Select(s => new
-            {
-                s.Id,
-                GroupName = s.Group.Name,
-                CourseTitle = s.Group.Course.Title,
-                TeacherName = s.Group.Teacher.FirstName + " " + s.Group.Teacher.LastName,
-                s.DayOfWeek,
-                s.StartTime,
-                s.EndTime,
-                s.Room
-            })
-            .ToListAsync(ct);
-
-        return rows
-            .OrderBy(r => ((int)r.DayOfWeek + 6) % 7).ThenBy(r => r.StartTime)
-            .Select(r => new ScheduleRecordDto
-            {
-                Id = r.Id,
-                GroupName = r.GroupName,
-                CourseTitle = r.CourseTitle,
-                TeacherName = r.TeacherName,
-                DayOfWeek = r.DayOfWeek.ToString(),
-                StartTime = r.StartTime.ToString("HH:mm"),
-                EndTime = r.EndTime.ToString("HH:mm"),
-                Room = r.Room
-            })
-            .ToList();
-    }
-
-    public async Task<List<AttendanceRecordDto>> GetAttendanceAsync(Actor actor, CancellationToken ct = default)
-    {
-        IQueryable<Attendance> q = _db.Attendances.AsNoTracking();
-        if (actor.Role == Roles.Student)
-        {
-            var studentId = await GetStudentIdAsync(_db, actor.UserId, ct);
-            q = q.Where(a => a.StudentId == studentId);
-        }
-        else if (actor.Role == Roles.Teacher)
-        {
-            var teacherId = await GetTeacherIdAsync(_db, actor.UserId, ct);
-            q = q.Where(a => a.TeacherId == teacherId);
-        }
-
-        var rows = await q.OrderByDescending(a => a.LessonDate)
-            .Select(a => new
-            {
-                a.Id, a.LessonDate, a.StartTime, a.EndTime, GroupName = a.Group.Name,
-                StudentName = a.Student.FirstName + " " + a.Student.LastName, a.Status, a.Note
-            })
-            .ToListAsync(ct);
-
-        return rows.Select(a => new AttendanceRecordDto
-        {
-            Id = a.Id,
-            LessonDate = a.LessonDate.ToString("yyyy-MM-dd"),
-            TimeRange = $"{a.StartTime:HH:mm}–{a.EndTime:HH:mm}",
-            GroupName = a.GroupName,
-            StudentName = a.StudentName,
-            Status = a.Status.ToString(),
-            Note = a.Note
-        }).ToList();
-    }
-
     public async Task<List<HomeworkRecordDto>> GetHomeworkAsync(Actor actor, CancellationToken ct = default)
     {
         var groups = await ScopedGroupsAsync(actor, ct);
@@ -114,11 +45,11 @@ public class RecordsService : IRecordsService
             .OrderByDescending(h => h.DueDate)
             .Select(h => new
             {
-                h.Id, h.Title, h.Description, GroupName = h.Group.Name, h.DueDate, h.MaxScore,
+                h.Id, h.Title, h.Description, h.GroupId, GroupName = h.Group.Name, h.DueDate, h.MaxScore, h.QuestionsJson,
                 SubmissionsCount = _db.HomeworkSubmissions.Count(s => s.HomeworkId == h.Id),
                 Submission = studentId == null ? null : _db.HomeworkSubmissions
                     .Where(s => s.HomeworkId == h.Id && s.StudentId == studentId)
-                    .Select(s => new { s.Status, s.Score })
+                    .Select(s => new { s.Status, s.Score, s.AnswerText, s.AnswersJson, s.TeacherFeedback })
                     .FirstOrDefault()
             })
             .ToListAsync(ct);
@@ -128,12 +59,18 @@ public class RecordsService : IRecordsService
             Id = h.Id,
             Title = h.Title,
             Description = h.Description,
+            GroupId = h.GroupId,
             GroupName = h.GroupName,
             DueDate = h.DueDate,
             MaxScore = h.MaxScore,
             SubmissionsCount = h.SubmissionsCount,
             Status = studentId == null ? null : h.Submission?.Status.ToString() ?? "Assigned",
-            Score = h.Submission?.Score
+            Score = h.Submission?.Score,
+            AnswerText = h.Submission?.AnswerText,
+            TeacherFeedback = h.Submission?.TeacherFeedback,
+            Levels = HomeworkQuestions.View(HomeworkQuestions.Levels(h.QuestionsJson), HomeworkQuestions.Progress(h.Submission?.AnswersJson), teacher: studentId == null),
+            LevelsTotal = HomeworkQuestions.Levels(h.QuestionsJson).Count,
+            LevelsDone = HomeworkQuestions.DoneCount(HomeworkQuestions.Levels(h.QuestionsJson), HomeworkQuestions.Progress(h.Submission?.AnswersJson))
         }).ToList();
     }
 
@@ -156,7 +93,8 @@ public class RecordsService : IRecordsService
         var rows = await q.OrderByDescending(e => e.ScheduledAt)
             .Select(e => new
             {
-                e.Id, e.Title, CourseTitle = e.Course.Title, GroupName = e.Group != null ? e.Group.Name : null,
+                e.Id, e.Title, CourseTitle = e.Course.Title, e.GroupId, GroupName = e.Group != null ? e.Group.Name : null,
+                e.Description, e.PassingScorePercent, ResultsCount = _db.ExamResults.Count(r => r.ExamId == e.Id),
                 e.Type, e.DurationMinutes, e.ScheduledAt,
                 Result = studentId == null ? null : _db.ExamResults
                     .Where(r => r.ExamId == e.Id && r.StudentId == studentId)
@@ -170,7 +108,11 @@ public class RecordsService : IRecordsService
             Id = e.Id,
             Title = e.Title,
             CourseTitle = e.CourseTitle,
+            GroupId = e.GroupId,
             GroupName = e.GroupName,
+            Description = e.Description,
+            PassingScorePercent = e.PassingScorePercent,
+            ResultsCount = e.ResultsCount,
             Type = e.Type.ToString(),
             DurationMinutes = e.DurationMinutes,
             ScheduledAt = e.ScheduledAt,
@@ -181,68 +123,17 @@ public class RecordsService : IRecordsService
 
     public async Task<List<ExpenseRecordDto>> GetExpensesAsync(CancellationToken ct = default)
     {
-        var rows = await _db.Expenses.AsNoTracking().OrderByDescending(e => e.ExpenseDate).ToListAsync(ct);
+        var rows = await _db.Expenses.AsNoTracking().Include(e => e.Branch).OrderByDescending(e => e.ExpenseDate).ToListAsync(ct);
         return rows.Select(e => new ExpenseRecordDto
         {
             Id = e.Id,
+            BranchId = e.BranchId,
+            BranchName = e.Branch?.Name,
             Title = e.Title,
             Category = e.Category.ToString(),
             Amount = e.Amount,
             ExpenseDate = e.ExpenseDate,
             Description = e.Description
-        }).ToList();
-    }
-
-    public async Task<List<CertificateRecordDto>> GetMyCertificatesAsync(Guid userId, CancellationToken ct = default)
-    {
-        var studentId = await GetStudentIdAsync(_db, userId, ct);
-        return await _db.Certificates.AsNoTracking()
-            .Where(c => c.StudentId == studentId)
-            .OrderByDescending(c => c.IssuedAt)
-            .Select(c => new CertificateRecordDto
-            {
-                Id = c.Id,
-                CertificateNumber = c.CertificateNumber,
-                CourseTitle = c.Course.Title,
-                LevelTag = c.Course.LevelTag,
-                IssuedAt = c.IssuedAt,
-                FinalScorePercent = c.FinalScorePercent
-            })
-            .ToListAsync(ct);
-    }
-
-    public async Task<List<MessageRecordDto>> GetMyMessagesAsync(Guid userId, CancellationToken ct = default) =>
-        await (from m in _db.Messages.AsNoTracking()
-               where m.SenderUserId == userId || m.ReceiverUserId == userId
-               join s in _db.Users on m.SenderUserId equals s.Id
-               join r in _db.Users on m.ReceiverUserId equals r.Id
-               orderby m.CreatedAt descending
-               select new MessageRecordDto
-               {
-                   Id = m.Id,
-                   SenderName = s.FirstName + " " + s.LastName,
-                   ReceiverName = r.FirstName + " " + r.LastName,
-                   Content = m.Content,
-                   IsIncoming = m.ReceiverUserId == userId,
-                   IsRead = m.IsRead,
-                   CreatedAt = m.CreatedAt
-               }).Take(200).ToListAsync(ct);
-
-    public async Task<List<NotificationRecordDto>> GetMyNotificationsAsync(Guid userId, CancellationToken ct = default)
-    {
-        var rows = await _db.Notifications.AsNoTracking()
-            .Where(n => n.UserId == userId)
-            .OrderByDescending(n => n.CreatedAt)
-            .Take(100)
-            .ToListAsync(ct);
-        return rows.Select(n => new NotificationRecordDto
-        {
-            Id = n.Id,
-            Title = n.Title,
-            Body = n.Body,
-            Type = n.Type.ToString(),
-            IsRead = n.IsRead,
-            CreatedAt = n.CreatedAt
         }).ToList();
     }
 
@@ -293,4 +184,58 @@ public class RecordsService : IRecordsService
                 Description = s.Description
             })
             .ToListAsync(ct);
+
+    // ---------------- Student coins (SuperAdmin) ----------------
+
+    public async Task<List<StudentCoinsDto>> SearchStudentCoinsAsync(string? query, string? field, CancellationToken ct = default)
+    {
+        var q = (query ?? string.Empty).Trim().ToLower();
+        if (q.Length < 2) return [];
+        var rate = await PaymentService.GetRateAsync(_db, ct);
+        var source = from st in _db.Students.AsNoTracking()
+                     join u in _db.Users on st.UserId equals u.Id
+                     select new { st.Id, st.FirstName, st.LastName, u.Email, st.TotalCoins };
+        source = (field ?? "firstName").ToLowerInvariant() switch
+        {
+            "lastname" => source.Where(x => x.LastName.ToLower().Contains(q)),
+            "email" => source.Where(x => x.Email != null && x.Email.ToLower().Contains(q)),
+            _ => source.Where(x => x.FirstName.ToLower().Contains(q)),
+        };
+        var rows = await source.OrderBy(x => x.FirstName).ThenBy(x => x.LastName).Take(20).ToListAsync(ct);
+        return rows.Select(r => Coins(r.Id, r.FirstName + " " + r.LastName, r.Email ?? string.Empty, r.TotalCoins, rate)).ToList();
+    }
+
+    public async Task<StudentCoinsDto> ResetStudentCoinsAsync(Guid studentId, Actor actor, CancellationToken ct = default)
+    {
+        var student = await _db.Students.FirstOrDefaultAsync(x => x.Id == studentId, ct)
+            ?? throw new SmartWorld.Domain.Exceptions.NotFoundException("Student", studentId);
+        var email = await _db.Users.Where(u => u.Id == student.UserId).Select(u => u.Email).FirstOrDefaultAsync(ct) ?? string.Empty;
+        var rate = await PaymentService.GetRateAsync(_db, ct);
+        var before = student.TotalCoins;
+        if (before != 0)
+        {
+            student.TotalCoins = 0;
+            _db.CoinTransactions.Add(new CoinTransaction
+            {
+                StudentId = student.Id,
+                Amount = -before,
+                Type = SmartWorld.Domain.Enums.CoinTransactionType.Adjustment,
+                Description = $"Coins reset by SuperAdmin ({before} coins = {before * rate} somoni)",
+                BalanceAfter = 0,
+            });
+            Audit(_db, actor, "ResetCoins", "Student", student.Id, new { Coins = before, Somoni = before * rate });
+            await _db.SaveChangesAsync(ct);
+        }
+        return Coins(student.Id, student.FirstName + " " + student.LastName, email, 0, rate);
+    }
+
+    private static StudentCoinsDto Coins(Guid id, string name, string email, int coins, decimal rate) => new()
+    {
+        StudentId = id,
+        FullName = name,
+        Email = email,
+        Coins = coins,
+        SomoniPerCoin = rate,
+        Somoni = Math.Round(coins * rate, 2),
+    };
 }

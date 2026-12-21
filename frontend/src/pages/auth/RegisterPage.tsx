@@ -57,11 +57,11 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12 dark:bg-slate-950">
+    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12 dark:bg-[#0F1530]">
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-lg rounded-3xl border border-slate-200/80 bg-white p-7 shadow-sm sm:p-9 dark:border-slate-800 dark:bg-slate-900"
+        className="w-full max-w-lg rounded-3xl border border-slate-200/80 bg-white p-7 shadow-sm sm:p-9 dark:border-[#232D52] dark:bg-[#141C36]"
       >
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <BrandLogo />
@@ -88,10 +88,10 @@ export const RegisterPage: React.FC = () => {
             <Input id="reg-last" label={t('field.LastName')} required value={lastName} onChange={(e) => setLastName(e.target.value)} />
           </div>
           <Input id="reg-email" label={t('field.Email')} type="email" required placeholder={t('auth.emailPlaceholder')} value={email} onChange={(e) => setEmail(e.target.value)} />
-          <Input id="reg-phone" label={t('form.phoneOptional')} type="tel" placeholder="+992 90 000 0000" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} />
+          <Input id="reg-phone" label={t('form.phoneOptional')} type="tel" autoComplete="tel" placeholder="+992 90 000 0000" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input id="reg-password" label={t('field.Password')} type="password" required hint={t('form.passwordHint')} value={password} onChange={(e) => setPassword(e.target.value)} />
-            <Input id="reg-confirm" label={t('auth.register.confirmPassword')} type="password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+            <Input id="reg-password" label={t('field.Password')} type="password" autoComplete="new-password" required hint={t('form.passwordHint')} value={password} onChange={(e) => setPassword(e.target.value)} />
+            <Input id="reg-confirm" label={t('auth.register.confirmPassword')} type="password" autoComplete="new-password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
           </div>
           <Button type="submit" isLoading={isSubmitting} className="w-full" size="lg">
             <span>{t('auth.register.submit')}</span>

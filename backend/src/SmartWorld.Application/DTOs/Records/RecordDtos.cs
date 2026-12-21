@@ -2,34 +2,12 @@ namespace SmartWorld.Application.DTOs.Records;
 
 // Read-only views over records stored in the database. They are empty until real data exists.
 
-public record ScheduleRecordDto
-{
-    public Guid Id { get; init; }
-    public string GroupName { get; init; } = string.Empty;
-    public string CourseTitle { get; init; } = string.Empty;
-    public string TeacherName { get; init; } = string.Empty;
-    public string DayOfWeek { get; init; } = string.Empty;
-    public string StartTime { get; init; } = string.Empty;
-    public string EndTime { get; init; } = string.Empty;
-    public string? Room { get; init; }
-}
-
-public record AttendanceRecordDto
-{
-    public Guid Id { get; init; }
-    public string LessonDate { get; init; } = string.Empty;
-    public string TimeRange { get; init; } = string.Empty;
-    public string GroupName { get; init; } = string.Empty;
-    public string StudentName { get; init; } = string.Empty;
-    public string Status { get; init; } = string.Empty;
-    public string? Note { get; init; }
-}
-
 public record HomeworkRecordDto
 {
     public Guid Id { get; init; }
     public string Title { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;
+    public Guid GroupId { get; init; }
     public string GroupName { get; init; } = string.Empty;
     public DateTime DueDate { get; init; }
     public int MaxScore { get; init; }
@@ -37,6 +15,38 @@ public record HomeworkRecordDto
     /// <summary>For students: Assigned / Submitted / Graded / Late / Returned.</summary>
     public string? Status { get; init; }
     public int? Score { get; init; }
+    /// <summary>For students: their own answer and the teacher's feedback.</summary>
+    public string? AnswerText { get; init; }
+    public string? TeacherFeedback { get; init; }
+    /// <summary>Levels of the homework. Students only see the levels they have opened.</summary>
+    public List<HomeworkLevelDto> Levels { get; init; } = [];
+    public int LevelsTotal { get; init; }
+    /// <summary>For students: how many levels they have finished.</summary>
+    public int LevelsDone { get; init; }
+}
+
+public record HomeworkLevelDto
+{
+    public string Id { get; init; } = string.Empty;
+    public string Title { get; init; } = string.Empty;
+    /// <summary>Empty for a student while the level is locked. CorrectAnswer is only sent to the teacher.</summary>
+    public List<HomeworkQuestionDto> Questions { get; init; } = [];
+    public int QuestionsCount { get; init; }
+    public bool Completed { get; init; }
+    public bool Locked { get; init; }
+    /// <summary>Correct answers of a finished level.</summary>
+    public int? Correct { get; init; }
+}
+
+public record HomeworkQuestionDto
+{
+    public string Id { get; init; } = string.Empty;
+    public string Prompt { get; init; } = string.Empty;
+    /// <summary>Sent to the teacher, and to a student once the level is finished.</summary>
+    public string? CorrectAnswer { get; init; }
+    /// <summary>For a student's finished level: their answer and whether it was right.</summary>
+    public string? Given { get; init; }
+    public bool? IsCorrect { get; init; }
 }
 
 public record ExamRecordDto
@@ -44,7 +54,11 @@ public record ExamRecordDto
     public Guid Id { get; init; }
     public string Title { get; init; } = string.Empty;
     public string CourseTitle { get; init; } = string.Empty;
+    public Guid? GroupId { get; init; }
     public string? GroupName { get; init; }
+    public string? Description { get; init; }
+    public decimal PassingScorePercent { get; init; }
+    public int ResultsCount { get; init; }
     public string Type { get; init; } = string.Empty;
     public int DurationMinutes { get; init; }
     public DateTime ScheduledAt { get; init; }
@@ -82,6 +96,7 @@ public record DebtorDto
     public string? Email { get; init; }
     public string? PhoneNumber { get; init; }
     public string? ParentPhoneNumber { get; init; }
+    public string? MotherPhoneNumber { get; init; }
     public List<string> Groups { get; init; } = [];
     public decimal TotalDebt { get; init; }
     public int UnpaidMonths { get; init; }
@@ -118,42 +133,13 @@ public record StudentPaymentResultDto
 public record ExpenseRecordDto
 {
     public Guid Id { get; init; }
+    public Guid? BranchId { get; init; }
+    public string? BranchName { get; init; }
     public string Title { get; init; } = string.Empty;
     public string Category { get; init; } = string.Empty;
     public decimal Amount { get; init; }
     public DateTime ExpenseDate { get; init; }
     public string? Description { get; init; }
-}
-
-public record CertificateRecordDto
-{
-    public Guid Id { get; init; }
-    public string CertificateNumber { get; init; } = string.Empty;
-    public string CourseTitle { get; init; } = string.Empty;
-    public string LevelTag { get; init; } = string.Empty;
-    public DateTime IssuedAt { get; init; }
-    public decimal FinalScorePercent { get; init; }
-}
-
-public record MessageRecordDto
-{
-    public Guid Id { get; init; }
-    public string SenderName { get; init; } = string.Empty;
-    public string ReceiverName { get; init; } = string.Empty;
-    public string Content { get; init; } = string.Empty;
-    public bool IsIncoming { get; init; }
-    public bool IsRead { get; init; }
-    public DateTime CreatedAt { get; init; }
-}
-
-public record NotificationRecordDto
-{
-    public Guid Id { get; init; }
-    public string Title { get; init; } = string.Empty;
-    public string Body { get; init; } = string.Empty;
-    public string Type { get; init; } = string.Empty;
-    public bool IsRead { get; init; }
-    public DateTime CreatedAt { get; init; }
 }
 
 public record AuditLogRecordDto
@@ -180,4 +166,15 @@ public record SystemSettingRecordDto
     public string Value { get; init; } = string.Empty;
     public string Category { get; init; } = string.Empty;
     public string? Description { get; init; }
+}
+
+/// <summary>A student's coins and what they are worth in somoni at the current rate.</summary>
+public record StudentCoinsDto
+{
+    public Guid StudentId { get; init; }
+    public string FullName { get; init; } = string.Empty;
+    public string Email { get; init; } = string.Empty;
+    public int Coins { get; init; }
+    public decimal SomoniPerCoin { get; init; }
+    public decimal Somoni { get; init; }
 }

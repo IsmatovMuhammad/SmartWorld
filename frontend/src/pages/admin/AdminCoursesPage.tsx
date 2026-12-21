@@ -6,7 +6,7 @@ import { adminApi } from '../../lib/api';
 import { extractApiError } from '../../lib/axios';
 import { DEFAULT_COURSE_COLOR } from '../../lib/format';
 import { useApi } from '../../lib/useApi';
-import { CEFR_LEVELS, type Course, type CourseLevelItem, type Lesson } from '../../types';
+import { CEFR_LEVELS, type Course, type CourseLevelItem } from '../../types';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
@@ -16,9 +16,7 @@ import { Modal } from '../../components/ui/Modal';
 import { AsyncView, Checkbox, CourseBadge, FormSelect, FormTextarea, PageHeader } from '../../components/ui/PageParts';
 
 interface CourseForm { id?: string; title: string; code: string; description: string; levelTag: string; price: number; durationMonths: number; isPublished: boolean; color: string }
-interface LessonForm { id?: string; title: string; content: string; videoUrl: string; estimatedMinutes: number; isPublished: boolean }
 
-const emptyLesson: LessonForm = { title: '', content: '', videoUrl: '', estimatedMinutes: 15, isPublished: true };
 const COLOR_PRESETS = ['#4F46E5', '#0EA5E9', '#10B981', '#F59E0B', '#EF4444', '#EC4899', '#8B5CF6', '#14B8A6', '#64748B'];
 
 /** Display name of a level: the admin's title, or the translated default "Level N". */
@@ -33,10 +31,7 @@ export const AdminCoursesPage: React.FC = () => {
   const state = useApi(() => adminApi.courses());
   const [form, setForm] = useState<CourseForm | null>(null);
   const [deleting, setDeleting] = useState<Course | null>(null);
-  const [lessonsOf, setLessonsOf] = useState<Course | null>(null);
   const [levelsOf, setLevelsOf] = useState<Course | null>(null);
-  const [lessons, setLessons] = useState<Lesson[]>([]);
-  const [lessonForm, setLessonForm] = useState<LessonForm | null>(null);
   const [saving, setSaving] = useState(false);
 
   const replaceCourse = (c: Course) => state.setData((state.data ?? []).map((x) => (x.id === c.id ? c : x)));
@@ -56,53 +51,6 @@ export const AdminCoursesPage: React.FC = () => {
       toast(extractApiError(err), 'error');
     } finally {
       setSaving(false);
-    }
-  };
-
-  const openLessons = async (c: Course) => {
-    try {
-      setLessons(await adminApi.lessons(c.id));
-      setLessonsOf(c);
-    } catch (err) {
-      toast(extractApiError(err), 'error');
-    }
-  };
-
-  const refreshLessonCount = (courseId: string, count: number) =>
-    state.setData((state.data ?? []).map((c) => (c.id === courseId ? { ...c, lessonsCount: count } : c)));
-
-  const saveLesson = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!lessonForm || !lessonsOf) return;
-    setSaving(true);
-    try {
-      const payload = { ...lessonForm, videoUrl: lessonForm.videoUrl || undefined, estimatedMinutes: Number(lessonForm.estimatedMinutes) };
-      let next: Lesson[];
-      if (lessonForm.id) {
-        const l = await adminApi.updateLesson(lessonForm.id, payload);
-        next = lessons.map((x) => (x.id === l.id ? l : x));
-      } else {
-        next = [...lessons, await adminApi.createLesson(lessonsOf.id, payload)];
-      }
-      setLessons(next);
-      refreshLessonCount(lessonsOf.id, next.length);
-      toast(t('admin.courses.lessonSaved'), 'success');
-      setLessonForm(null);
-    } catch (err) {
-      toast(extractApiError(err), 'error');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const deleteLesson = async (l: Lesson) => {
-    try {
-      await adminApi.deleteLesson(l.id);
-      const next = lessons.filter((x) => x.id !== l.id);
-      setLessons(next);
-      refreshLessonCount(l.courseId, next.length);
-    } catch (err) {
-      toast(extractApiError(err), 'error');
     }
   };
 
@@ -134,7 +82,7 @@ export const AdminCoursesPage: React.FC = () => {
     { key: 'levels', header: t('col.levels'), render: (c) => fmt.number(c.levels.length) },
     { key: 'price', header: t('col.price'), render: (c) => fmt.currency(c.price) },
     { key: 'duration', header: t('col.duration'), render: (c) => t('admin.courses.months', { n: c.durationMonths }) },
-    { key: 'counts', header: t('col.lessonsGroups'), render: (c) => `${c.lessonsCount} / ${c.groupsCount}` },
+    { key: 'counts', header: t('col.groups'), render: (c) => c.groupsCount },
     { key: 'pub', header: t('col.status'), render: (c) => <Badge variant={c.isPublished ? 'emerald' : 'amber'}>{c.isPublished ? t('common.published') : t('common.draft')}</Badge> },
     {
       key: 'actions',
@@ -142,7 +90,6 @@ export const AdminCoursesPage: React.FC = () => {
       render: (c) => (
         <div className="flex gap-1">
           <Button size="sm" variant="ghost" aria-label={t('admin.courses.levels')} title={t('admin.courses.levels')} onClick={() => setLevelsOf(c)}><Layers className="h-3.5 w-3.5" /></Button>
-          <Button size="sm" variant="ghost" aria-label={t('admin.courses.lessons')} title={t('admin.courses.lessons')} onClick={() => void openLessons(c)}><BookOpen className="h-3.5 w-3.5" /></Button>
           <Button size="sm" variant="ghost" aria-label={t('common.edit')} title={t('common.edit')}
             onClick={() => setForm({ id: c.id, title: c.title, code: c.code, description: c.description ?? '', levelTag: c.levelTag, price: c.price, durationMonths: c.durationMonths, isPublished: c.isPublished, color: c.color })}>
             <Pencil className="h-3.5 w-3.5" />
@@ -200,7 +147,7 @@ export const AdminCoursesPage: React.FC = () => {
                   />
                 ))}
                 <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                  <input type="color" value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value.toUpperCase() })} className="h-7 w-10 cursor-pointer rounded border border-slate-200 bg-transparent dark:border-slate-700" />
+                  <input type="color" value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value.toUpperCase() })} className="h-7 w-10 cursor-pointer rounded border border-slate-200 bg-transparent dark:border-[#2C3866]" />
                   {t('admin.courses.customColor')}
                 </label>
               </div>
@@ -224,46 +171,6 @@ export const AdminCoursesPage: React.FC = () => {
           onChange={replaceCourse}
         />
       )}
-
-      <Modal open={Boolean(lessonsOf) && !lessonForm} onClose={() => setLessonsOf(null)} title={t('admin.courses.lessonsOf', { course: lessonsOf?.title ?? '' })} maxWidth="lg">
-        <div className="space-y-3">
-          <Button size="sm" leftIcon={<Plus className="h-3.5 w-3.5" />} onClick={() => setLessonForm({ ...emptyLesson })}>{t('admin.courses.addLesson')}</Button>
-          {lessons.length === 0 && <p className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-sm text-slate-500 dark:border-slate-800">{t('empty.lessons.admin')}</p>}
-          {lessons.map((l) => (
-            <div key={l.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 px-3 py-2 text-sm dark:border-slate-800">
-              <span className="min-w-0 truncate">
-                {l.orderIndex}. {l.title}{' '}
-                <span className="text-xs text-slate-500">· {t('common.minutes', { n: l.estimatedMinutes })}{!l.isPublished && ` · ${t('common.draft')}`}</span>
-              </span>
-              <div className="flex shrink-0 gap-1">
-                <Button size="sm" variant="ghost" aria-label={t('common.edit')} title={t('common.edit')}
-                  onClick={() => setLessonForm({ id: l.id, title: l.title, content: l.content, videoUrl: l.videoUrl ?? '', estimatedMinutes: l.estimatedMinutes, isPublished: l.isPublished })}>
-                  <Pencil className="h-3.5 w-3.5" />
-                </Button>
-                <Button size="sm" variant="ghost" aria-label={t('common.delete')} title={t('common.delete')} onClick={() => void deleteLesson(l)}><Trash2 className="h-3.5 w-3.5" /></Button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </Modal>
-
-      <Modal open={Boolean(lessonForm)} onClose={() => setLessonForm(null)} title={lessonForm?.id ? t('admin.courses.editLesson') : t('admin.courses.addLesson')} maxWidth="lg">
-        {lessonForm && (
-          <form onSubmit={saveLesson} className="space-y-4">
-            <Input id="lesson-title" label={t('field.Title')} required value={lessonForm.title} onChange={(e) => setLessonForm({ ...lessonForm, title: e.target.value })} />
-            <FormTextarea id="lesson-content" label={t('field.Content')} required rows={8} value={lessonForm.content} onChange={(e) => setLessonForm({ ...lessonForm, content: e.target.value })} />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Input id="lesson-video" label={t('form.videoOptional')} value={lessonForm.videoUrl} onChange={(e) => setLessonForm({ ...lessonForm, videoUrl: e.target.value })} />
-              <Input id="lesson-minutes" label={t('field.EstimatedMinutes')} type="number" min={1} max={600} value={lessonForm.estimatedMinutes} onChange={(e) => setLessonForm({ ...lessonForm, estimatedMinutes: Number(e.target.value) })} />
-            </div>
-            <Checkbox label={t('common.published')} checked={lessonForm.isPublished} onChange={(v) => setLessonForm({ ...lessonForm, isPublished: v })} />
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setLessonForm(null)}>{t('common.cancel')}</Button>
-              <Button type="submit" isLoading={saving}>{t('common.save')}</Button>
-            </div>
-          </form>
-        )}
-      </Modal>
 
       <ConfirmDialog
         open={Boolean(deleting)}
@@ -312,10 +219,10 @@ const LevelsModal: React.FC<{ course: Course; onClose: () => void; onChange: (c:
     <Modal open onClose={onClose} title={t('admin.levels.title', { course: course.title })} maxWidth="lg">
       <div className="space-y-3">
         <p className="text-xs text-slate-500 dark:text-slate-400">{t('admin.levels.hint')}</p>
-        {levels.length === 0 && <p className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-sm text-slate-500 dark:border-slate-800">{t('empty.levels')}</p>}
+        {levels.length === 0 && <p className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-sm text-slate-500 dark:border-[#232D52]">{t('empty.levels')}</p>}
         <ol className="space-y-1.5">
           {levels.map((l, i) => (
-            <li key={l.id} className="flex items-center gap-2 rounded-lg border border-slate-100 px-3 py-2 text-sm dark:border-slate-800">
+            <li key={l.id} className="flex items-center gap-2 rounded-lg border border-slate-100 px-3 py-2 text-sm dark:border-[#232D52]">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white" style={{ backgroundColor: course.color }}>{l.orderIndex}</span>
               {editingId === l.id ? (
                 <form
@@ -332,7 +239,7 @@ const LevelsModal: React.FC<{ course: Course; onClose: () => void; onChange: (c:
                     onChange={(e) => setDraft(e.target.value)}
                     placeholder={t('levels.default', { n: l.orderIndex })}
                     aria-label={t('admin.levels.rename')}
-                    className="h-8 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                    className="h-8 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 text-sm dark:border-[#2C3866] dark:bg-[#0F1530]"
                   />
                   <Button size="sm" type="submit" aria-label={t('common.save')} title={t('common.save')}><Check className="h-3.5 w-3.5" /></Button>
                   <Button size="sm" type="button" variant="ghost" aria-label={t('common.cancel')} title={t('common.cancel')} onClick={() => setEditingId(null)}><X className="h-3.5 w-3.5" /></Button>

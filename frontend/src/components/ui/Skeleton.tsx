@@ -2,7 +2,7 @@ import React from 'react';
 import { cn } from '../../lib/format';
 
 export const Skeleton: React.FC<{ className?: string }> = ({ className }) => (
-  <div className={cn('animate-pulse rounded-xl bg-slate-200/80 dark:bg-slate-800/80', className)} />
+  <div className={cn('animate-pulse rounded-xl bg-slate-200/80 dark:bg-[#1A2142]/80', className)} />
 );
 
 export const PageSkeleton: React.FC = () => (

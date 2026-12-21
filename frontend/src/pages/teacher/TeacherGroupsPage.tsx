@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarClock, ChevronRight, FolderKanban, Users } from 'lucide-react';
+import { ChevronRight, FolderKanban, Users } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { teacherApi } from '../../lib/api';
 import { withAlpha } from '../../lib/format';
@@ -37,7 +37,7 @@ export const TeacherGroupsPage: React.FC = () => {
 };
 
 const GroupCard: React.FC<{ group: Group }> = ({ group: g }) => {
-  const { t, fmt } = useLanguage();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const open = () => navigate(`/teacher/groups/${g.id}`);
   return (
@@ -69,15 +69,6 @@ const GroupCard: React.FC<{ group: Group }> = ({ group: g }) => {
           <Users className="h-3.5 w-3.5 text-slate-400" />
           <dt className="sr-only">{t('col.students')}</dt>
           <dd>{t('teacher.groups.studentsCount', { n: g.studentsCount, max: g.maxCapacity })}</dd>
-        </div>
-        <div className="flex items-start gap-2">
-          <CalendarClock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-          <dt className="sr-only">{t('col.schedule')}</dt>
-          <dd>
-            {g.schedule.length === 0
-              ? t('teacher.groups.noSchedule')
-              : g.schedule.map((s) => `${fmt.dayOfWeek(s.dayOfWeek)} ${s.startTime}–${s.endTime}`).join(' · ')}
-          </dd>
         </div>
         <div className="text-slate-500">{t('teacher.groups.teacherLine', { teacher: g.teacherName })}</div>
       </dl>

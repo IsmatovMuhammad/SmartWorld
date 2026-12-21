@@ -107,7 +107,6 @@ public class AcademicService : IAcademicService
                 Price = c.Price,
                 DurationMonths = c.DurationMonths,
                 IsPublished = c.IsPublished,
-                LessonsCount = c.Lessons.Count(),
                 GroupsCount = c.Groups.Count(),
                 Color = c.Color,
                 Levels = c.Levels
@@ -156,8 +155,6 @@ public class AcademicService : IAcademicService
             throw new ConflictException("This course has exams, payments or certificates and cannot be deleted.", "course_has_records");
 
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
-        await _db.LessonCompletions.IgnoreQueryFilters().Where(c => c.Lesson.CourseId == id).ExecuteDeleteAsync(ct);
-        await _db.Lessons.IgnoreQueryFilters().Where(l => l.CourseId == id).ExecuteDeleteAsync(ct);
         await _db.CourseLevels.IgnoreQueryFilters().Where(l => l.CourseId == id).ExecuteDeleteAsync(ct);
         await _db.StudentCourseEnrollments.IgnoreQueryFilters().Where(e => e.CourseId == id).ExecuteDeleteAsync(ct);
         await _db.Courses.IgnoreQueryFilters().Where(c => c.Id == id).ExecuteDeleteAsync(ct);
@@ -246,75 +243,6 @@ public class AcademicService : IAcademicService
         return await GetCourseAsync(courseId, ct);
     }
 
-    // ---------------- Lessons ----------------
-
-    public async Task<List<LessonDto>> GetLessonsAsync(Guid courseId, CancellationToken ct = default)
-    {
-        if (!await _db.Courses.AnyAsync(c => c.Id == courseId, ct)) throw new NotFoundException("Course", courseId);
-        return await _db.Lessons.AsNoTracking()
-            .Where(l => l.CourseId == courseId)
-            .OrderBy(l => l.OrderIndex)
-            .Select(l => new LessonDto
-            {
-                Id = l.Id,
-                CourseId = l.CourseId,
-                CourseTitle = l.Course.Title,
-                CourseColor = l.Course.Color,
-                OrderIndex = l.OrderIndex,
-                Title = l.Title,
-                Content = l.Content,
-                VideoUrl = l.VideoUrl,
-                EstimatedMinutes = l.EstimatedMinutes,
-                IsPublished = l.IsPublished
-            })
-            .ToListAsync(ct);
-    }
-
-    public async Task<LessonDto> CreateLessonAsync(Guid courseId, LessonRequest request, Actor actor, CancellationToken ct = default)
-    {
-        if (!await _db.Courses.AnyAsync(c => c.Id == courseId, ct)) throw new NotFoundException("Course", courseId);
-        var nextIndex = (await _db.Lessons.Where(l => l.CourseId == courseId).MaxAsync(l => (int?)l.OrderIndex, ct) ?? 0) + 1;
-
-        var lesson = new Lesson { CourseId = courseId };
-        ApplyLesson(lesson, request, nextIndex);
-        _db.Lessons.Add(lesson);
-        Audit(_db, actor, "Create", "Lesson", lesson.Id, new { lesson.Title });
-        await _db.SaveChangesAsync(ct);
-        return (await GetLessonsAsync(courseId, ct)).First(l => l.Id == lesson.Id);
-    }
-
-    public async Task<LessonDto> UpdateLessonAsync(Guid lessonId, LessonRequest request, Actor actor, CancellationToken ct = default)
-    {
-        var lesson = await _db.Lessons.FirstOrDefaultAsync(l => l.Id == lessonId, ct) ?? throw new NotFoundException("Lesson", lessonId);
-        ApplyLesson(lesson, request, lesson.OrderIndex);
-        Audit(_db, actor, "Update", "Lesson", lesson.Id, new { lesson.Title });
-        await _db.SaveChangesAsync(ct);
-        return (await GetLessonsAsync(lesson.CourseId, ct)).First(l => l.Id == lesson.Id);
-    }
-
-    public async Task DeleteLessonAsync(Guid lessonId, Actor actor, CancellationToken ct = default)
-    {
-        if (!await _db.Lessons.AnyAsync(l => l.Id == lessonId, ct)) throw new NotFoundException("Lesson", lessonId);
-        await using var tx = await _db.Database.BeginTransactionAsync(ct);
-        await _db.LessonCompletions.IgnoreQueryFilters().Where(c => c.LessonId == lessonId).ExecuteDeleteAsync(ct);
-        await _db.Lessons.IgnoreQueryFilters().Where(l => l.Id == lessonId).ExecuteDeleteAsync(ct);
-        Audit(_db, actor, "Delete", "Lesson", lessonId);
-        await _db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
-    }
-
-    private static void ApplyLesson(Lesson lesson, LessonRequest request, int defaultIndex)
-    {
-        lesson.Title = Required(request.Title, "Title", 200);
-        lesson.Content = Required(request.Content, "Content", 20000);
-        lesson.VideoUrl = Optional(request.VideoUrl, 500);
-        if (request.EstimatedMinutes is < 1 or > 600)
-            throw ValidationException.Field("EstimatedMinutes", "minutes_range", "Estimated minutes must be between 1 and 600.");
-        lesson.EstimatedMinutes = request.EstimatedMinutes;
-        lesson.OrderIndex = request.OrderIndex is > 0 ? request.OrderIndex.Value : defaultIndex;
-        lesson.IsPublished = request.IsPublished;
-    }
-
     // ---------------- Groups ----------------
 
     private IQueryable<GroupDto> GroupQuery(IQueryable<Group> source, bool includeMembers = true) =>
@@ -330,21 +258,12 @@ public class AcademicService : IAcademicService
                 TeacherId = g.TeacherId,
                 TeacherName = g.Teacher.FirstName + " " + g.Teacher.LastName,
                 LevelName = g.LevelName ?? g.Course.LevelTag,
+                BranchId = g.BranchId,
+                BranchName = g.Branch != null ? g.Branch.Name : null,
                 MaxCapacity = g.MaxCapacity,
                 StudentsCount = g.GroupStudents.Count(gs => gs.IsActive),
                 StartDate = g.StartDate,
                 IsActive = g.IsActive,
-                Schedule = g.Schedules
-                    .Where(sc => sc.IsActive)
-                    .OrderBy(sc => sc.DayOfWeek).ThenBy(sc => sc.StartTime)
-                    .Select(sc => new GroupScheduleDto
-                    {
-                        DayOfWeek = sc.DayOfWeek.ToString(),
-                        StartTime = sc.StartTime.ToString("HH:mm"),
-                        EndTime = sc.EndTime.ToString("HH:mm"),
-                        Room = sc.Room
-                    })
-                    .ToList(),
                 Members = g.GroupStudents
                     .Where(gs => includeMembers && gs.IsActive)
                     .OrderBy(gs => gs.Student.FirstName)
@@ -415,6 +334,8 @@ public class AcademicService : IAcademicService
 
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
         await _db.Schedules.IgnoreQueryFilters().Where(s => s.GroupId == id).ExecuteDeleteAsync(ct);
+        await _db.JournalEntries.IgnoreQueryFilters().Where(e => e.GroupId == id).ExecuteDeleteAsync(ct);
+        await _db.JournalDays.IgnoreQueryFilters().Where(e => e.GroupId == id).ExecuteDeleteAsync(ct);
         await _db.GroupStudents.IgnoreQueryFilters().Where(gs => gs.GroupId == id).ExecuteDeleteAsync(ct);
         await _db.Groups.IgnoreQueryFilters().Where(g => g.Id == id).ExecuteDeleteAsync(ct);
         Audit(_db, actor, "Delete", "Group", id);
@@ -434,6 +355,11 @@ public class AcademicService : IAcademicService
 
         if (request.MaxCapacity is < 1 or > 200)
             throw ValidationException.Field("MaxCapacity", "capacity_range", "Capacity must be between 1 and 200.");
+
+        // Every group belongs to a branch.
+        if (request.BranchId is not { } branchId || branchId == Guid.Empty || !await _db.Branches.AnyAsync(b => b.Id == branchId, ct))
+            throw ValidationException.Field("BranchId", "branch_invalid", "Select a branch.");
+        group.BranchId = branchId;
 
         group.CourseId = course.Id;
         group.TeacherId = request.TeacherId;
@@ -456,7 +382,7 @@ public class AcademicService : IAcademicService
             if (group.TeacherId != teacherId)
                 throw new ForbiddenException("You can only manage students in your own groups.", "forbidden_group_manage");
         }
-        else if (actor.Role != Roles.Admin)
+        else if (actor.Role is not (Roles.Admin or Roles.SuperAdmin))
         {
             throw new ForbiddenException("You are not allowed to manage group members.", "forbidden_group_manage");
         }

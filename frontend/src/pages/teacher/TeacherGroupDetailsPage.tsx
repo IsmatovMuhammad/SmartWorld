@@ -81,10 +81,6 @@ const GroupDetails: React.FC<{ group: Group; onChange: (g: Group) => void }> = (
           </div>
           <p className="text-sm text-slate-500 dark:text-slate-400">
             {t('teacher.groups.studentsCount', { n: group.studentsCount, max: group.maxCapacity })}
-            {' · '}
-            {group.schedule.length === 0
-              ? t('teacher.groups.noSchedule')
-              : group.schedule.map((s) => `${fmt.dayOfWeek(s.dayOfWeek)} ${s.startTime}–${s.endTime}`).join(' · ')}
           </p>
         </div>
         <Button leftIcon={<UserPlus className="h-4 w-4" />} disabled={isFull} title={isFull ? t('err.group_full') : undefined} onClick={() => setAdding(true)}>
@@ -181,14 +177,14 @@ const AddStudentModal: React.FC<{ open: boolean; group: Group; onClose: () => vo
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('teacher.groupDetails.addPlaceholder')}
             aria-label={t('teacher.groupDetails.addPlaceholder')}
-            className="h-10 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-9 text-sm dark:border-slate-700 dark:bg-slate-950"
+            className="h-10 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-9 text-sm dark:border-[#2C3866] dark:bg-[#0F1530]"
           />
         </div>
         {searched && results.length === 0 && <p className="text-xs text-slate-500">{t('teacher.groupDetails.noneFound')}</p>}
         {results.map((s) => {
           const already = group.members.some((m) => m.studentId === s.id);
           return (
-            <div key={s.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 px-3 py-2 text-sm dark:border-slate-800">
+            <div key={s.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 px-3 py-2 text-sm dark:border-[#232D52]">
               <span className="min-w-0">
                 <span className="block truncate font-medium">{s.fullName}</span>
                 <span className="block truncate text-xs text-slate-500">{s.email}</span>

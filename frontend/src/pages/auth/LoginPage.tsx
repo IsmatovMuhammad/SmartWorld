@@ -43,7 +43,7 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="grid min-h-screen bg-slate-50 lg:grid-cols-12 dark:bg-slate-950">
+    <div className="grid min-h-screen bg-slate-50 lg:grid-cols-12 dark:bg-[#0F1530]">
       {/* Left brand panel */}
       <div className="relative hidden flex-col justify-between overflow-hidden bg-slate-900 p-10 text-white lg:col-span-5 lg:flex">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(79,70,229,0.28),transparent_55%),radial-gradient(circle_at_bottom_left,rgba(14,165,233,0.18),transparent_50%)]" />
@@ -102,7 +102,7 @@ export const LoginPage: React.FC = () => {
             <LanguageSwitcher />
           </div>
 
-          <div className="rounded-3xl border border-slate-200/80 bg-white p-7 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900">
+          <div className="rounded-3xl border border-slate-200/80 bg-white p-7 shadow-sm sm:p-8 dark:border-[#232D52] dark:bg-[#141C36]">
             <div>
               <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{t('auth.login.title')}</h2>
               <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">{t('auth.login.subtitle')}</p>
@@ -144,7 +144,7 @@ export const LoginPage: React.FC = () => {
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-slate-200 bg-white pr-10 pl-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    className="h-10 w-full rounded-xl border border-slate-200 bg-white pr-10 pl-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none dark:border-[#2C3866] dark:bg-[#0F1530] dark:text-slate-100"
                   />
                   <button
                     type="button"
