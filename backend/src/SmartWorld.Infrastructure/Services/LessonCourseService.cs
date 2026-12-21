@@ -180,6 +180,58 @@ public class LessonCourseService : ILessonCourseService
         return ToDetail(course);
     }
 
+    public async Task<LessonCourseDetailDto> SetExercisesAsync(Guid lessonId, SaveLessonExercisesRequest request, Actor actor, CancellationToken ct = default)
+    {
+        var lesson = await _db.Set<CourseLesson>().Include(l => l.Exercises).FirstOrDefaultAsync(l => l.Id == lessonId, ct)
+            ?? throw new NotFoundException("Lesson", lessonId);
+        if (request.Exercises.Count > 20)
+            throw ValidationException.Field("Exercises", "too_many", "A lesson can have at most 20 exercises.",
+                new Dictionary<string, string> { ["max"] = "20" });
+
+        var fresh = new List<CourseLessonExercise>();
+        foreach (var (item, i) in request.Exercises.Select((x, i) => (x, i)))
+        {
+            var kind = CourseLessonExercise.Kinds.Contains(item.Kind) ? item.Kind! : CourseLessonExercise.KindText;
+            var languages = kind == CourseLessonExercise.KindSql ? CourseLessonExercise.SqlDialects
+                : kind == CourseLessonExercise.KindCode ? CourseLessonExercise.CodeLanguages : [];
+            var codeLanguage = (item.CodeLanguage ?? string.Empty).Trim().ToLowerInvariant();
+            if (languages.Length > 0 && !languages.Contains(codeLanguage)) codeLanguage = languages[0];
+            if (languages.Length == 0) codeLanguage = string.Empty;
+            var environment = kind != CourseLessonExercise.KindText && CourseLessonExercise.Environments.Contains(item.Environment)
+                ? item.Environment!
+                : CourseLessonExercise.EnvEditor;
+            var exercise = new CourseLessonExercise
+            {
+                LessonId = lesson.Id,
+                OrderIndex = i + 1,
+                Kind = kind,
+                CodeLanguage = codeLanguage,
+                Environment = environment,
+                Difficulty = Math.Clamp(item.Difficulty ?? 1, 1, 3),
+                Prompt = Required(item.Prompt, "Prompt", 2000),
+                Setup = kind != CourseLessonExercise.KindText ? Limit(item.Setup, "Setup", 20000) : string.Empty,
+                Solution = Required(item.Solution, "Solution", 4000),
+                Hint = Limit(item.Hint, "Hint", 1000)
+            };
+            fresh.Add(exercise);
+        }
+        _db.RemoveRange(lesson.Exercises);
+        _db.AddRange(fresh);
+        Audit(_db, actor, "Update", "CourseLessonExercises", lesson.Id, new { lesson.Title, Count = fresh.Count });
+        await _db.SaveChangesAsync(ct);
+        var course = await LoadCourseAsync(lesson.CourseId, tracking: false, ct);
+        return ToDetail(course);
+    }
+
+    private static string Limit(string? value, string field, int max)
+    {
+        var text = value?.Trim() ?? string.Empty;
+        if (text.Length > max)
+            throw ValidationException.Field(field, "too_long", $"{field} must be at most {max} characters.",
+                new Dictionary<string, string> { ["max"] = max.ToString() });
+        return text;
+    }
+
     public async Task<LessonCourseDetailDto> UpdateLessonAsync(Guid lessonId, SaveCourseLessonRequest request, Actor actor, CancellationToken ct = default)
     {
         var lesson = await _db.Set<CourseLesson>().FirstOrDefaultAsync(l => l.Id == lessonId, ct)
@@ -339,6 +391,14 @@ public class LessonCourseService : ILessonCourseService
         return new LessonFileContent(File.OpenRead(fullPath), file.FileName, file.ContentType);
     }
 
+    public async Task<ExerciseForAi> GetExerciseForAiAsync(Guid exerciseId, CancellationToken ct = default)
+    {
+        var e = await _db.Set<CourseLessonExercise>().AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == exerciseId && !x.IsDeleted, ct)
+            ?? throw new NotFoundException("Exercise", exerciseId);
+        return new ExerciseForAi(e.Kind, e.CodeLanguage, e.Prompt, e.Setup, e.Solution);
+    }
+
     public async Task<LessonSourceText> GetLessonSourceTextAsync(Guid lessonId, int maxChars, CancellationToken ct = default)
     {
         var lesson = await _db.Set<CourseLesson>().AsNoTracking().Include(l => l.Files)
@@ -368,6 +428,33 @@ public class LessonCourseService : ILessonCourseService
         }
         var result = text.ToString().Trim();
         return new LessonSourceText(lesson.Title, result.Length > maxChars ? result[..maxChars] : result);
+    }
+
+    /// <summary>
+    /// The material of the other lessons of the same course (lectures first): practice for a lesson that has
+    /// little text of its own is made from what the course teaches.
+    /// </summary>
+    public async Task<string> GetCourseMaterialAsync(Guid lessonId, int maxChars, CancellationToken ct = default)
+    {
+        var courseId = await _db.Set<CourseLesson>().AsNoTracking().Where(l => l.Id == lessonId).Select(l => (Guid?)l.CourseId).FirstOrDefaultAsync(ct)
+            ?? throw new NotFoundException("Lesson", lessonId);
+        var others = await _db.Set<CourseLesson>().AsNoTracking()
+            .Where(l => l.CourseId == courseId && l.Id != lessonId && !l.IsDeleted && !l.Section.IsDeleted)
+            .Select(l => new { l.Id, Section = l.Section.Title, SectionOrder = l.Section.OrderIndex, l.OrderIndex })
+            .ToListAsync(ct);
+        var ordered = others
+            .OrderBy(l => System.Text.RegularExpressions.Regex.IsMatch(l.Section, "lectur|лекци|лексия", System.Text.RegularExpressions.RegexOptions.IgnoreCase) ? 0 : 1)
+            .ThenBy(l => l.SectionOrder).ThenBy(l => l.OrderIndex);
+        var text = new System.Text.StringBuilder();
+        foreach (var other in ordered)
+        {
+            if (text.Length >= maxChars) break;
+            var part = await GetLessonSourceTextAsync(other.Id, maxChars - text.Length, ct);
+            if (part.Text.Length == 0) continue;
+            text.Append("\n\n## ").Append(part.Title).Append("\n").Append(part.Text);
+        }
+        var result = text.ToString().Trim();
+        return result.Length > maxChars ? result[..maxChars] : result;
     }
 
     /// <summary>The file's extension when it is short and plain (".pdf"), otherwise none.</summary>
@@ -452,6 +539,7 @@ public class LessonCourseService : ILessonCourseService
         var query = _db.Set<LessonCourse>()
             .Include(c => c.Sections)
             .Include(c => c.Lessons).ThenInclude(l => l.Files)
+            .Include(c => c.Lessons).ThenInclude(l => l.Exercises)
             .AsSplitQuery()
             .AsQueryable();
         if (!tracking) query = query.AsNoTracking();
@@ -537,6 +625,18 @@ public class LessonCourseService : ILessonCourseService
                     FileName = f.FileName,
                     ContentType = f.ContentType,
                     SizeBytes = f.SizeBytes
+                }).ToList(),
+                Exercises = locked ? [] : l.Exercises.Where(e => !e.IsDeleted).OrderBy(e => e.OrderIndex).Select(e => new LessonExerciseDto
+                {
+                    Id = e.Id,
+                    Kind = e.Kind,
+                    CodeLanguage = e.CodeLanguage,
+                    Environment = e.Environment,
+                    Difficulty = e.Difficulty,
+                    Prompt = e.Prompt,
+                    Setup = e.Setup,
+                    Solution = e.Solution,
+                    Hint = e.Hint
                 }).ToList()
             };
         }

@@ -174,6 +174,14 @@ export const authApi = {
     const res = await api.post<ApiResponse<AuthResponse>>('/auth/register', payload);
     return res.data.data!;
   },
+  providers: async () => {
+    const res = await api.get<ApiResponse<{ googleClientId?: string | null }>>('/auth/providers');
+    return res.data.data!;
+  },
+  google: async (credential: string, languagePreference?: number) => {
+    const res = await api.post<ApiResponse<AuthResponse>>('/auth/google', { credential, languagePreference });
+    return res.data.data!;
+  },
   logout: async (refreshToken?: string | null) => {
     await api.post('/auth/logout', { refreshToken });
   },

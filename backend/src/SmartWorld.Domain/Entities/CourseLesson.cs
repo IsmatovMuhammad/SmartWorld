@@ -20,4 +20,5 @@ public class CourseLesson : BaseEntity
     public LessonCourse Course { get; set; } = null!;
     public CourseSection Section { get; set; } = null!;
     public ICollection<CourseLessonFile> Files { get; set; } = [];
+    public ICollection<CourseLessonExercise> Exercises { get; set; } = [];
 }

@@ -37,6 +37,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<CourseLesson> CourseLessons => Set<CourseLesson>();
     public DbSet<CourseLessonCompletion> CourseLessonCompletions => Set<CourseLessonCompletion>();
     public DbSet<CourseLessonFile> CourseLessonFiles => Set<CourseLessonFile>();
+    public DbSet<CourseLessonExercise> CourseLessonExercises => Set<CourseLessonExercise>();
     public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
     public DbSet<JournalDay> JournalDays => Set<JournalDay>();
     public DbSet<ExerciseAttempt> ExerciseAttempts => Set<ExerciseAttempt>();

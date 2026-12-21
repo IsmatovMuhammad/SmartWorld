@@ -9,7 +9,8 @@ import { useApi } from '../../lib/useApi';
 import type { CourseLesson, CourseLessonFile, CourseSection, LessonCourseDetail } from '../../types';
 import { AsyncView } from '../../components/ui/PageParts';
 import { CourseBanner, LessonCoursePath } from '../../components/lessons/LessonCourseParts';
-import { SectionHeader, SectionNameModal, SectionTabs } from '../../components/lessons/CourseSections';
+import { isLectureSection, SectionHeader, SectionNameModal, SectionTabs } from '../../components/lessons/CourseSections';
+import { SectionPracticeFiller } from '../../components/lessons/SectionPracticeFiller';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { LessonAiTerminal } from '../../components/lessons/LessonAiTerminal';
 
@@ -142,11 +143,13 @@ export const AdminLessonCoursePage: React.FC = () => {
                   onDelete={() => setDeletingSection(active)}
                 />
                 <LessonAiTerminal key={`ai-${active.id}`} course={course} section={active} onChanged={state.setData} />
+                {!isLectureSection(active.title) && <SectionPracticeFiller key={`fill-${active.id}`} section={active} onChanged={state.setData} />}
                 <LessonCoursePath
                   key={active.id}
                   course={course}
                   lessons={active.lessons}
                   editable
+                  narration={isLectureSection(active.title)}
                   busy={busy}
                   uploading={uploading}
                   onAdd={addLesson}

@@ -3,7 +3,9 @@ import type {
   AdminDashboard,
   AiChatMessage,
   AiLanguage,
+  AiExplanation,
   AiLessonDraft,
+  GenerateExercisesPayload,
   AiStatus,
   GenerateLessonsPayload,
   ApiResponse,
@@ -60,6 +62,7 @@ import type {
   LessonCourseDetail,
   LessonCoursePayload,
   CourseLessonPayload,
+  LessonExercise,
 } from '../types';
 
 async function get<T>(url: string, params?: Record<string, string>): Promise<T> {
@@ -146,6 +149,8 @@ export const adminApi = {
   deleteCourseSection: (sectionId: string) => del<LessonCourseDetail>(`/admin/lesson-courses/sections/${sectionId}`),
   addCourseLesson: (sectionId: string, p: CourseLessonPayload) => post<LessonCourseDetail>(`/admin/lesson-courses/sections/${sectionId}/lessons`, p),
   updateCourseLesson: (lessonId: string, p: CourseLessonPayload) => put<LessonCourseDetail>(`/admin/lesson-courses/lessons/${lessonId}`, p),
+  setLessonExercises: (lessonId: string, exercises: LessonExercise[]) =>
+    put<LessonCourseDetail>(`/admin/lesson-courses/lessons/${lessonId}/exercises`, { exercises }),
   setLessonNarration: (lessonId: string, text: string, language: AiLanguage) =>
     put<LessonCourseDetail>(`/admin/lesson-courses/lessons/${lessonId}/narration`, { text, language }),
   deleteCourseLesson: (lessonId: string) => del<LessonCourseDetail>(`/admin/lesson-courses/lessons/${lessonId}`),
@@ -234,6 +239,14 @@ export const studentApi = {
 };
 
 
+/** Any signed-in student: the AI tutor that explains a wrong attempt in the lesson practice. */
+export const tutorApi = {
+  explain: async (p: { exerciseId: string; code: string; error?: string; errorLine?: number; difference?: string; language: string }) => {
+    const res = await api.post<ApiResponse<AiExplanation>>('/ai/explain', p, { timeout: 2 * 60 * 1000 });
+    return res.data.data as AiExplanation;
+  },
+};
+
 /** A small model on a laptop can think for a minute or two, far longer than the usual 15 s limit. */
 const AI_TIMEOUT = 5 * 60 * 1000;
 
@@ -247,6 +260,15 @@ export const aiApi = {
   narration: async (lessonId: string, language: AiLanguage) => {
     const res = await api.post<ApiResponse<{ text: string }>>('/admin/ai/narration', { lessonId, language }, { timeout: AI_TIMEOUT });
     return (res.data.data as { text: string }).text;
+  },
+  generateExercises: async (p: GenerateExercisesPayload) => {
+    const res = await api.post<ApiResponse<LessonExercise[]>>('/admin/ai/generate-exercises', p, { timeout: AI_TIMEOUT });
+    return res.data.data as LessonExercise[];
+  },
+  /** Sends a task whose model answer failed back to the AI with the error, to fix it. */
+  fixExercise: async (exercise: LessonExercise, error: string, deep: boolean, language: AiLanguage) => {
+    const res = await api.post<ApiResponse<LessonExercise>>('/admin/ai/fix-exercise', { exercise, error, deep, language }, { timeout: AI_TIMEOUT });
+    return res.data.data as LessonExercise;
   },
   generateLessons: async (p: GenerateLessonsPayload) => {
     const res = await api.post<ApiResponse<AiLessonDraft[]>>('/admin/ai/generate-lessons', p, { timeout: AI_TIMEOUT });

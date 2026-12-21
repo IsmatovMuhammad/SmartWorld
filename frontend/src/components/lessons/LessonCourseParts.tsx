@@ -10,6 +10,7 @@ import leoImage from '../../assets/leo.png';
 import { HexNode, PathAction, PathCard, PathRoad, PathRow, PathStatus } from '../path/PathParts';
 import { FilePickButton, LessonFileList, formatFileSize } from './LessonFiles';
 import { NarrationPanel } from './LessonNarration';
+import { LessonExercisesEditor } from './LessonExercisesEditor';
 import { COURSE_ICON_PRESETS, COURSE_IMAGE_TYPES, CourseIconGlyph, CourseImage, LocalImage, MAX_COURSE_IMAGE_BYTES } from './CourseImage';
 import { useToast } from '../../context/ToastContext';
 
@@ -280,7 +281,9 @@ const LessonEditor: React.FC<{
   onUpload?: (files: File[]) => void;
   onDeleteFile?: (file: CourseLessonFile) => void;
   onCourseChanged?: (course: LessonCourseDetail) => void;
-}> = ({ lesson, index, busy, uploading, onSave, onDelete, onUpload, onDeleteFile, onCourseChanged }) => {
+  /** Offer the AI voice-over (lecture sections only). */
+  narration?: boolean;
+}> = ({ lesson, index, busy, uploading, onSave, onDelete, onUpload, onDeleteFile, onCourseChanged, narration }) => {
   const { t } = useLanguage();
   const [draft, setDraft] = useState<LessonDraft>({
     title: lesson?.title ?? '',
@@ -344,7 +347,8 @@ const LessonEditor: React.FC<{
         disabled={busy}
         onPick={(files) => (lesson ? onUpload?.(files) : setPending([...pending, ...files]))}
       />
-      {lesson && onCourseChanged && <NarrationPanel key={lesson.id} lesson={lesson} onChanged={onCourseChanged} />}
+      {lesson && onCourseChanged && narration && <NarrationPanel key={lesson.id} lesson={lesson} onChanged={onCourseChanged} />}
+      {lesson && onCourseChanged && <LessonExercisesEditor key={`ex-${lesson.id}`} lesson={lesson} onChanged={onCourseChanged} />}
       <div className="flex gap-2">
         <button
           type="submit"
@@ -389,7 +393,9 @@ export const LessonCoursePath: React.FC<{
   onRead?: (lesson: CourseLesson) => void;
   /** Admin: a change made inside a lesson (its narration) that returns the whole course. */
   onCourseChanged?: (course: LessonCourseDetail) => void;
-}> = ({ course, lessons, editable, busy = false, uploading = false, onAdd, onSave, onDelete, onUploadFiles, onDeleteFile, onRead, onCourseChanged }) => {
+  /** Admin: offer the AI voice-over in the lessons (lecture sections only). */
+  narration?: boolean;
+}> = ({ course, lessons, editable, busy = false, uploading = false, onAdd, onSave, onDelete, onUploadFiles, onDeleteFile, onRead, onCourseChanged, narration = false }) => {
   const { t } = useLanguage();
   const [openId, setOpenId] = useState<string | null>(null);
   const color = course.color;
@@ -448,7 +454,7 @@ export const LessonCoursePath: React.FC<{
                 <PathCard
                   state={state}
                   color={color}
-                  caption={t('lessonCourses.lessonN', { n: i + 1 })}
+                  caption={t('lessonCourses.lessonOf', { n: i + 1, total: lessons.length })}
                   title={lesson.title}
                   meta={meta || undefined}
                   status={statusOf(state)}
@@ -468,6 +474,7 @@ export const LessonCoursePath: React.FC<{
                       onUpload={(files) => onUploadFiles?.(lesson, files)}
                       onDeleteFile={onDeleteFile}
                       onCourseChanged={onCourseChanged}
+                      narration={narration}
                       onDelete={async () => {
                         if (onDelete && (await onDelete(lesson))) setOpenId(null);
                       }}
@@ -503,7 +510,7 @@ export const LessonCoursePath: React.FC<{
             raised={openId === 'new'}
             aside={lessons.length === 0 ? leo : undefined}
             node={
-              <HexNode state="add" color={color} onClick={() => setOpenId(openId === 'new' ? null : 'new')} label={t('lessonCourses.newLesson')} expanded={openId === 'new'}>
+              <HexNode state="add" color={color} onClick={() => setOpenId(openId === 'new' ? null : 'new')} label={t('lessonCourses.addTitle', { n: addIndex + 1 })} expanded={openId === 'new'}>
                 <Plus className="h-9 w-9" strokeWidth={3.5} />
               </HexNode>
             }
@@ -511,8 +518,8 @@ export const LessonCoursePath: React.FC<{
               <PathCard
                 state="add"
                 color={color}
-                caption={t('lessonCourses.lessonN', { n: addIndex + 1 })}
-                title={t('lessonCourses.newLesson')}
+                caption={t('lessonCourses.addCaption')}
+                title={t('lessonCourses.addTitle', { n: addIndex + 1 })}
                 open={openId === 'new'}
                 onToggle={() => setOpenId(openId === 'new' ? null : 'new')}
               >

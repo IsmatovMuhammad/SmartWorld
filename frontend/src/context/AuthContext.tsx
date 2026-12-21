@@ -9,6 +9,7 @@ interface AuthContextValue {
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<UserProfile>;
+  loginWithGoogle: (credential: string, languagePreference?: number) => Promise<UserProfile>;
   registerStudent: (payload: {
     firstName: string;
     lastName: string;
@@ -89,6 +90,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return auth.user;
   };
 
+  const loginWithGoogle = async (credential: string, languagePreference?: number): Promise<UserProfile> => {
+    const auth = await authApi.google(credential, languagePreference);
+    tokenStorage.setSession(auth);
+    setUser(auth.user);
+    applyAccountLanguage(auth.user);
+    return auth.user;
+  };
+
   const registerStudent = async (payload: {
     firstName: string;
     lastName: string;
@@ -129,6 +138,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isLoading,
         isAuthenticated: Boolean(user && tokenStorage.getAccessToken()),
         login,
+        loginWithGoogle,
         registerStudent,
         logout,
         refreshProfile,

@@ -11,9 +11,12 @@ import { shade } from './LessonCourseParts';
 /** Section names offered with one tap when adding a section; the admin can type any other. */
 const SECTION_SUGGESTIONS: TranslationKey[] = [
   'lessonCourses.sectionLecture',
+  'lessonCourses.sectionLesson',
   'lessonCourses.sectionPractice',
-  'lessonCourses.sectionPrep',
 ];
+
+/** A lecture section ("Lecture", "Лекция", "Лексия"…): only there a lesson gets an AI voice-over. */
+export const isLectureSection = (title: string) => /lectur|лекци|лексия|лексияҳо/i.test(title.trim());
 
 /** The section a student should see first: the one with their next lesson, else the first. */
 export function startSectionId(course: LessonCourseDetail): string | null {
@@ -118,7 +121,7 @@ export const SectionHeader: React.FC<{ section: CourseSection; onRename: () => v
   );
 };
 
-/** Name a new section, or rename one. Offers "Лекция", "Практика", "Подготовка к уроку" with one tap. */
+/** Name a new section, or rename one. Offers "Лекция", "Урок", "Практика" with one tap. */
 export const SectionNameModal: React.FC<{
   open: boolean;
   initial: string;

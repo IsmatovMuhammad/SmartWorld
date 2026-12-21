@@ -44,6 +44,8 @@ public static class DependencyInjection
 
         var jwtSection = configuration.GetSection(JwtOptions.SectionName);
         services.Configure<JwtOptions>(jwtSection);
+        services.Configure<GoogleAuthOptions>(configuration.GetSection(GoogleAuthOptions.SectionName));
+        services.AddSingleton<GoogleTokenValidator>();
         var jwtOptions = jwtSection.Get<JwtOptions>() ?? new JwtOptions();
 
         if (string.IsNullOrWhiteSpace(jwtOptions.Key) || jwtOptions.Key.Length < 32)
@@ -117,6 +119,7 @@ public static class DependencyInjection
             client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
             client.Timeout = TimeSpan.FromMinutes(5);
         });
+        services.AddHostedService<AiWarmUpService>();
         services.AddScoped<IPaymentService, PaymentService>();
         services.AddHostedService<BillingBackgroundService>();
         services.AddScoped<IDashboardService, DashboardService>();

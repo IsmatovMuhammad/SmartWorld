@@ -1,18 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  FileText,
-  GalleryVertical,
-  Loader2,
-  Maximize2,
-  Minimize2,
-  NotebookText,
-  X,
-} from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Download, FileText, GalleryVertical, Loader2, Maximize2, Minimize2, NotebookText, SquareTerminal, X } from 'lucide-react';
 import * as pdfjs from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
@@ -22,7 +10,9 @@ import type { CourseLesson, CourseLessonFile } from '../../types';
 import { ListenButton } from './LessonNarration';
 import { LessonFileList, isPdf } from './LessonFiles';
 
-pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+// The version mark gives the worker a new address: browsers that cached it when the server sent it with a
+// wrong type (fixed in nginx.conf) fetch it again instead of reusing the broken copy.
+pdfjs.GlobalWorkerOptions.workerSrc = `${workerUrl}?v=2`;
 
 const GREEN = '#6C63FF';
 const GREEN_DARK = '#4F46E5';
@@ -430,8 +420,15 @@ export const LectureViewer: React.FC<{
                 className={`inline-flex h-11 items-center gap-2 rounded-2xl px-6 text-sm font-black uppercase tracking-wide text-white transition-[transform,box-shadow] active:scale-[0.98] active:shadow-none disabled:opacity-60 ${atEnd ? 'animate-pulse' : ''}`}
                 style={{ background: `linear-gradient(180deg, #7F78FF, ${GREEN})`, boxShadow: `0 10px 24px -12px ${GREEN_DARK}` }}
               >
-                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" strokeWidth={3.5} />}
-                {t('lessonCourses.markDone')}
+                {saving ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : lesson.exercises.length > 0 ? (
+                  <SquareTerminal className="h-4 w-4" strokeWidth={2.5} />
+                ) : (
+                  <Check className="h-4 w-4" strokeWidth={3.5} />
+                )}
+                {/* With practice tasks the lesson is learned after the terminal, so the button leads there. */}
+                {lesson.exercises.length > 0 ? t('practice.open') : t('lessonCourses.markDone')}
               </button>
             )}
           </div>

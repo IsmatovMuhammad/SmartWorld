@@ -1,13 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Headphones, Loader2, Mic2, Save, Sparkles, Square, Trash2 } from 'lucide-react';
+import { FastForward, Headphones, Loader2, Mic2, Pause, Play, Rewind, Save, Sparkles, Trash2, X } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
 import { adminApi, aiApi } from '../../lib/api';
 import { extractApiError } from '../../lib/axios';
-import { canTalk, hasVoice, readAloud, type Reading } from '../../lib/voice';
+import { canTalk, createPlayer, hasVoice, type NarrationPlayer, type PlayerState } from '../../lib/voice';
 import type { AiLanguage, CourseLesson, LessonCourseDetail } from '../../types';
 
-/** Plays a lesson's narration with the computer's voice; shows progress while it reads. */
+const RATES = [0.75, 1, 1.25, 1.5];
+
+/** 75 → "1:15". */
+function formatTime(seconds: number) {
+  const s = Math.max(0, Math.round(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/**
+ * "Слушать лекцию": a button that opens a small player for the lesson's narration, read by the computer's
+ * voice: play / pause, rewind and skip a few sentences, drag the bar to any place, and change the speed.
+ */
 export const ListenButton: React.FC<{
   text: string;
   language: AiLanguage;
@@ -15,56 +26,99 @@ export const ListenButton: React.FC<{
   className?: string;
 }> = ({ text, language, variant = 'light', className = '' }) => {
   const { t } = useLanguage();
-  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-  const reading = useRef<Reading | null>(null);
+  const [state, setState] = useState<PlayerState | null>(null);
+  const player = useRef<NarrationPlayer | null>(null);
 
-  useEffect(() => () => reading.current?.stop(), []);
-  // A new text (another lesson) stops the old one.
-  useEffect(() => {
-    reading.current?.stop();
-  }, [text]);
+  const close = () => {
+    player.current?.stop();
+    player.current = null;
+    setState(null);
+  };
+  useEffect(() => () => player.current?.stop(), []);
+  // A new text (another lesson) closes the old player.
+  useEffect(() => close(), [text, language]);
 
   if (!canTalk || !text.trim()) return null;
-  const playing = progress !== null;
 
-  const toggle = () => {
-    if (playing) {
-      reading.current?.stop();
-      return;
-    }
-    setProgress({ done: 0, total: 1 });
-    reading.current = readAloud(text, language, {
-      onProgress: (done, total) => setProgress({ done, total }),
-      onEnd: () => {
-        setProgress(null);
-        reading.current = null;
-      },
-    });
+  const dark = variant === 'dark';
+  const open = () => {
+    player.current = createPlayer(text, language, setState);
+    player.current.play();
   };
 
-  const pct = progress ? Math.round((progress.done / Math.max(progress.total, 1)) * 100) : 0;
-  const base =
-    variant === 'dark'
-      ? playing
-        ? 'bg-amber-400 text-slate-950 hover:bg-amber-300'
-        : 'bg-white/10 text-white hover:bg-white/20'
-      : playing
-        ? 'bg-amber-400 text-slate-950 hover:bg-amber-300'
-        : 'bg-indigo-600 text-white hover:bg-indigo-700';
+  if (!state)
+    return (
+      <button
+        type="button"
+        onClick={open}
+        title={hasVoice(language) ? undefined : t('ai.noVoice')}
+        className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold transition ${
+          dark ? 'bg-white/10 text-white hover:bg-white/20' : 'bg-indigo-600 text-white hover:bg-indigo-700'
+        } ${className}`}
+      >
+        <Headphones className="h-4 w-4" />
+        {t('narration.listen')}
+      </button>
+    );
+
+  const p = player.current!;
+  const icon = `flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ${
+    dark ? 'text-slate-200 hover:bg-white/10' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10'
+  }`;
+  const pct = state.duration > 0 ? Math.min(100, (state.current / state.duration) * 100) : 0;
 
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      title={hasVoice(language) ? undefined : t('ai.noVoice')}
-      className={`relative inline-flex items-center gap-1.5 overflow-hidden rounded-xl px-3 py-2 text-xs font-extrabold transition ${base} ${className}`}
+    <div
+      className={`inline-flex items-center gap-1 rounded-2xl px-1.5 py-1 ${
+        dark ? 'bg-white/10 text-white' : 'border border-slate-200 bg-white text-slate-800 shadow-sm dark:border-[#2C3866] dark:bg-[#0F1530] dark:text-white'
+      } ${className}`}
+      role="group"
+      aria-label={t('narration.listen')}
     >
-      {playing && <span className="absolute inset-y-0 left-0 bg-black/10 transition-all" style={{ width: `${pct}%` }} />}
-      <span className="relative inline-flex items-center gap-1.5">
-        {playing ? <Square className="h-3.5 w-3.5" /> : <Headphones className="h-4 w-4" />}
-        {playing ? t('narration.stop', { p: pct }) : t('narration.listen')}
-      </span>
-    </button>
+      <button type="button" onClick={() => p.skip(-10)} className={icon} title={t('narration.back')} aria-label={t('narration.back')}>
+        <Rewind className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        onClick={() => (state.playing ? p.pause() : p.play())}
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-slate-950 transition hover:bg-amber-300"
+        aria-label={state.playing ? t('narration.pause') : t('narration.play')}
+        title={state.playing ? t('narration.pause') : t('narration.play')}
+      >
+        {state.playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+      </button>
+      <button type="button" onClick={() => p.skip(10)} className={icon} title={t('narration.forward')} aria-label={t('narration.forward')}>
+        <FastForward className="h-4 w-4" />
+      </button>
+      <div className="mx-1.5 flex w-28 flex-col sm:w-40">
+        <input
+          type="range"
+          min={0}
+          max={Math.max(Math.round(state.duration), 1)}
+          step={1}
+          value={Math.round(state.current)}
+          onChange={(e) => p.seekTo(Number(e.target.value))}
+          aria-label={t('narration.position')}
+          className="h-1.5 w-full cursor-pointer accent-amber-400"
+          style={{ background: `linear-gradient(to right, #FBBF24 ${pct}%, ${dark ? 'rgba(255,255,255,.15)' : '#E2E8F0'} ${pct}%)`, borderRadius: 999 }}
+        />
+        <span className={`mt-0.5 text-[10px] font-bold ${dark ? 'text-slate-400' : 'text-slate-500 dark:text-slate-400'}`}>
+          {formatTime(state.current)} / {formatTime(state.duration)}
+        </span>
+      </div>
+      <button
+        type="button"
+        onClick={() => p.setRate(RATES[(RATES.indexOf(state.rate) + 1) % RATES.length])}
+        className={`h-8 shrink-0 rounded-lg px-2 text-xs font-extrabold transition ${dark ? 'hover:bg-white/10' : 'hover:bg-slate-100 dark:hover:bg-white/10'}`}
+        title={t('narration.speed')}
+        aria-label={t('narration.speed')}
+      >
+        {state.rate}×
+      </button>
+      <button type="button" onClick={close} className={icon} title={t('common.close')} aria-label={t('common.close')}>
+        <X className="h-4 w-4" />
+      </button>
+    </div>
   );
 };
 

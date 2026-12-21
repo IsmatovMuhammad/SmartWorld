@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { ArrowLeft, Check } from 'lucide-react';
+import { ArrowLeft, Check, SquareTerminal } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
@@ -15,6 +15,7 @@ import { LessonFileList, isPdf } from '../../components/lessons/LessonFiles';
 import { ListenButton } from '../../components/lessons/LessonNarration';
 import { SectionTabs, startSectionId } from '../../components/lessons/CourseSections';
 import { LectureViewer } from '../../components/lessons/LectureViewer';
+import { LessonPractice } from '../../components/lessons/LessonPractice';
 
 /** A course added by an admin: the student walks its lesson path, reads each lesson and marks it learned. */
 export const StudentLessonCoursePage: React.FC = () => {
@@ -26,14 +27,27 @@ export const StudentLessonCoursePage: React.FC = () => {
   const [reading, setReading] = useState<CourseLesson | null>(null);
   const [saving, setSaving] = useState(false);
   const [sectionId, setSectionId] = useState<string | null>(null);
+  /** The lesson whose terminal practice is open. */
+  const [practicing, setPracticing] = useState<CourseLesson | null>(null);
 
   const closeReading = useCallback(() => setReading(null), []);
+  const closePractice = useCallback(() => setPracticing(null), []);
 
-  const markDone = async () => {
+  /** "Я выучил": a lesson with practice tasks first opens the terminal; it counts once they are solved. */
+  const markDone = () => {
     if (!reading) return;
+    if (reading.exercises.length > 0 && !reading.isCompleted) {
+      setPracticing(reading);
+      return;
+    }
+    void complete(reading);
+  };
+
+  const complete = async (lesson: CourseLesson) => {
     setSaving(true);
     try {
-      state.setData(await studentApi.completeCourseLesson(reading.id));
+      state.setData(await studentApi.completeCourseLesson(lesson.id));
+      setPracticing(null);
       setReading(null);
     } catch (err) {
       toast(extractApiError(err), 'error');
@@ -81,7 +95,15 @@ export const StudentLessonCoursePage: React.FC = () => {
 
       {/* A lesson with a lecture PDF opens as big slides; any other lesson in the usual window. */}
       {reading?.files.some(isPdf) && (
-        <LectureViewer lesson={reading} saving={saving} onDone={() => void markDone()} onClose={closeReading} />
+        <LectureViewer lesson={reading} saving={saving} onDone={markDone} onClose={closeReading} />
+      )}
+      {practicing && (
+        <LessonPractice
+          lesson={practicing}
+          saving={saving}
+          onDone={practicing.isCompleted ? undefined : () => void complete(practicing)}
+          onClose={closePractice}
+        />
       )}
       <Modal open={reading !== null && !reading.files.some(isPdf)} onClose={closeReading} title={reading?.title ?? ''} maxWidth="lg">
         {reading && (
@@ -96,6 +118,28 @@ export const StudentLessonCoursePage: React.FC = () => {
                 <LessonFileList files={reading.files} previews />
               </div>
             )}
+            {reading.exercises.length > 0 && (
+              <div className="flex items-center gap-3 rounded-2xl bg-slate-900 p-3 text-white dark:bg-black/40">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/25 text-indigo-300">
+                  <SquareTerminal className="h-5 w-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-extrabold">{t('practice.title')}</p>
+                  <p className="text-xs text-slate-400">
+                    {reading.isCompleted ? t('practice.count', { n: reading.exercises.length }) : t('practice.needPractice')}
+                  </p>
+                </div>
+                {reading.isCompleted && (
+                  <button
+                    type="button"
+                    onClick={() => setPracticing(reading)}
+                    className="rounded-xl bg-white/10 px-3 py-2 text-xs font-extrabold hover:bg-white/20"
+                  >
+                    {t('practice.openAgain')}
+                  </button>
+                )}
+              </div>
+            )}
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setReading(null)}>
                 {t('common.close')}
@@ -106,8 +150,12 @@ export const StudentLessonCoursePage: React.FC = () => {
                   {t('lessonCourses.done')}
                 </span>
               ) : (
-                <Button isLoading={saving} onClick={() => void markDone()} leftIcon={<Check className="h-4 w-4" />}>
-                  {t('lessonCourses.markDone')}
+                <Button
+                  isLoading={saving}
+                  onClick={markDone}
+                  leftIcon={reading.exercises.length > 0 ? <SquareTerminal className="h-4 w-4" /> : <Check className="h-4 w-4" />}
+                >
+                  {reading.exercises.length > 0 ? t('practice.open') : t('lessonCourses.markDone')}
                 </Button>
               )}
             </div>

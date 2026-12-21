@@ -56,6 +56,39 @@ public record CourseLessonDto
     /// <summary>Text read aloud for the lesson ("Слушать лекцию"); empty when there is none or the lesson is locked.</summary>
     public string Narration { get; init; } = string.Empty;
     public string NarrationLanguage { get; init; } = "ru";
+    /// <summary>Terminal tasks to solve before the lesson counts as learned (empty while it is locked).</summary>
+    public List<LessonExerciseDto> Exercises { get; init; } = [];
+}
+
+/// <summary>A practice task of a lesson. Kind "sql", "code" or "text"; see CourseLessonExercise.</summary>
+public record LessonExerciseDto
+{
+    public Guid Id { get; init; }
+    public string Kind { get; init; } = "text";
+    public string CodeLanguage { get; init; } = string.Empty;
+    public string Environment { get; init; } = "editor";
+    public int Difficulty { get; init; } = 1;
+    public string Prompt { get; init; } = string.Empty;
+    public string Setup { get; init; } = string.Empty;
+    public string Solution { get; init; } = string.Empty;
+    public string Hint { get; init; } = string.Empty;
+}
+
+public record SaveLessonExercise
+{
+    public string? Kind { get; init; }
+    public string? CodeLanguage { get; init; }
+    public string? Environment { get; init; }
+    public int? Difficulty { get; init; }
+    public string? Prompt { get; init; }
+    public string? Setup { get; init; }
+    public string? Solution { get; init; }
+    public string? Hint { get; init; }
+}
+
+public record SaveLessonExercisesRequest
+{
+    public List<SaveLessonExercise> Exercises { get; init; } = [];
 }
 
 /// <summary>A file attached to a lesson. Its bytes are served by GET /api/lesson-files/{id}.</summary>

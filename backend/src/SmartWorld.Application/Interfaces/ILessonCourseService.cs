@@ -29,6 +29,8 @@ public interface ILessonCourseService
     Task<LessonCourseDetailDto> UpdateLessonAsync(Guid lessonId, SaveCourseLessonRequest request, Actor actor, CancellationToken ct = default);
     /// <summary>Saves (or with empty text removes) the text the lesson is read aloud with.</summary>
     Task<LessonCourseDetailDto> SetNarrationAsync(Guid lessonId, SaveLessonNarrationRequest request, Actor actor, CancellationToken ct = default);
+    /// <summary>Replaces the lesson's terminal exercises with the given list (empty removes them).</summary>
+    Task<LessonCourseDetailDto> SetExercisesAsync(Guid lessonId, SaveLessonExercisesRequest request, Actor actor, CancellationToken ct = default);
     Task<LessonCourseDetailDto> DeleteLessonAsync(Guid lessonId, Actor actor, CancellationToken ct = default);
 
     /// <summary>Saves an uploaded file and attaches it to the lesson. Throws Validation when it is empty or too big.</summary>
@@ -38,6 +40,10 @@ public interface ILessonCourseService
     Task<LessonFileContent> OpenLessonFileAsync(Guid fileId, CancellationToken ct = default);
     /// <summary>The lesson's text plus the text of its PDF files, cut to maxChars, for the neural network.</summary>
     Task<LessonSourceText> GetLessonSourceTextAsync(Guid lessonId, int maxChars, CancellationToken ct = default);
+    /// <summary>The text of the other lessons of the lesson's course (lectures first), up to maxChars.</summary>
+    Task<string> GetCourseMaterialAsync(Guid lessonId, int maxChars, CancellationToken ct = default);
+    /// <summary>A task with its model answer, for the AI that explains a student's mistake.</summary>
+    Task<ExerciseForAi> GetExerciseForAiAsync(Guid exerciseId, CancellationToken ct = default);
 
     Task<List<LessonCourseDto>> GetStudentCoursesAsync(Guid userId, CancellationToken ct = default);
     Task<LessonCourseDetailDto> GetStudentCourseAsync(Guid userId, Guid courseId, CancellationToken ct = default);

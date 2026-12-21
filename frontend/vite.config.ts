@@ -13,6 +13,8 @@ const https = existsSync(certFile) && existsSync(keyFile) ? { cert: readFileSync
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // PGlite (PostgreSQL in the browser, for the lesson terminal) loads its own WebAssembly files; Vite must not pre-bundle it.
+  optimizeDeps: { exclude: ['@electric-sql/pglite'] },
   server: {
     port: 5173,
     https,

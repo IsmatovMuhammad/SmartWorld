@@ -100,3 +100,26 @@ public class CourseLessonCompletionConfiguration : IEntityTypeConfiguration<Cour
         builder.HasIndex(x => new { x.StudentId, x.LessonId }).IsUnique();
     }
 }
+
+public class CourseLessonExerciseConfiguration : IEntityTypeConfiguration<CourseLessonExercise>
+{
+    public void Configure(EntityTypeBuilder<CourseLessonExercise> builder)
+    {
+        builder.ToTable("course_lesson_exercises");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Kind).IsRequired().HasMaxLength(10);
+        builder.Property(x => x.CodeLanguage).IsRequired().HasMaxLength(20).HasDefaultValue(string.Empty);
+        builder.Property(x => x.Environment).IsRequired().HasMaxLength(12).HasDefaultValue(CourseLessonExercise.EnvEditor);
+        builder.Property(x => x.Difficulty).HasDefaultValue(1);
+        builder.Property(x => x.Prompt).IsRequired().HasMaxLength(2000);
+        builder.Property(x => x.Setup).IsRequired().HasMaxLength(20000);
+        builder.Property(x => x.Solution).IsRequired().HasMaxLength(4000);
+        builder.Property(x => x.Hint).IsRequired().HasMaxLength(1000);
+        builder.HasIndex(x => new { x.LessonId, x.OrderIndex });
+
+        builder.HasOne(x => x.Lesson)
+            .WithMany(l => l.Exercises)
+            .HasForeignKey(x => x.LessonId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}

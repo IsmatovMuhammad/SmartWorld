@@ -56,6 +56,21 @@ public class AuthController : ControllerBase
         return Ok(ApiResponse<AuthResponse>.Ok(result, "Signed in to SmartWorld successfully."));
     }
 
+    [HttpGet("providers")]
+    [AllowAnonymous]
+    public ActionResult<ApiResponse<AuthProvidersResponse>> Providers() =>
+        Ok(ApiResponse<AuthProvidersResponse>.Ok(_authService.GetAuthProviders()));
+
+    [HttpPost("google")]
+    [AllowAnonymous]
+    public async Task<ActionResult<ApiResponse<AuthResponse>>> Google(
+        [FromBody] GoogleLoginRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _authService.GoogleLoginAsync(request, GetIpAddress(), cancellationToken);
+        return Ok(ApiResponse<AuthResponse>.Ok(result, "Signed in to SmartWorld with Google."));
+    }
+
     [HttpPost("refresh-token")]
     [AllowAnonymous]
     public async Task<ActionResult<ApiResponse<AuthResponse>>> RefreshToken(

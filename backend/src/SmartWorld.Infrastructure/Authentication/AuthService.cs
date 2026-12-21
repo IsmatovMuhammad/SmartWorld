@@ -24,6 +24,7 @@ public class AuthService : IAuthService
     private readonly ILogger<AuthService> _logger;
     private readonly IEmailSender _emailSender;
     private readonly IConfiguration _configuration;
+    private readonly GoogleTokenValidator _googleTokenValidator;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
@@ -33,8 +34,10 @@ public class AuthService : IAuthService
         IOptions<JwtOptions> jwtOptions,
         ILogger<AuthService> logger,
         IEmailSender emailSender,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        GoogleTokenValidator googleTokenValidator)
     {
+        _googleTokenValidator = googleTokenValidator;
         _emailSender = emailSender;
         _configuration = configuration;
         _userManager = userManager;
@@ -154,6 +157,92 @@ public class AuthService : IAuthService
         var primaryRole = roles.FirstOrDefault() ?? Roles.Student;
 
         return await IssueTokensAsync(user, primaryRole, ipAddress, cancellationToken);
+    }
+
+    public AuthProvidersResponse GetAuthProviders() =>
+        new() { GoogleClientId = _googleTokenValidator.ClientId };
+
+    public async Task<AuthResponse> GoogleLoginAsync(
+        GoogleLoginRequest request,
+        string? ipAddress,
+        CancellationToken cancellationToken = default)
+    {
+        var google = await _googleTokenValidator.ValidateAsync(request.Credential, cancellationToken);
+
+        // Google has verified that this person owns the e-mail, so an existing account with it (any role) signs in.
+        var user = await _userManager.FindByEmailAsync(google.Email);
+        if (user is not null)
+        {
+            if (user.IsDeleted)
+            {
+                throw new DomainException("Invalid email or password.", "invalid_credentials");
+            }
+            if (!user.IsActive)
+            {
+                throw new ForbiddenException("Your SmartWorld account is currently deactivated. Please contact an administrator.", "account_deactivated");
+            }
+
+            var roles = await _userManager.GetRolesAsync(user);
+            _logger.LogInformation("Google sign-in for {Email}.", user.Email);
+            return await IssueTokensAsync(user, roles.FirstOrDefault() ?? Roles.Student, ipAddress, cancellationToken);
+        }
+
+        // New person: create a student account without a password (they can set one later with "Forgot password").
+        var branchId = await _dbContext.Branches
+            .Where(b => b.IsActive)
+            .OrderByDescending(b => b.IsHeadquarters)
+            .Select(b => (Guid?)b.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        user = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = google.Email,
+            Email = google.Email,
+            EmailConfirmed = true,
+            FirstName = google.FirstName,
+            LastName = google.LastName,
+            ProfileImageUrl = google.Picture,
+            BranchId = branchId,
+            LanguagePreference = request.LanguagePreference,
+            IsActive = true
+        };
+
+        var createResult = await _userManager.CreateAsync(user);
+        if (!createResult.Succeeded)
+        {
+            var errors = createResult.Errors
+                .GroupBy(e => e.Code)
+                .ToDictionary(g => g.Key, g => g.Select(e => e.Description).ToArray());
+            throw new ValidationException(errors, "identity." + errors.Keys.First());
+        }
+
+        var roleResult = await _userManager.AddToRoleAsync(user, Roles.Student);
+        if (!roleResult.Succeeded)
+        {
+            throw new DomainException("Failed to assign Student role to the new account.", "registration_failed");
+        }
+
+        await _userManager.AddLoginAsync(user, new UserLoginInfo("Google", google.Subject, "Google"));
+
+        await _dbContext.Students.AddAsync(new Student
+        {
+            UserId = user.Id,
+            BranchId = branchId,
+            FirstName = user.FirstName,
+            LastName = user.LastName,
+            ProfileImageUrl = user.ProfileImageUrl,
+            IsActive = true
+        }, cancellationToken);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var authResponse = await IssueTokensAsync(user, Roles.Student, ipAddress, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        _logger.LogInformation("New SmartWorld student registered with Google: {Email}", user.Email);
+        return authResponse;
     }
 
     public async Task<AuthResponse> RefreshTokenAsync(

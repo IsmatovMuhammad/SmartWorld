@@ -29,6 +29,16 @@ public class AiController : ApiControllerBase
     public async Task<ActionResult<ApiResponse<AiNarrationDto>>> GenerateNarration([FromBody] GenerateNarrationRequest request, CancellationToken ct) =>
         OkData(await _ai.GenerateNarrationAsync(request, ct));
 
+    /// <summary>Suggests terminal exercises for a lesson; the admin checks them and saves them on the lesson.</summary>
+    [HttpPost("generate-exercises")]
+    public async Task<ActionResult<ApiResponse<List<AiExerciseDraft>>>> GenerateExercises([FromBody] GenerateExercisesRequest request, CancellationToken ct) =>
+        OkData(await _ai.GenerateExercisesAsync(request, ct));
+
+    /// <summary>Fixes a suggested task whose model answer failed in the browser.</summary>
+    [HttpPost("fix-exercise")]
+    public async Task<ActionResult<ApiResponse<AiExerciseDraft>>> FixExercise([FromBody] FixExerciseRequest request, CancellationToken ct) =>
+        OkData(await _ai.FixExerciseAsync(request, ct));
+
     /// <summary>Suggests lessons from a lecture or a topic; nothing is saved until the admin adds them.</summary>
     [HttpPost("generate-lessons")]
     public async Task<ActionResult<ApiResponse<List<AiLessonDraft>>>> GenerateLessons([FromBody] GenerateLessonsRequest request, CancellationToken ct) =>

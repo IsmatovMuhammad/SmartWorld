@@ -846,6 +846,28 @@ export interface CourseLesson {
   /** Text the lecture is read aloud with ("Слушать лекцию"); empty when there is none. */
   narration: string;
   narrationLanguage: AiLanguage;
+  /** Terminal tasks to solve before "Я выучил"; empty while the lesson is locked. */
+  exercises: LessonExercise[];
+}
+
+/**
+ * A practice task of a lesson; everything runs in the student's browser.
+ * "sql": the query (in the dialect codeLanguage) runs on the tables made by setup and must return the same rows as solution.
+ * "code": the program (python or javascript; setup is the starter code) must print the same output as solution.
+ * "text": the typed answer must match a line of solution.
+ */
+export interface LessonExercise {
+  id?: string;
+  kind: ExerciseKind;
+  /** SQL dialect (postgresql, mysql, sqlite, sqlserver, oracle) or python / javascript; empty for "text". */
+  codeLanguage: string;
+  environment: PracticeEnvironment;
+  /** 1 easy, 2 medium, 3 hard. */
+  difficulty: number;
+  prompt: string;
+  setup: string;
+  solution: string;
+  hint: string;
 }
 
 export interface CourseLessonFile {
@@ -894,6 +916,29 @@ export interface AiChatMessage {
 
 export type AiLanguage = 'ru' | 'en';
 
+export type ExerciseKind = 'sql' | 'code' | 'text';
+/** Online Code Editor, IDE or Code Playground: where the student solves a task. */
+export type PracticeEnvironment = 'editor' | 'ide' | 'playground';
+
+export interface GenerateExercisesPayload {
+  lessonId: string;
+  count: number;
+  kind: ExerciseKind | 'auto';
+  codeLanguage?: string;
+  environment: PracticeEnvironment;
+  startLevel: number;
+  total: number;
+  previous?: string[];
+  setup?: string;
+  deep: boolean;
+  language: AiLanguage;
+}
+
+export interface AiExplanation {
+  text: string;
+  line?: number | null;
+}
+
 /** A lesson suggested by the neural network, reviewed by the admin before it is added. */
 export interface AiLessonDraft {
   title: string;
@@ -904,6 +949,9 @@ export interface GenerateLessonsPayload {
   sourceLessonId?: string;
   sourceText?: string;
   instruction?: string;
-  count: number;
+  /** How many lessons; left out, the AI decides from the material. */
+  count?: number;
+  /** Let the model think first: slower, better lessons (on by default). */
+  deep?: boolean;
   language: AiLanguage;
 }

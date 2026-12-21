@@ -82,6 +82,10 @@ public class AdminLessonCoursesController : ApiControllerBase
     public async Task<ActionResult<ApiResponse<LessonCourseDetailDto>>> UpdateLesson(Guid lessonId, [FromBody] SaveCourseLessonRequest request, CancellationToken ct) =>
         OkData(await _courses.UpdateLessonAsync(lessonId, request, CurrentActor, ct), "Lesson updated.");
 
+    [HttpPut("lessons/{lessonId:guid}/exercises")]
+    public async Task<ActionResult<ApiResponse<LessonCourseDetailDto>>> SetExercises(Guid lessonId, [FromBody] SaveLessonExercisesRequest request, CancellationToken ct) =>
+        OkData(await _courses.SetExercisesAsync(lessonId, request, CurrentActor, ct), "Exercises saved.");
+
     [HttpPut("lessons/{lessonId:guid}/narration")]
     public async Task<ActionResult<ApiResponse<LessonCourseDetailDto>>> SetNarration(Guid lessonId, [FromBody] SaveLessonNarrationRequest request, CancellationToken ct) =>
         OkData(await _courses.SetNarrationAsync(lessonId, request, CurrentActor, ct), "Narration saved.");

@@ -3,6 +3,7 @@ import { Check, ChevronDown, Loader2, Play, Plus, TerminalSquare, X } from 'luci
 import { useLanguage } from '../../context/LanguageContext';
 import { adminApi, aiApi } from '../../lib/api';
 import { extractApiError } from '../../lib/axios';
+import { practiceCountFromWishes, writePractice } from '../../lib/practiceWriter';
 import type { AiLanguage, AiLessonDraft, CourseSection, LessonCourseDetail } from '../../types';
 import { AiLanguageSwitch, AiStatusPill, useAiStatus } from '../../pages/admin/AdminAiAssistantPage';
 
@@ -14,6 +15,8 @@ interface DraftRow extends AiLessonDraft {
 }
 
 const OWN_TOPIC = '__own__';
+/** Practice tasks per lesson when the wishes do not say how many. */
+const DEFAULT_PRACTICE = 3;
 
 /**
  * Admin and SuperAdmin, on a course page: a terminal where the local neural network writes lessons
@@ -34,9 +37,10 @@ export const LessonAiTerminal: React.FC<{
   );
   const [source, setSource] = useState<string>(() => lectures[0]?.id ?? OWN_TOPIC);
   const [topic, setTopic] = useState('');
-  const [count, setCount] = useState(3);
   const [language, setLanguage] = useState<AiLanguage>('ru');
   const [instruction, setInstruction] = useState('');
+  /** The wishes of the last run: they also say how many practice tasks each lesson gets. */
+  const wishesRef = useRef('');
   const [log, setLog] = useState<LogLine[]>([]);
   const [drafts, setDrafts] = useState<DraftRow[]>([]);
   const [running, setRunning] = useState(false);
@@ -69,8 +73,9 @@ export const LessonAiTerminal: React.FC<{
     const from = own ? `"${topic.trim().slice(0, 40)}${topic.trim().length > 40 ? '…' : ''}"` : `"${sourceTitle}"`;
     write({
       kind: 'cmd',
-      text: `ai lessons --from ${from} --count ${count} --lang ${language}${instruction.trim() ? ` --ask "${instruction.trim()}"` : ''}`,
+      text: `ai lessons --from ${from} --lang ${language}${instruction.trim() ? ` --ask "${instruction.trim()}"` : ''}`,
     });
+    wishesRef.current = instruction;
     setRunning(true);
     const started = Date.now();
     try {
@@ -78,7 +83,6 @@ export const LessonAiTerminal: React.FC<{
         sourceLessonId: own ? undefined : source,
         sourceText: own ? topic : undefined,
         instruction: instruction.trim() || undefined,
-        count,
         language,
       });
       setDrafts(result.map((d) => ({ ...d, selected: true, editing: false })));
@@ -90,21 +94,54 @@ export const LessonAiTerminal: React.FC<{
     }
   };
 
+  /** Students practise in every lesson: the AI writes tasks for each added lesson, checks them and saves the working ones. */
+  const addPractice = async (lessonId: string, title: string, count: number) => {
+    write({ kind: 'cmd', text: `ai practice --lesson "${title}" --count ${count}` });
+    const { tasks, checks } = await writePractice(
+      { lessonId, count, kind: 'auto', environment: 'editor', deep: true, language },
+      (n) => t('practice.rows', { n }),
+      (e) => {
+        if (e.type === 'writing') write({ kind: 'info', text: t('exercises.gen.writing', { from: e.from, to: e.to, total: e.total }) });
+        else if (e.type === 'fixing') write({ kind: 'err', text: t('exercises.gen.fixing', { n: e.n, error: e.error }) });
+        else if (e.type === 'works') write({ kind: 'ok', text: t('exercises.gen.works', { n: e.n }) });
+        else if (e.type === 'broken') write({ kind: 'err', text: t('ai.term.practiceDropped', { n: e.n }) });
+        else write({ kind: 'err', text: e.text });
+      },
+    );
+    const working = tasks.filter((_, i) => checks[i].ok);
+    if (!working.length) {
+      write({ kind: 'err', text: t('ai.term.practiceNone', { title }) });
+      return;
+    }
+    onChanged(await adminApi.setLessonExercises(lessonId, working));
+    write({ kind: 'ok', text: t('ai.term.practiceSaved', { n: working.length, title }) });
+  };
+
   const addSelected = async () => {
     const chosen = drafts.filter((d) => d.selected && d.title.trim());
     if (!chosen.length || adding) return;
     setAdding(true);
     write({ kind: 'cmd', text: `lessons add --section "${section.title}" --count ${chosen.length}` });
-    let added = 0;
+    const practice = practiceCountFromWishes(wishesRef.current) ?? DEFAULT_PRACTICE;
+    const added: { id: string; title: string }[] = [];
     try {
+      let known = new Set(section.lessons.map((l) => l.id));
       for (const d of chosen) {
         const updated = await adminApi.addCourseLesson(section.id, { title: d.title.trim(), content: d.content.trim() });
         onChanged(updated);
-        added++;
+        const lessons = updated.sections.find((s) => s.id === section.id)?.lessons ?? [];
+        const lesson = lessons.find((l) => !known.has(l.id));
+        known = new Set(lessons.map((l) => l.id));
+        if (lesson) added.push({ id: lesson.id, title: lesson.title });
         write({ kind: 'ok', text: `+ ${d.title.trim()}` });
       }
       setDrafts((all) => all.filter((d) => !(d.selected && d.title.trim())));
-      write({ kind: 'ok', text: t('ai.term.added', { n: added, section: section.title }) });
+      write({ kind: 'ok', text: t('ai.term.added', { n: added.length, section: section.title }) });
+      if (practice > 0) {
+        write({ kind: 'info', text: t('ai.term.practiceStart', { n: practice }) });
+        for (const lesson of added) await addPractice(lesson.id, lesson.title, practice);
+        write({ kind: 'ok', text: t('ai.term.practiceDone') });
+      }
     } catch (err) {
       write({ kind: 'err', text: extractApiError(err) });
     } finally {
@@ -161,23 +198,6 @@ export const LessonAiTerminal: React.FC<{
               <option value={OWN_TOPIC}>{t('ai.term.ownTopic')}</option>
             </select>
           </label>
-          <div className="flex flex-col gap-1">
-            <span className="text-xs text-slate-500">{t('ai.term.count')}</span>
-            <div className="flex gap-1">
-              {[1, 2, 3, 5, 7, 10].map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => setCount(n)}
-                  className={`h-8 w-8 rounded-lg text-xs font-bold transition ${
-                    count === n ? 'bg-emerald-400 text-slate-950' : 'border border-slate-700 text-slate-300 hover:border-emerald-500'
-                  }`}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
 
         {source === OWN_TOPIC && (
