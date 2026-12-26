@@ -1,19 +1,19 @@
-# SmartWorld — English Learning Management Platform
+# Learning — English Learning Management Platform
 
-**SmartWorld** is an English Learning Management Platform with a **C# ASP.NET Core Web API (.NET 10)** backend built on **Clean Architecture** (PostgreSQL + Entity Framework Core) and a **React + TypeScript + Vite + Tailwind CSS** frontend.
+**Learning** is an English Learning Management Platform with a **C# ASP.NET Core Web API (.NET 10)** backend built on **Clean Architecture** (PostgreSQL + Entity Framework Core) and a **React + TypeScript + Vite + Tailwind CSS** frontend.
 
 ## Project Structure
 
 ```text
-SmartWorld/
+Learning/
 ├── backend/
-│   ├── SmartWorld.sln
+│   ├── Learning.sln
 │   ├── src/
-│   │   ├── SmartWorld.Domain/          # Entities, enums, base abstractions, domain exceptions
-│   │   ├── SmartWorld.Application/     # DTOs, service interfaces, validators, ApiResponse/Pagination
-│   │   ├── SmartWorld.Infrastructure/  # AppDbContext, EF Core configurations, Migrations/, Identity, JWT,
+│   │   ├── Learning.Domain/          # Entities, enums, base abstractions, domain exceptions
+│   │   ├── Learning.Application/     # DTOs, service interfaces, validators, ApiResponse/Pagination
+│   │   ├── Learning.Infrastructure/  # AppDbContext, EF Core configurations, Migrations/, Identity, JWT,
 │   │   │                               # services, IdentitySeeder
-│   │   └── SmartWorld.WebAPI/          # Controllers, middleware, Program.cs, appsettings*.json (startup project)
+│   │   └── Learning.WebAPI/          # Controllers, middleware, Program.cs, appsettings*.json (startup project)
 │   ├── Dockerfile
 │   └── .dockerignore
 ├── frontend/
@@ -21,7 +21,7 @@ SmartWorld/
 │   │   ├── components/                 # UI design system, layout (AppShell, ProtectedRoute), record tables
 │   │   ├── context/                    # Auth (JWT + refresh), Theme, Language (EN/RU/TJ), Toast, ExerciseGuard
 │   │   ├── lib/                        # Axios client + typed API, i18n, formatters, useApi hook
-│   │   ├── pages/                      # Auth, Student, Teacher, Admin, SuperAdmin, shared Profile pages
+│   │   ├── pages/                      # Auth, Student, Admin, SuperAdmin, shared Profile pages
 │   │   └── types/                      # TypeScript API types
 │   ├── index.html
 │   ├── package.json, package-lock.json
@@ -52,11 +52,11 @@ dotnet dev-certs https --trust
 
 ### 1. Backend (ASP.NET Core Web API)
 
-1. Set your PostgreSQL connection in `backend/src/SmartWorld.WebAPI/appsettings.json`
+1. Set your PostgreSQL connection in `backend/src/Learning.WebAPI/appsettings.json`
    (`ConnectionStrings:DefaultConnection`) or override it with an environment variable (see below).
 2. Start the API:
    ```bash
-   dotnet run --project backend/src/SmartWorld.WebAPI
+   dotnet run --project backend/src/Learning.WebAPI
    ```
    - API: `https://localhost:7067` · Swagger UI: `https://localhost:7067/swagger` · health check: `GET /api/health`
    - Plain `http://localhost:5008` still listens and redirects to HTTPS. To run HTTP only, add `--launch-profile http`.
@@ -70,19 +70,19 @@ dotnet dev-certs https --trust
 
 #### EF Core migrations
 
-Migrations live in `backend/src/SmartWorld.Infrastructure/Migrations/`; the startup project is `SmartWorld.WebAPI`.
+Migrations live in `backend/src/Learning.Infrastructure/Migrations/`; the startup project is `Learning.WebAPI`.
 Run from `backend/`:
 
 ```bash
 cd backend
-dotnet ef migrations add <Name> --project src/SmartWorld.Infrastructure --startup-project src/SmartWorld.WebAPI
-dotnet ef database update      --project src/SmartWorld.Infrastructure --startup-project src/SmartWorld.WebAPI
+dotnet ef migrations add <Name> --project src/Learning.Infrastructure --startup-project src/Learning.WebAPI
+dotnet ef database update      --project src/Learning.Infrastructure --startup-project src/Learning.WebAPI
 ```
 
 #### Backend configuration
 
 Backend settings live in `appsettings.json` / `appsettings.Development.json` under
-`backend/src/SmartWorld.WebAPI/`. Any setting can be overridden with an environment variable
+`backend/src/Learning.WebAPI/`. Any setting can be overridden with an environment variable
 (use `__` for nesting), which is how secrets should be provided outside development:
 
 | Setting | Environment variable |
@@ -96,9 +96,9 @@ Backend settings live in `appsettings.json` / `appsettings.Development.json` und
 #### Docker (backend)
 
 ```bash
-docker build -t smartworld-api ./backend
+docker build -t learning-api ./backend
 docker run -p 8080:8080 -e ConnectionStrings__DefaultConnection="Host=...;Database=smartworld_db;Username=...;Password=..." \
-  -e Seed__SuperAdmin__Password="..." smartworld-api
+  -e Seed__SuperAdmin__Password="..." learning-api
 ```
 
 ### 2. Frontend (React + Vite)
@@ -123,16 +123,14 @@ Copy `frontend/.env.example` to `frontend/.env` to change the defaults (`.env` f
 ## Roles
 
 - **SuperAdmin** (exactly one, seeded): creates, edits and deletes Admins; branches; system overview.
-- **Admin**: manages Students, Teachers, Courses (with lessons) and Groups.
-- **Teacher**: adds/removes students in own groups, views their profiles, creates exercises per CEFR level
-  (questions in Russian/Tajik, the student types the English answer).
-- **Student**: sees only own courses, lessons, exercises and real progress.
+- **Admin**: manages Students, Lessons and payments.
+- **Student**: sees lessons, exercises, own payments and real progress.
 
 All permissions are enforced by the API, not only by the UI.
 
 ## Status
 
-- [x] Authentication & authorization (Identity + JWT + refresh-token rotation, four roles)
-- [x] Users, groups, courses, lessons, exercises and progress with real data only
-- [ ] Write workflows for schedules, attendance, homework, exams, payments, expenses and messages
+- [x] Authentication & authorization (Identity + JWT + refresh-token rotation, three roles)
+- [x] Users, lessons, exercises and progress with real data only
+- [ ] Write workflows for schedules, attendance, payments, expenses and messages
       (currently read-only lists, empty until data exists)

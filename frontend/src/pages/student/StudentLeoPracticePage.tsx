@@ -239,7 +239,13 @@ export const StudentLeoPracticePage: React.FC = () => {
           history.map(({ role, content }) => ({ role, content })),
           user?.firstName || 'friend',
         );
-        await new Promise((resolve) => setTimeout(resolve, 700 + Math.min(reply.text.length * 8, 1300)));
+        const pause = new Promise((resolve) => setTimeout(resolve, 700 + Math.min(reply.text.length * 8, 1300)));
+        // The server counts the answer against the student's plan first; without it there is no reply.
+        await studentApi.appendLeoMessages([
+          { role: 'user', content: text },
+          { role: 'assistant', content: reply.text, say: reply.say ?? null },
+        ]);
+        await pause;
         setEntries((prev) => [
           ...prev,
           {
@@ -250,12 +256,10 @@ export const StudentLeoPracticePage: React.FC = () => {
           },
         ]);
         speak(reply.say ?? reply.text);
-        studentApi
-          .appendLeoMessages([
-            { role: 'user', content: text },
-            { role: 'assistant', content: reply.text, say: reply.say ?? null },
-          ])
-          .catch((err) => toast(extractApiError(err), 'error'));
+      } catch (err) {
+        setEntries((prev) => prev.filter((e) => e.id !== userEntry.id));
+        setInput(text);
+        toast(extractApiError(err), 'error');
       } finally {
         setSending(false);
         inputRef.current?.focus();

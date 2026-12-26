@@ -115,14 +115,15 @@ export const PictureExercise: React.FC<ExerciseProps<'picture'>> = ({ ex, value,
   useNumberKeys(keys, locked, pick);
 
   return (
-    <div className="grid grid-cols-3 gap-3 sm:gap-4">
+    // On a phone the options are rows (picture, then word): a long word does not fit into a third of the screen.
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
       {ex.options.map((o, i) => {
         const mark = markOf(o.en, value, locked, correct);
         return (
-          <button key={o.en} type="button" disabled={locked} onClick={() => pick(o.en)} className={`${OPTION_BASE} ${OPTION_MARK[mark]} flex flex-col items-center p-3 sm:p-4`}>
-            <span className="flex aspect-square w-full items-center justify-center text-5xl sm:text-7xl">{o.emoji}</span>
-            <span className="mt-2 flex w-full items-center justify-between gap-2">
-              <span className="text-base sm:text-lg">{o.en}</span>
+          <button key={o.en} type="button" disabled={locked} onClick={() => pick(o.en)} className={`${OPTION_BASE} ${OPTION_MARK[mark]} flex items-center gap-4 p-3 sm:flex-col sm:gap-0 sm:p-4`}>
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center text-5xl sm:aspect-square sm:h-auto sm:w-full sm:text-7xl">{o.emoji}</span>
+            <span className="flex min-w-0 flex-1 items-center justify-between gap-2 sm:mt-2 sm:w-full sm:flex-none">
+              <span className="text-lg">{o.en}</span>
               <span className="hidden sm:block">
                 <KeyBadge n={i + 1} mark={mark} />
               </span>

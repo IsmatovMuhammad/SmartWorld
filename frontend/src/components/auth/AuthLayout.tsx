@@ -72,7 +72,7 @@ export const AuthField: React.FC<
         {...input}
         className={`${authFieldClass} ${compact ? 'h-11' : 'h-12'} ${trailing ? 'pr-12' : 'pr-4'} ${className ?? ''}`}
       />
-      {trailing && <div className="absolute top-1/2 right-2 -translate-y-1/2">{trailing}</div>}
+      {trailing && <div className="absolute top-1/2 right-1 -translate-y-1/2 sm:right-2">{trailing}</div>}
     </div>
     {hint && <p className="text-[11px] leading-snug text-slate-500 dark:text-slate-400">{hint}</p>}
   </div>
@@ -110,7 +110,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ title, subtitle, cardWid
   ];
 
   return (
-    <div className="relative isolate flex h-dvh flex-col overflow-hidden bg-[#F5F3FF] text-slate-900 dark:bg-[#0A0A24] dark:text-white">
+    <div className="relative isolate flex min-h-dvh flex-col overflow-hidden lg:h-dvh bg-[#F5F3FF] text-slate-900 dark:bg-[#0A0A24] dark:text-white">
       {/* ───────── Background ───────── */}
       <div className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute -top-40 -left-40 h-[34rem] w-[34rem] rounded-full bg-violet-300/25 blur-3xl dark:bg-violet-700/15" />
@@ -127,7 +127,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ title, subtitle, cardWid
       {/* ───────── Header ───────── */}
       <motion.header
         {...fadeUp(0)}
-        className="mx-auto flex w-full max-w-7xl items-center justify-between px-5 pt-5 sm:px-8 lg:pt-7 [@media(max-height:760px)]:pt-4"
+        className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 pt-5 sm:px-8 lg:pt-7 [@media(max-height:760px)]:pt-4"
       >
         <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-md shadow-violet-500/20">
@@ -135,9 +135,9 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ title, subtitle, cardWid
           </div>
           <div>
             <div className="text-xl font-bold tracking-tight">
-              Smart<span className="text-violet-600 dark:text-violet-400">World</span>
+              Learn<span className="text-violet-600 dark:text-violet-400">ing</span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">{t('auth.hero.product')}</p>
+            <p className="text-xs text-slate-500 max-sm:hidden dark:text-slate-400">{t('auth.hero.product')}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -155,8 +155,8 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ title, subtitle, cardWid
       </motion.header>
 
       {/* ───────── Content ───────── */}
-      {/* Fills the rest of the screen; a very short window scrolls inside it without a visible bar. */}
-      <main className="mx-auto grid min-h-0 w-full max-w-7xl flex-1 items-center gap-10 overflow-y-auto px-5 py-6 [scrollbar-width:none] [@media(max-height:760px)]:py-3 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:pb-10 [&::-webkit-scrollbar]:hidden">
+      {/* Phone and tablet: the whole page scrolls, so the keyboard never hides a field for good. Computer: only this part scrolls, without a visible bar. */}
+      <main className="mx-auto grid w-full max-w-7xl flex-1 items-center gap-10 px-4 lg:min-h-0 lg:overflow-y-auto py-6 [scrollbar-width:none] [@media(max-height:760px)]:py-3 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:pb-10 [&::-webkit-scrollbar]:hidden">
         {/* Hero */}
         <div className="hidden lg:block">
           <motion.div
@@ -209,18 +209,18 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ title, subtitle, cardWid
           transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
           className={`mx-auto w-full lg:mr-0 ${cardWidth === 'lg' ? 'max-w-lg' : 'max-w-md'}`}
         >
-          <div className="relative rounded-[28px] border border-white bg-white/75 p-7 shadow-[0_24px_60px_-28px_rgba(109,40,217,0.18)] backdrop-blur-xl sm:p-9 [@media(max-height:760px)]:p-6 dark:border-violet-400/15 dark:bg-[#14123A]/60 dark:shadow-[0_24px_60px_-28px_rgba(0,0,0,0.5)]">
+          <div className="relative rounded-[28px] border border-white bg-white/75 p-5 shadow-[0_24px_60px_-28px_rgba(109,40,217,0.18)] backdrop-blur-xl sm:p-9 sm:[@media(max-height:760px)]:p-6 dark:border-violet-400/15 dark:bg-[#14123A]/60 dark:shadow-[0_24px_60px_-28px_rgba(0,0,0,0.5)]">
             <div className="pointer-events-none absolute inset-x-12 -top-px h-px bg-gradient-to-r from-transparent via-violet-500/35 to-transparent dark:via-violet-300/30" />
 
             <h2 className="text-[26px] leading-tight font-bold tracking-tight text-slate-900 dark:text-white">
-              <Highlight text={title} word="SmartWorld" />
+              <Highlight text={title} word="Learning" />
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-300/80">{subtitle}</p>
 
             {children}
           </div>
 
-          <p className="mt-6 text-center text-xs text-slate-400 dark:text-slate-500 [@media(max-height:760px)]:hidden">© {new Date().getFullYear()} SmartWorld</p>
+          <p className="mt-6 text-center text-xs text-slate-400 dark:text-slate-500 [@media(max-height:760px)]:hidden">© {new Date().getFullYear()} Learning</p>
         </motion.div>
       </main>
     </div>

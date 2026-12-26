@@ -14,34 +14,19 @@ import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { ProfileSettingsPage } from './pages/shared/ProfileSettingsPage';
 
 import { StudentDashboardPage } from './pages/student/StudentDashboardPage';
-import { StudentCoursesPage } from './pages/student/StudentCoursesPage';
 import { StudentLessonPage } from './pages/student/StudentLessonPage';
+import { StudentMyCoursesPage } from './pages/student/StudentMyCoursesPage';
 import { StudentLessonCoursePage } from './pages/student/StudentLessonCoursePage';
 import { StudentLeoPracticePage } from './pages/student/StudentLeoPracticePage';
 import { StudentPathPage } from './pages/student/path/StudentPathPage';
 import { StudentPathLessonPage } from './pages/student/path/StudentPathLessonPage';
 import { StudentWordsPage } from './pages/student/words/StudentWordsPage';
 import { StudentWordsSessionPage } from './pages/student/words/StudentWordsSessionPage';
-import { StudentExamsPage } from './pages/student/StudentExamsPage';
-import { StudentJournalPage } from './pages/student/StudentJournalPage';
-import { StudentHomeworkPage } from './pages/student/StudentHomeworkPage';
-import { StudentHomeworkRunPage } from './pages/student/StudentHomeworkRunPage';
-import { StudentCoinsPage } from './pages/student/StudentCoinsPage';
-
-import { TeacherDashboardPage } from './pages/teacher/TeacherDashboardPage';
-import { TeacherGroupsPage } from './pages/teacher/TeacherGroupsPage';
-import { TeacherGroupDetailsPage } from './pages/teacher/TeacherGroupDetailsPage';
-import { TeacherStudentsPage } from './pages/teacher/TeacherStudentsPage';
-import { TeacherHomeworkPage } from './pages/teacher/TeacherHomeworkPage';
-import { TeacherExamsPage } from './pages/teacher/TeacherExamsPage';
-import { TeacherProgressPage } from './pages/teacher/TeacherProgressPage';
-import { TeacherJournalPage } from './pages/teacher/TeacherJournalPage';
+import { StudentPaymentsPage } from './pages/student/StudentPaymentsPage';
 
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminUsersPage } from './pages/admin/AdminUsersPage';
 import { AdminBranchesPage } from './pages/admin/AdminBranchesPage';
-import { AdminGroupsPage } from './pages/admin/AdminGroupsPage';
-import { AdminCoursesPage } from './pages/admin/AdminCoursesPage';
 import { AdminLessonsPage } from './pages/admin/AdminLessonsPage';
 import { AdminAiAssistantPage } from './pages/admin/AdminAiAssistantPage';
 import { AdminLessonCoursePage } from './pages/admin/AdminLessonCoursePage';
@@ -55,7 +40,6 @@ import { SuperAdminBranchesPage } from './pages/superadmin/SuperAdminBranchesPag
 import { SuperAdminRolesUsersPage } from './pages/superadmin/SuperAdminRolesUsersPage';
 import { SuperAdminFinancePage } from './pages/superadmin/SuperAdminFinancePage';
 import { SuperAdminAuditLogsPage } from './pages/superadmin/SuperAdminAuditLogsPage';
-import { SuperAdminSettingsPage } from './pages/superadmin/SuperAdminSettingsPage';
 import { StudentWelcomeGate } from './pages/WelcomeScreen';
 
 const RootRedirect: React.FC = () => {
@@ -79,37 +63,18 @@ const router = createBrowserRouter(
           <Route element={<StudentWelcomeGate />}>
           <Route element={<AppShell />}>
             <Route path="/student/dashboard" element={<StudentDashboardPage />} />
-            <Route path="/student/courses" element={<StudentCoursesPage />} />
             <Route path="/student/lessons" element={<StudentLessonPage />} />
+            <Route path="/student/my-courses" element={<StudentMyCoursesPage />} />
             <Route path="/student/lessons/:courseId" element={<StudentLessonCoursePage />} />
             <Route path="/student/practice" element={<StudentLeoPracticePage />} />
             <Route path="/student/path" element={<StudentPathPage />} />
             <Route path="/student/words" element={<StudentWordsPage />} />
-            <Route path="/student/exams" element={<StudentExamsPage />} />
-            <Route path="/student/journal" element={<StudentJournalPage />} />
-            <Route path="/student/homework" element={<StudentHomeworkPage />} />
-            <Route path="/student/homework/:homeworkId" element={<StudentHomeworkRunPage />} />
-            <Route path="/student/coins" element={<StudentCoinsPage />} />
+            <Route path="/student/payments" element={<StudentPaymentsPage />} />
             <Route path="/student/profile" element={<ProfileSettingsPage />} />
           </Route>
           {/* A lesson fills the whole screen, without the side menu. */}
           <Route path="/student/path/:levelId" element={<StudentPathLessonPage />} />
           <Route path="/student/words/:mode" element={<StudentWordsSessionPage />} />
-          </Route>
-        </Route>
-
-        {/* Teacher Routes */}
-        <Route element={<ProtectedRoute allowedRoles={['Teacher']} />}>
-          <Route element={<AppShell />}>
-            <Route path="/teacher/dashboard" element={<TeacherDashboardPage />} />
-            <Route path="/teacher/groups" element={<TeacherGroupsPage />} />
-            <Route path="/teacher/groups/:groupId" element={<TeacherGroupDetailsPage />} />
-            <Route path="/teacher/students" element={<TeacherStudentsPage />} />
-            <Route path="/teacher/homework" element={<TeacherHomeworkPage />} />
-            <Route path="/teacher/exams" element={<TeacherExamsPage />} />
-            <Route path="/teacher/journal" element={<TeacherJournalPage />} />
-            <Route path="/teacher/progress" element={<TeacherProgressPage />} />
-            <Route path="/teacher/profile" element={<ProfileSettingsPage />} />
           </Route>
         </Route>
 
@@ -127,8 +92,6 @@ const router = createBrowserRouter(
         <Route element={<ProtectedRoute allowedRoles={['Admin', 'SuperAdmin']} />}>
           <Route element={<AppShell />}>
             <Route path="/admin/users" element={<AdminUsersPage />} />
-            <Route path="/admin/groups" element={<AdminGroupsPage />} />
-            <Route path="/admin/courses" element={<AdminCoursesPage />} />
             <Route path="/admin/lessons" element={<AdminLessonsPage />} />
             <Route path="/admin/ai" element={<AdminAiAssistantPage />} />
             <Route path="/admin/lessons/:courseId" element={<AdminLessonCoursePage />} />
@@ -146,7 +109,6 @@ const router = createBrowserRouter(
             <Route path="/superadmin/users" element={<SuperAdminRolesUsersPage />} />
             <Route path="/superadmin/finance" element={<SuperAdminFinancePage />} />
             <Route path="/superadmin/audit-logs" element={<SuperAdminAuditLogsPage />} />
-            <Route path="/superadmin/settings" element={<SuperAdminSettingsPage />} />
             <Route path="/superadmin/profile" element={<ProfileSettingsPage />} />
           </Route>
         </Route>

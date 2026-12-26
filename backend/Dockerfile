@@ -3,15 +3,15 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # Restore first, so package downloads are cached while only code changes.
-COPY SmartWorld.sln ./
-COPY src/SmartWorld.Domain/SmartWorld.Domain.csproj src/SmartWorld.Domain/
-COPY src/SmartWorld.Application/SmartWorld.Application.csproj src/SmartWorld.Application/
-COPY src/SmartWorld.Infrastructure/SmartWorld.Infrastructure.csproj src/SmartWorld.Infrastructure/
-COPY src/SmartWorld.WebAPI/SmartWorld.WebAPI.csproj src/SmartWorld.WebAPI/
-RUN dotnet restore src/SmartWorld.WebAPI/SmartWorld.WebAPI.csproj
+COPY Learning.sln ./
+COPY src/Learning.Domain/Learning.Domain.csproj src/Learning.Domain/
+COPY src/Learning.Application/Learning.Application.csproj src/Learning.Application/
+COPY src/Learning.Infrastructure/Learning.Infrastructure.csproj src/Learning.Infrastructure/
+COPY src/Learning.WebAPI/Learning.WebAPI.csproj src/Learning.WebAPI/
+RUN dotnet restore src/Learning.WebAPI/Learning.WebAPI.csproj
 
 COPY . .
-RUN dotnet publish src/SmartWorld.WebAPI/SmartWorld.WebAPI.csproj -c Release -o /app/publish --no-restore
+RUN dotnet publish src/Learning.WebAPI/Learning.WebAPI.csproj -c Release -o /app/publish --no-restore
 
 # ---- Runtime stage ----
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
@@ -24,4 +24,4 @@ USER $APP_UID
 
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
-ENTRYPOINT ["dotnet", "SmartWorld.WebAPI.dll"]
+ENTRYPOINT ["dotnet", "Learning.WebAPI.dll"]

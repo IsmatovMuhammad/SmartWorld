@@ -18,7 +18,7 @@ export const BranchesTable: React.FC<Props> = ({ data, actions, onCreate }) => {
     { key: 'name', header: t('col.branch'), render: (b) => <div><p className="font-semibold">{b.name}</p><p className="text-xs text-slate-500">{b.code}</p></div> },
     { key: 'address', header: t('col.address'), render: (b) => b.address || t('common.dash') },
     { key: 'contact', header: t('col.contact'), render: (b) => [b.phone, b.email].filter(Boolean).join(' · ') || t('common.dash') },
-    { key: 'people', header: t('col.studentsTeachers'), render: (b) => `${b.studentsCount} / ${b.teachersCount}` },
+    { key: 'people', header: t('col.students'), render: (b) => b.studentsCount },
     { key: 'status', header: t('col.status'), render: (b) => <Badge variant={b.isActive ? 'emerald' : 'rose'}>{b.isActive ? t('common.active') : t('common.inactive')}</Badge> },
     ...(actions ? [{ key: 'actions', header: t('col.actions'), render: actions }] : []),
   ];

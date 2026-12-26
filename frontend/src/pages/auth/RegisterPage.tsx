@@ -44,7 +44,10 @@ export const RegisterPage: React.FC = () => {
     e.preventDefault();
     setErrorMsg(null);
     if (password !== confirmPassword) {
-      setErrorMsg(t("auth.register.mismatch"));
+      const msg = t("auth.register.mismatch");
+      setErrorMsg(msg);
+      // On a phone the message above the form is off the screen when the button is pressed.
+      toast(msg, "error");
       return;
     }
     setIsSubmitting(true);
@@ -74,7 +77,7 @@ export const RegisterPage: React.FC = () => {
     <button
       type="button"
       onClick={() => setShowPassword((prev) => !prev)}
-      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10 dark:hover:text-slate-200"
+      className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10 dark:hover:text-slate-200"
       aria-label={
         showPassword ? t("auth.hidePassword") : t("auth.showPassword")
       }

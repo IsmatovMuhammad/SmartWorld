@@ -40,12 +40,21 @@ export const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 15000,
+  // From a phone the site can be as slow as 20 KB/s, and an answer waits while other files load.
+  timeout: 60000,
 });
 
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
+  /** How many times this request was sent again after the connection was lost. */
+  _networkRetries?: number;
 }
+
+const MAX_NETWORK_RETRIES = 2;
+
+/** The answer was lost on the way (mobile internet) or the server is just restarting. A timeout is not repeated: it already waited long. */
+const isConnectionLost = (error: AxiosError) =>
+  error.response ? [502, 503, 504].includes(error.response.status) : error.code === 'ERR_NETWORK';
 
 let isRefreshing = false;
 let failedQueue: Array<{
@@ -74,6 +83,14 @@ api.interceptors.response.use(
   async (error: AxiosError<ApiResponse<unknown>>) => {
     const originalRequest = error.config as RetryableRequestConfig | undefined;
 
+    // Only reading is repeated: sending a payment or an answer twice could do it twice.
+    const retries = originalRequest?._networkRetries ?? 0;
+    if (originalRequest?.method === 'get' && isConnectionLost(error) && retries < MAX_NETWORK_RETRIES) {
+      originalRequest._networkRetries = retries + 1;
+      await new Promise((resolve) => setTimeout(resolve, 1000 * (retries + 1)));
+      return api(originalRequest);
+    }
+
     if (
       error.response?.status === 401 &&
       originalRequest &&
@@ -81,6 +98,13 @@ api.interceptors.response.use(
       !originalRequest.url?.includes('/auth/login') &&
       !originalRequest.url?.includes('/auth/refresh-token')
     ) {
+      // Another tab has already renewed the session: use its token instead of renewing once more.
+      const stored = tokenStorage.getAccessToken();
+      if (stored && originalRequest.headers?.Authorization !== `Bearer ${stored}`) {
+        originalRequest._retry = true;
+        return api(originalRequest);
+      }
+
       const refreshToken = tokenStorage.getRefreshToken();
       if (!refreshToken) {
         tokenStorage.clear();
@@ -94,6 +118,7 @@ api.interceptors.response.use(
               if (originalRequest.headers) {
                 originalRequest.headers.Authorization = `Bearer ${token}`;
               }
+              originalRequest._retry = true;
               resolve(api(originalRequest));
             },
             reject,
@@ -119,8 +144,11 @@ api.interceptors.response.use(
         return api(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError, null);
-        tokenStorage.clear();
-        window.dispatchEvent(new CustomEvent('smartworld:session-expired'));
+        // Only the server's "no" ends the session. Without internet, or while the server restarts, it stays.
+        if (!isServerUnavailable(refreshError)) {
+          tokenStorage.clear();
+          window.dispatchEvent(new CustomEvent('learning:session-expired'));
+        }
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
@@ -130,6 +158,16 @@ api.interceptors.response.use(
     return Promise.reject(error);
   },
 );
+
+/** No answer from the server (no internet, a timeout), or the server itself is down: 5xx. */
+export function isServerUnavailable(error: unknown): boolean {
+  return axios.isAxiosError(error) && (!error.response || error.response.status >= 500);
+}
+
+/** The backend's stable error code, when the error has one. */
+export function apiErrorCode(error: unknown): string | undefined {
+  return axios.isAxiosError(error) ? ((error.response?.data as ApiResponse<unknown> | undefined)?.errorCode ?? undefined) : undefined;
+}
 
 /**
  * Turns any API/network error into a message in the current UI language.
@@ -203,6 +241,8 @@ export const authApi = {
     const res = await api.post<ApiResponse<{ changed: boolean }>>('/auth/change-password', {
       currentPassword,
       newPassword,
+      // This device stays signed in; the server closes the sessions of all the others.
+      refreshToken: tokenStorage.getRefreshToken(),
     });
     return res.data;
   },

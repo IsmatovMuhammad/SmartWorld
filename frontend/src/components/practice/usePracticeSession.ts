@@ -1,19 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { tutorApi } from '../../lib/api';
-import { extractApiError } from '../../lib/axios';
+import { apiErrorCode, extractApiError } from '../../lib/axios';
 import { expectedOutcome, findDifference, openRunner, type Difference, type RunOutcome, type Runner, type TableInfo } from '../../lib/runners';
 import type { LessonExercise } from '../../types';
-
-export interface LogEntry {
-  kind: 'cmd' | 'out' | 'ok' | 'err' | 'info';
-  text: string;
-}
+import { useTerminals, type LogEntry } from './useTerminals';
 
 export interface Tutor {
   state: 'idle' | 'thinking' | 'done' | 'failed';
   text: string;
   line?: number | null;
+  /** Today's AI answers are used up: show that reason instead of the usual "not available". */
+  limited?: boolean;
 }
 
 type T = ReturnType<typeof useLanguage>['t'];
@@ -54,8 +52,8 @@ export function describeError(outcome: RunOutcome, t: T): string {
 
 /**
  * Everything a practice screen needs for one task: its engine, the expected result, running and checking the
- * student's code, the line of an error, a log for the terminal, and the AI tutor that explains a wrong attempt.
- * Playground tasks are not compared: they count once the code runs without an error.
+ * student's code, the line of an error, the terminals, and the AI tutor that explains a wrong attempt.
+ * A playground task whose model answer does not work cannot be compared: it counts once the code runs without an error.
  */
 export function usePracticeSession(task: LessonExercise, solved: boolean, onSolved: () => void) {
   const { t, language } = useLanguage();
@@ -70,7 +68,11 @@ export function usePracticeSession(task: LessonExercise, solved: boolean, onSolv
   const [difference, setDifference] = useState<Difference | null>(null);
   const [correct, setCorrect] = useState(false);
   const [running, setRunning] = useState(false);
-  const [log, setLog] = useState<LogEntry[]>([]);
+  const terminals = useTerminals();
+  const { write } = terminals;
+  const activeTerminal = terminals.active.id;
+  /** The terminal of the last run: only there the AI tutor answers. */
+  const [ranIn, setRanIn] = useState(activeTerminal);
   const [tutor, setTutor] = useState<Tutor>({ state: 'idle', text: '' });
   const attempt = useRef(0);
 
@@ -83,12 +85,10 @@ export function usePracticeSession(task: LessonExercise, solved: boolean, onSolv
         const box = await openRunner(task);
         if (!alive) return void box.close();
         runner.current = box;
-        if (!playground) {
-          const exp = await expectedOutcome(task);
-          if (!alive) return;
-          setExpected(exp);
-          setBroken(!exp.ok || (task.kind === 'sql' && !exp.table?.columns.length));
-        }
+        const exp = await expectedOutcome(task);
+        if (!alive) return;
+        setExpected(exp);
+        setBroken(!exp.ok || (task.kind === 'sql' && !exp.table?.columns.length));
         if (task.kind === 'sql') setTables(await box.tables());
       } catch (err) {
         if (alive) setEngineError(err instanceof Error ? err.message : String(err));
@@ -102,7 +102,7 @@ export function usePracticeSession(task: LessonExercise, solved: boolean, onSolv
       runner.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [task.kind, task.codeLanguage, task.setup, task.solution, playground]);
+  }, [task.kind, task.codeLanguage, task.setup, task.solution]);
 
   const explain = useCallback(
     async (code: string, result: RunOutcome, diff: Difference | null) => {
@@ -120,32 +120,36 @@ export function usePracticeSession(task: LessonExercise, solved: boolean, onSolv
         });
         if (attempt.current === mine) setTutor({ state: 'done', text: answer.text, line: answer.line });
       } catch (err) {
-        if (attempt.current === mine) setTutor({ state: 'failed', text: extractApiError(err) });
+        if (attempt.current === mine) setTutor({ state: 'failed', text: extractApiError(err), limited: apiErrorCode(err) === 'ai_daily_limit' });
       }
     },
     [language, t, task.id],
   );
 
+  /** The command is what the terminal shows for this run; without one, the first line of the code. */
   const run = useCallback(
-    async (code: string) => {
+    async (code: string, command?: string) => {
       const box = runner.current;
       const text = code.trim();
       if (!box || !text || running) return;
       attempt.current += 1;
+      // The lines of this run stay in its terminal, also when the student opens another one meanwhile.
+      const print = (entry: LogEntry) => write(activeTerminal, entry);
+      setRanIn(activeTerminal);
       setRunning(true);
       setTutor({ state: 'idle', text: '' });
-      setLog((l) => [...l, { kind: 'cmd', text: text.split('\n')[0] + (text.includes('\n') ? ' …' : '') }]);
+      print({ kind: 'cmd', text: command ?? text.split('\n')[0] + (text.includes('\n') ? ' …' : '') });
       try {
         const result = await box.run(code);
         setOutcome(result);
-        if (result.ok && result.output) setLog((l) => [...l, { kind: 'out', text: result.output! }]);
-        if (result.ok && result.table) setLog((l) => [...l, { kind: 'out', text: t('practice.rows', { n: result.table!.rows.length }) }]);
+        if (result.ok && result.output) print({ kind: 'out', text: result.output! });
+        if (result.ok && result.table) print({ kind: 'out', text: t('practice.rows', { n: result.table!.rows.length }) });
         if (!result.ok) {
-          if (result.output) setLog((l) => [...l, { kind: 'out', text: result.output! }]);
-          setLog((l) => [...l, { kind: 'err', text: describeError(result, t) + (result.error.details ? `\n${result.error.details}` : '') }]);
+          if (result.output) print({ kind: 'out', text: result.output! });
+          print({ kind: 'err', text: describeError(result, t) + (result.error.details ? `\n${result.error.details}` : '') });
         }
 
-        if (playground) {
+        if (playground && broken) {
           setDifference(result.ok ? null : { kind: 'error' });
           setCorrect(result.ok);
           if (result.ok && !solved) onSolved();
@@ -157,30 +161,36 @@ export function usePracticeSession(task: LessonExercise, solved: boolean, onSolv
         setDifference(diff);
         setCorrect(!diff);
         if (!diff) {
-          setLog((l) => [...l, { kind: 'ok', text: `✓ ${t('practice.correct')}` }]);
+          print({ kind: 'ok', text: `✓ ${t('practice.correct')}` });
           if (!solved) onSolved();
         } else {
-          if (diff.kind !== 'error') setLog((l) => [...l, { kind: 'err', text: `✗ ${describeDifference(diff, t)}` }]);
+          if (diff.kind !== 'error') print({ kind: 'err', text: `✗ ${describeDifference(diff, t)}` });
           if (diff.kind !== 'notSelect') void explain(code, result, diff);
         }
       } finally {
         setRunning(false);
       }
     },
-    [broken, expected, explain, onSolved, playground, running, solved, t, task],
+    [activeTerminal, broken, expected, explain, onSolved, playground, running, solved, t, task, write],
   );
 
   const reset = useCallback(async () => {
     if (!runner.current || running) return;
     setRunning(true);
-    await runner.current.reset();
-    setRunning(false);
+    try {
+      await runner.current.reset();
+    } catch (err) {
+      setEngineError(err instanceof Error ? err.message : String(err));
+      return;
+    } finally {
+      setRunning(false);
+    }
     setOutcome(null);
     setDifference(null);
     setCorrect(false);
     setTutor({ state: 'idle', text: '' });
-    setLog((l) => [...l, { kind: 'info', text: t('practice.resetDone') }]);
-  }, [running, t]);
+    write(activeTerminal, { kind: 'info', text: t('practice.resetDone') });
+  }, [activeTerminal, running, t, write]);
 
   const errorLine = outcome && !outcome.ok ? (outcome.error.line ?? null) : tutor.state === 'done' ? (tutor.line ?? null) : null;
 
@@ -194,13 +204,16 @@ export function usePracticeSession(task: LessonExercise, solved: boolean, onSolv
     difference,
     correct,
     running,
-    log,
-    clearLog: () => setLog([]),
+    terminals,
+    /** The lines of the terminal on screen. */
+    log: terminals.active.log,
+    clearLog: () => terminals.clear(activeTerminal),
+    print: (entries: LogEntry[]) => write(activeTerminal, ...entries),
+    tutorInTerminal: ranIn === activeTerminal,
     tutor,
     errorLine,
     run,
     reset,
-    playground,
   };
 }
 

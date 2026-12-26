@@ -1,9 +1,13 @@
 /**
  * Runs a practice task's code in the student's browser: SQL on PostgreSQL (PGlite, every dialect through
- * sqlDialects.ts), JavaScript in a Web Worker, Python with Pyodide in a Web Worker. Nothing goes to the server.
+ * sqlDialects.ts), JavaScript in a Web Worker, Python with Pyodide in a Web Worker. Other languages (C#, Java, C++ …)
+ * are run by our own server on localhost.
  * Every error comes back with the line of the student's code it points at.
  */
 import type { LessonExercise } from '../types';
+import { codeApi } from './api';
+import { extractApiError } from './axios';
+import { codeLanguage, runsInBrowser } from './codeLanguages';
 import { metaCommand, openSandbox, sameResult, type SqlResult, type SqlSandbox } from './sql';
 import { lineOf, type SqlDialect } from './sqlDialects';
 
@@ -42,6 +46,7 @@ export const taskLanguage = (task: Pick<LessonExercise, 'kind' | 'codeLanguage'>
 export async function openRunner(task: Pick<LessonExercise, 'kind' | 'codeLanguage' | 'setup'>): Promise<Runner> {
   if (task.kind === 'sql') return openSqlRunner(task.setup, (task.codeLanguage || 'postgresql') as SqlDialect);
   if (task.codeLanguage === 'javascript') return jsRunner();
+  if (task.codeLanguage && !runsInBrowser(task.codeLanguage)) return serverRunner(task.codeLanguage);
   return openPythonRunner();
 }
 
@@ -139,6 +144,30 @@ function jsRunner(): Runner {
   };
 }
 
+// ---------------------------------------------------------------- C#, Java, C++ and others
+
+function serverRunner(language: string): Runner {
+  return {
+    run: async (code) => {
+      try {
+        const { output, error: raw, errorLine } = await codeApi.run(language, code);
+        if (!raw) return { ok: true, output };
+        // The server calls the file main.cs; the student sees the name from the editor: Program.cs, practice.cpp…
+        const [name] = (codeLanguage(language)?.file ?? 'practice').split('.');
+        const error = raw.replace(/\bmain\.(?!dll|exe|jar)(\w+)/g, `${name}.$1`);
+        // The first line is the message; the whole text goes to the terminal when there is more of it.
+        const [message] = error.split('\n');
+        return { ok: false, output, error: { message: message.trim(), line: errorLine ?? undefined, details: error === message ? undefined : error } };
+      } catch (err) {
+        return { ok: false, error: { message: extractApiError(err) } };
+      }
+    },
+    reset: async () => {},
+    close: () => {},
+    tables: async () => [],
+  };
+}
+
 // ---------------------------------------------------------------- Python
 
 const PYODIDE_URL = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
@@ -157,7 +186,7 @@ self.onmessage = async (e) => {
   py.setStderr({ batched: (s) => out.push(s) });
   const scope = py.globals.get('dict')();
   try {
-    py.runPython(e.data, { globals: scope, filename: 'main.py' });
+    py.runPython(e.data, { globals: scope, filename: 'practice.py' });
     postMessage({ ok: true, out });
   } catch (err) {
     postMessage({ ok: false, out, message: String(err && err.message ? err.message : err) });
@@ -225,13 +254,13 @@ async function openPythonRunner(): Promise<Runner> {
   };
 }
 
-/** Keeps the last line of a traceback and the line of main.py it points at. */
+/** Keeps the last line of a traceback and the line of practice.py it points at. */
 function pythonError(traceback: string): RunError {
   const lines = traceback.trim().split('\n');
-  const own = [...traceback.matchAll(/File "(?:main\.py|<exec>)", line (\d+)/g)];
+  const own = [...traceback.matchAll(/File "(?:practice\.py|<exec>)", line (\d+)/g)];
   const line = own.length ? Number(own[own.length - 1][1]) : undefined;
-  // Pyodide's own frames (/lib/python…) mean nothing to a student: keep the traceback from main.py on.
-  const own0 = traceback.indexOf('  File "main.py"');
+  // Pyodide's own frames (/lib/python…) mean nothing to a student: keep the traceback from practice.py on.
+  const own0 = traceback.indexOf('  File "practice.py"');
   const details = own0 >= 0 ? `Traceback (most recent call last):\n${traceback.slice(own0).trim()}` : traceback.trim();
   return { message: lines[lines.length - 1] || traceback, line, details };
 }

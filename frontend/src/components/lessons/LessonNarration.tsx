@@ -130,10 +130,12 @@ export const ListenButton: React.FC<{
 export const NarrationPanel: React.FC<{
   lesson: CourseLesson;
   onChanged: (course: LessonCourseDetail) => void;
-}> = ({ lesson, onChanged }) => {
+  /** Given, the AI starts writing in this language as soon as the panel opens. */
+  autoLanguage?: AiLanguage;
+}> = ({ lesson, onChanged, autoLanguage }) => {
   const { t } = useLanguage();
   const { toast } = useToast();
-  const [language, setLanguage] = useState<AiLanguage>(lesson.narrationLanguage === 'en' ? 'en' : 'ru');
+  const [language, setLanguage] = useState<AiLanguage>(autoLanguage ?? (lesson.narrationLanguage === 'en' ? 'en' : 'ru'));
   const [text, setText] = useState(lesson.narration ?? '');
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -159,6 +161,15 @@ export const NarrationPanel: React.FC<{
       setGenerating(false);
     }
   };
+
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    // Once only: React's StrictMode runs effects twice, and every request spends the Gemini limit.
+    if (!autoLanguage || autoStarted.current) return;
+    autoStarted.current = true;
+    void generate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the panel opens
+  }, []);
 
   const save = async (value: string) => {
     setSaving(true);
@@ -197,58 +208,61 @@ export const NarrationPanel: React.FC<{
         </div>
       </div>
 
-      {!text && !generating && <p className="text-xs text-slate-600 dark:text-slate-400">{t('narration.hint')}</p>}
+      {/* Nothing written yet: the hint and the button share one row. */}
+      <div className={!text && !generating ? 'flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4' : 'space-y-2'}>
+        {!text && !generating && <p className="min-w-0 flex-1 text-xs leading-snug text-slate-600 dark:text-slate-400">{t('narration.hint')}</p>}
 
-      {generating ? (
-        <p className="flex items-center gap-2 rounded-lg bg-white px-3 py-3 text-xs font-bold text-slate-600 dark:bg-[#0F1530] dark:text-slate-300">
-          <Loader2 className="h-4 w-4 animate-spin text-indigo-500" /> {t('narration.writing', { s: seconds })}
-        </p>
-      ) : (
-        text && (
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            maxLength={20000}
-            rows={7}
-            className="w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm leading-relaxed text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-[#2C3866] dark:bg-[#0F1530] dark:text-slate-100"
-          />
-        )
-      )}
+        {generating ? (
+          <p className="flex items-center gap-2 rounded-lg bg-white px-3 py-3 text-xs font-bold text-slate-600 dark:bg-[#0F1530] dark:text-slate-300">
+            <Loader2 className="h-4 w-4 animate-spin text-indigo-500" /> {t('narration.writing', { s: seconds })}
+          </p>
+        ) : (
+          text && (
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              maxLength={20000}
+              rows={7}
+              className="w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm leading-relaxed text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-[#2C3866] dark:bg-[#0F1530] dark:text-slate-100"
+            />
+          )
+        )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => void generate()}
-          disabled={generating || saving}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-3 py-2 text-xs font-extrabold text-white transition hover:opacity-90 disabled:opacity-50"
-        >
-          <Sparkles className="h-4 w-4" />
-          {text ? t('narration.regenerate') : t('narration.generate')}
-        </button>
-        {text && !generating && <ListenButton text={text} language={language} />}
-        {text && dirty && !generating && (
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => void save(text)}
-            disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-extrabold text-white transition hover:bg-emerald-600 disabled:opacity-50"
+            onClick={() => void generate()}
+            disabled={generating || saving}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-3 py-2 text-xs font-extrabold text-white transition hover:opacity-90 disabled:opacity-50"
           >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            {t('narration.save')}
+            <Sparkles className="h-4 w-4" />
+            {text ? t('narration.regenerate') : t('narration.generate')}
           </button>
-        )}
-        {saved && !generating && (
-          <button
-            type="button"
-            onClick={() => void save('')}
-            disabled={saving}
-            aria-label={t('narration.remove')}
-            title={t('narration.remove')}
-            className="ml-auto rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-950"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-        )}
+          {text && !generating && <ListenButton text={text} language={language} />}
+          {text && dirty && !generating && (
+            <button
+              type="button"
+              onClick={() => void save(text)}
+              disabled={saving}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-extrabold text-white transition hover:bg-emerald-600 disabled:opacity-50"
+            >
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              {t('narration.save')}
+            </button>
+          )}
+          {saved && !generating && (
+            <button
+              type="button"
+              onClick={() => void save('')}
+              disabled={saving}
+              aria-label={t('narration.remove')}
+              title={t('narration.remove')}
+              className="ml-auto rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-950"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

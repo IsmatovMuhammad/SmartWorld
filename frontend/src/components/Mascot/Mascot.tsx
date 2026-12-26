@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { mascotImageSrc, mascotVideoSrc, type MascotState } from './mascotStates';
 
 interface MascotProps {
@@ -48,9 +48,20 @@ function probeImage(state: MascotState): Promise<Source> {
   });
 }
 
-function probeVideo(state: MascotState): Promise<Source> {
+/** Stops the download: a removed <video> keeps loading, and on slow internet the page's own data waits behind it. */
+function stopLoading(video: HTMLVideoElement) {
+  video.removeAttribute('src');
+  video.load();
+}
+
+function probeVideo(state: MascotState, signal: AbortSignal): Promise<Source> {
   return new Promise((resolve) => {
     const video = document.createElement('video');
+    signal.addEventListener('abort', () => {
+      video.onloadedmetadata = null;
+      video.onerror = null;
+      stopLoading(video);
+    });
     video.muted = true;
     video.preload = 'metadata';
     video.onloadedmetadata = () => resolve('video');
@@ -73,15 +84,23 @@ export const Mascot: React.FC<MascotProps> = ({ state, size = 160, loop = true, 
     const known = resolved.get(key);
     setSource(known ?? null);
     if (known) return;
-    let cancelled = false;
-    (still ? probeImage(state) : probeVideo(state)).then((found) => {
+    const controller = new AbortController();
+    (still ? probeImage(state) : probeVideo(state, controller.signal)).then((found) => {
       resolved.set(key, found);
-      if (!cancelled) setSource(found);
+      if (!controller.signal.aborted) setSource(found);
     });
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, [state, still]);
+
+  // The same function between renders, or every render would start the video again.
+  const attachVideo = useCallback(
+    (video: HTMLVideoElement | null) => {
+      if (!video) return;
+      video.src = mascotVideoSrc(state);
+      return () => stopLoading(video);
+    },
+    [state],
+  );
 
   const fallBack = (to: Source) => {
     resolved.set(keyOf(state, still), to);
@@ -96,7 +115,7 @@ export const Mascot: React.FC<MascotProps> = ({ state, size = 160, loop = true, 
     return (
       <video
         key={state}
-        src={mascotVideoSrc(state)}
+        ref={attachVideo}
         className={className}
         style={style}
         autoPlay

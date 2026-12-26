@@ -83,7 +83,6 @@ const ChartTooltip: React.FC<TooltipProps<number, string> & { titleOf: (b: Point
   if (!active || !point || point.value == null) return null;
   const rows = [
     { label: t('activity.lessons'), value: point.lessons, color: 'bg-emerald-500' },
-    { label: t('activity.homework'), value: point.homework, color: 'bg-amber-500' },
   ];
   return (
     <div className="min-w-44 rounded-xl border border-slate-200 bg-white px-3.5 py-3 shadow-xl dark:border-[#232D52] dark:bg-[#1A2142]">
@@ -130,21 +129,23 @@ export const ActivityChartCard: React.FC<{ className?: string }> = ({ className 
 
   const data = state.data;
   const points: Point[] = (data?.buckets ?? []).map((b) => ({ ...b, label: labelOf(b.key), value: b.isPast ? b.total : null }));
-  const max = Math.max(4, ...points.map((p) => p.value ?? 0));
+  // The axis has four equal steps, so its top is rounded up to a multiple of four.
+  const step = Math.ceil(Math.max(4, ...points.map((p) => p.value ?? 0)) / 4);
+  const ticks = [0, 1, 2, 3, 4].map((n) => n * step);
   const change = data && data.previousTotal > 0 ? Math.round(((data.total - data.previousTotal) / data.previousTotal) * 100) : null;
   const grid = dark ? '#1e293b' : '#eef2f7';
   const tick = { fontSize: 12, fill: dark ? '#64748b' : '#94a3b8' };
 
   return (
     <div
-      className={cn('relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 transition-colors dark:border-[#232D52] dark:bg-[#141C36]', className)}
+      className={cn('relative flex flex-col rounded-2xl border border-slate-200/80 bg-white p-6 transition-colors sm:p-7 dark:border-[#232D52] dark:bg-[#141C36]', className)}
     >
 
       <div className="relative flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-slate-900 dark:text-white">{t(`activity.title.${period}`)}</h2>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-            <span className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">{data?.total ?? '—'}</span>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+            <span className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{data?.total ?? '—'}</span>
             <span className="text-slate-500 dark:text-slate-400">{t('activity.actions')}</span>
             {change != null && (
               <span
@@ -166,13 +167,13 @@ export const ActivityChartCard: React.FC<{ className?: string }> = ({ className 
         <PeriodSelect value={period} onChange={choose} />
       </div>
 
-      <div className="relative mt-5 h-64 w-full">
+      <div className="relative mt-8 h-72 w-full">
         {state.error ? (
           <ErrorState message={state.error} onRetry={() => void state.reload()} />
         ) : (
           <div className={cn('h-full w-full transition-opacity', state.loading && 'opacity-50')}>
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={points} margin={{ top: 10, right: 8, left: -18, bottom: 0 }}>
+              <AreaChart data={points} margin={{ top: 10, right: 20, left: -4, bottom: 8 }}>
                 <defs>
                   <linearGradient id="activityAreaFill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#10b981" stopOpacity={dark ? 0.35 : 0.28} />
@@ -194,7 +195,7 @@ export const ActivityChartCard: React.FC<{ className?: string }> = ({ className 
                   interval={period === 'month' ? 'preserveStartEnd' : 0}
                   minTickGap={period === 'month' ? 12 : 0}
                 />
-                <YAxis allowDecimals={false} domain={[0, max]} tick={tick} axisLine={false} tickLine={false} width={40} />
+                <YAxis allowDecimals={false} domain={[0, step * 4]} ticks={ticks} tick={tick} axisLine={false} tickLine={false} width={40} />
                 <Tooltip
                   cursor={{ stroke: dark ? '#475569' : '#cbd5e1', strokeWidth: 1, strokeDasharray: '4 4' }}
                   content={<ChartTooltip titleOf={titleOf} />}
@@ -203,7 +204,7 @@ export const ActivityChartCard: React.FC<{ className?: string }> = ({ className 
                   type="monotone"
                   dataKey="value"
                   stroke="url(#activityAreaStroke)"
-                  strokeWidth={3}
+                  strokeWidth={2}
                   strokeLinecap="round"
                   fill="url(#activityAreaFill)"
                   connectNulls={false}

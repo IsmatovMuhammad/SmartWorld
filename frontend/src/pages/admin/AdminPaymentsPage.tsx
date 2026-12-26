@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, CreditCard, History, Users, Wallet } from 'lucide-react';
+import { AlertTriangle, CreditCard, History, Smartphone, Users, Wallet } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
 import { adminApi } from '../../lib/api';
 import { extractApiError } from '../../lib/axios';
 import { useApi } from '../../lib/useApi';
 import type { DebtorRecord, PaymentRecord, PaymentTransactionRecord } from '../../types';
+import { TopUpsView } from '../../components/records/TopUpsView';
 import { PaymentsTable } from '../../components/records/RecordTables';
 import { AsyncView, Checkbox, FormSelect, PageHeader } from '../../components/ui/PageParts';
 import { Badge } from '../../components/ui/Badge';
@@ -16,8 +17,16 @@ import { Modal } from '../../components/ui/Modal';
 import { StatCard } from '../../components/ui/StatCard';
 import { cn } from '../../lib/format';
 
-type Tab = 'debtors' | 'invoices' | 'history';
+type Tab = 'debtors' | 'topUps' | 'invoices' | 'history';
 const METHODS = ['Cash', 'Card', 'BankTransfer', 'Online'] as const;
+
+interface TabInfo {
+  id: Tab;
+  label: string;
+  icon: React.ReactNode;
+  /** How many requests wait for the admin. */
+  count?: number;
+}
 
 /** Who the admin is taking money from: a whole student (oldest months first) or one invoice. */
 interface PayTarget {
@@ -29,15 +38,23 @@ interface PayTarget {
 
 export const AdminPaymentsPage: React.FC = () => {
   const { t } = useLanguage();
-  const [tab, setTab] = useState<Tab>('debtors');
+  const [tab, setTab] = useState<Tab>('topUps');
   const [payTarget, setPayTarget] = useState<PayTarget | null>(null);
   const [version, setVersion] = useState(0);
+  const topUps = useApi(() => adminApi.topUps());
+  const waiting = topUps.data?.filter((x) => x.status === 'Pending').length ?? 0;
+  // Monthly invoices are not made any more: their tabs are only for the old ones.
+  const hasInvoices = (useApi(() => adminApi.payments()).data?.length ?? 0) > 0;
   const refresh = () => setVersion((v) => v + 1);
 
-  const tabs: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
+  const invoiceTabs: TabInfo[] = [
     { id: 'debtors', label: t('payments.tab.debtors'), icon: <AlertTriangle className="h-4 w-4" /> },
     { id: 'invoices', label: t('payments.tab.invoices'), icon: <CreditCard className="h-4 w-4" /> },
+  ];
+  const tabs: TabInfo[] = [
+    { id: 'topUps', label: t('topUp.tab'), icon: <Smartphone className="h-4 w-4" />, count: waiting },
     { id: 'history', label: t('payments.tab.history'), icon: <History className="h-4 w-4" /> },
+    ...(hasInvoices ? invoiceTabs : []),
   ];
 
   return (
@@ -59,11 +76,13 @@ export const AdminPaymentsPage: React.FC = () => {
           >
             {x.icon}
             {x.label}
+            {x.count ? <span className="rounded-full bg-[#FFC83D] px-2 py-0.5 text-xs font-bold text-slate-900">{x.count}</span> : null}
           </button>
         ))}
       </div>
 
       {tab === 'debtors' && <DebtorsView key={`d${version}`} onPay={setPayTarget} />}
+      {tab === 'topUps' && <TopUpsView state={topUps} />}
       {tab === 'invoices' && <InvoicesView key={`i${version}`} onPay={setPayTarget} />}
       {tab === 'history' && <HistoryView key={`h${version}`} />}
 
@@ -80,10 +99,7 @@ const DebtorsView: React.FC<{ onPay: (t: PayTarget) => void }> = ({ onPay }) => 
       key: 'student',
       header: t('col.student'),
       render: (d) => (
-        <div>
-          <p className="font-medium">{d.studentName}</p>
-          <p className="text-xs text-slate-500">{d.groups.join(', ') || t('common.dash')}</p>
-        </div>
+        <p className="font-medium">{d.studentName}</p>
       ),
     },
     {
@@ -136,7 +152,7 @@ const DebtorsView: React.FC<{ onPay: (t: PayTarget) => void }> = ({ onPay }) => 
             columns={columns}
             keyExtractor={(d) => d.studentId}
             searchPlaceholder={t('admin.payments.search')}
-            searchFilter={(d, q) => d.studentName.toLowerCase().includes(q) || d.groups.some((g) => g.toLowerCase().includes(q)) || (d.phoneNumber ?? '').includes(q)}
+            searchFilter={(d, q) => d.studentName.toLowerCase().includes(q) || (d.phoneNumber ?? '').includes(q)}
             empty={{ icon: <Users className="h-6 w-6" />, title: t('empty.debtors.title'), description: t('empty.debtors.desc') }}
           />
         </div>
@@ -169,15 +185,15 @@ const HistoryView: React.FC = () => {
   const columns: Column<PaymentTransactionRecord>[] = [
     { key: 'date', header: t('col.date'), render: (x) => fmt.dateTime(x.paidAt) },
     { key: 'student', header: t('col.student'), render: (x) => <span className="font-medium">{x.studentName}</span> },
-    { key: 'period', header: t('col.period'), render: (x) => (x.periodLabel ? fmt.date(x.periodLabel) : tx('enum.paymentSource.Balance')) },
-    { key: 'amount', header: t('col.amount'), render: (x) => <span className="font-semibold text-emerald-600">+{fmt.currency(x.amount)}</span> },
+    { key: 'for', header: t('col.for'), render: (x) => (x.periodLabel ? fmt.date(x.periodLabel) : x.source === 'Balance' ? (x.notes ?? t('common.dash')) : t('balanceHistory.came')) },
+    { key: 'amount', header: t('col.amount'), render: (x) => (x.source === 'Balance' ? <span className="font-semibold">{fmt.currency(x.amount)}</span> : <span className="font-semibold text-emerald-600">+{fmt.currency(x.amount)}</span>) },
     {
       key: 'source',
       header: t('col.source'),
       render: (x) => <Badge variant={x.source === 'Admin' ? 'emerald' : x.source === 'Coins' ? 'amber' : 'sky'}>{tx(`enum.paymentSource.${x.source}`)}</Badge>,
     },
     { key: 'method', header: t('col.method'), render: (x) => (x.source === 'Admin' ? tx(`enum.paymentMethod.${x.method}`) : t('common.dash')) },
-    { key: 'note', header: t('col.note'), render: (x) => x.notes ?? t('common.dash') },
+    { key: 'note', header: t('col.note'), render: (x) => (x.source === 'Balance' ? null : x.notes) ?? t('common.dash') },
   ];
   return (
     <AsyncView state={state}>

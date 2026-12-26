@@ -1,5 +1,5 @@
 import React from 'react';
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from 'recharts';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from 'recharts';
 import { LineChart } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -37,14 +37,13 @@ const FinanceTooltip: React.FC<TooltipProps<number, string>> = ({ active, payloa
   );
 };
 
-/** Monthly revenue, expenses and profit, drawn like the student activity chart. */
+/** Revenue, expenses and profit of each month as three bars side by side. */
 export const FinanceChart: React.FC<{ data: MonthlyFinance[] }> = ({ data }) => {
   const { t, fmt } = useLanguage();
   const dark = useTheme().theme === 'dark';
   const rows: Row[] = data.map((d) => ({ ...d, label: fmt.monthYear(d.month) }));
   const grid = dark ? '#1e293b' : '#eef2f7';
   const tick = { fontSize: 12, fill: dark ? '#64748b' : '#94a3b8' };
-  const single = rows.length === 1;
 
   return (
     <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 transition-colors dark:border-[#232D52] dark:bg-[#141C36]">
@@ -69,37 +68,18 @@ export const FinanceChart: React.FC<{ data: MonthlyFinance[] }> = ({ data }) => 
       ) : (
         <div className="h-68 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={rows} margin={{ top: 10, right: 8, left: 4, bottom: 0 }}>
-              <defs>
-                {SERIES.map((s) => (
-                  <linearGradient key={s.key} id={`finance-fill-${s.key}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={s.color} stopOpacity={dark ? 0.3 : 0.22} />
-                    <stop offset="100%" stopColor={s.color} stopOpacity={0} />
-                  </linearGradient>
-                ))}
-              </defs>
+            <BarChart data={rows} margin={{ top: 10, right: 8, left: 4, bottom: 0 }} barGap={4} barCategoryGap="25%">
               <CartesianGrid stroke={grid} vertical={false} />
-              <XAxis dataKey="label" tick={tick} axisLine={false} tickLine={false} dy={8} padding={single ? { left: 40, right: 40 } : undefined} />
+              <XAxis dataKey="label" tick={tick} axisLine={false} tickLine={false} dy={8} />
               <YAxis tick={tick} axisLine={false} tickLine={false} width={64} tickFormatter={(v: number) => fmt.number(v)} />
               <Tooltip
-                cursor={{ stroke: dark ? '#475569' : '#cbd5e1', strokeWidth: 1, strokeDasharray: '4 4' }}
+                cursor={{ fill: dark ? '#1e293b' : '#f1f5f9' }}
                 content={<FinanceTooltip />}
               />
               {SERIES.map((s) => (
-                <Area
-                  key={s.key}
-                  type="monotone"
-                  dataKey={s.key}
-                  name={t(s.labelKey)}
-                  stroke={s.color}
-                  strokeWidth={3}
-                  strokeLinecap="round"
-                  fill={`url(#finance-fill-${s.key})`}
-                  dot={{ r: 4, fill: dark ? '#0f172a' : '#ffffff', stroke: s.color, strokeWidth: 2 }}
-                  activeDot={{ r: 6, fill: s.color, stroke: dark ? '#0f172a' : '#ffffff', strokeWidth: 3 }}
-                />
+                <Bar key={s.key} dataKey={s.key} name={t(s.labelKey)} fill={s.color} radius={[6, 6, 0, 0]} maxBarSize={40} />
               ))}
-            </AreaChart>
+            </BarChart>
           </ResponsiveContainer>
         </div>
       )}

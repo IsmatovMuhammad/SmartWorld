@@ -38,7 +38,8 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      <div className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-full max-w-sm flex-col gap-2">
+      {/* Under the header on phones and tablets: the bottom belongs to the menu bar and the buttons of a dialog. */}
+      <div className="pointer-events-none fixed inset-x-4 top-20 z-[70] flex flex-col gap-2 sm:left-auto sm:w-full sm:max-w-sm lg:top-auto lg:bottom-4">
         <AnimatePresence>
           {items.map((item) => (
             <motion.div
@@ -67,7 +68,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               <button
                 type="button"
                 onClick={() => dismiss(item.id)}
-                className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-[#1A2142]"
+                className="-m-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-[#1A2142]"
                 aria-label={t('common.close')}
               >
                 <X className="h-4 w-4" />

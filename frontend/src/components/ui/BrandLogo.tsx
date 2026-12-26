@@ -31,7 +31,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ compact = false, className
       {!compact && (
         <div className="flex flex-col leading-none">
           <span className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
-            Smart<span className="text-indigo-600 dark:text-indigo-400">World</span>
+            Learn<span className="text-indigo-600 dark:text-indigo-400">ing</span>
           </span>
           <span className="mt-0.5 text-[10px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">
             {t('brand.tagline')}

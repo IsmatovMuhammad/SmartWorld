@@ -98,11 +98,22 @@ export function sameResult(actual: SqlResult, expected: SqlResult, solution: str
   const key = (r: unknown[]) => JSON.stringify(r.map((v) => normalize(cell(v))));
   const a = actual.rows.map(key);
   const e = expected.rows.map(key);
-  if (!/order\s+by/i.test(solution)) {
+  if (!sortsRows(solution)) {
     a.sort();
     e.sort();
   }
   return a.every((v, i) => v === e[i]);
+}
+
+/** ORDER BY of the query itself. One inside brackets (a subquery, OVER (ORDER BY …)) does not sort the result. */
+export function sortsRows(sql: string): boolean {
+  let text = sql.replace(/'(?:[^']|'')*'/g, "''");
+  let before: string;
+  do {
+    before = text;
+    text = text.replace(/\([^()]*\)/g, ' ');
+  } while (text !== before);
+  return /order\s+by/i.test(text);
 }
 
 /** 5 and 5.00, 't' and true are the same answer. */

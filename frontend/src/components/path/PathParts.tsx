@@ -4,6 +4,7 @@ import { Check, ChevronDown, Lock } from 'lucide-react';
 /**
  * Shared look of every lesson road (the English course and the courses admins add):
  * a vertical route with hexagon badges on it and a card beside each, left and right in turn.
+ * Admins edit on the "list" road: smaller badges on the left edge and wide cards, so an editor fits inside.
  */
 
 export type PathNodeState = 'done' | 'current' | 'open' | 'locked';
@@ -36,6 +37,8 @@ export function withAlpha(hex: string, alpha: number): string {
 const HEX = 'polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)';
 const ROW_GAP = 36;
 const NODE_CENTER = 46;
+const LIST_ROW_GAP = 16;
+const LIST_NODE_CENTER = 35;
 
 /** A hexagon badge with a raised edge. Done is gold with a check, locked is quiet with a lock. */
 export const HexNode: React.FC<{
@@ -46,7 +49,8 @@ export const HexNode: React.FC<{
   expanded?: boolean;
   children?: React.ReactNode;
   badge?: React.ReactNode;
-}> = ({ state, color, onClick, label, expanded, children, badge }) => {
+  compact?: boolean;
+}> = ({ state, color, onClick, label, expanded, children, badge, compact }) => {
   const done = state === 'done';
   const locked = state === 'locked';
   const add = state === 'add';
@@ -58,7 +62,7 @@ export const HexNode: React.FC<{
       onClick={onClick}
       aria-label={label}
       aria-expanded={expanded}
-      className="group relative h-[92px] w-[84px] shrink-0 outline-none"
+      className={`group relative shrink-0 outline-none ${compact ? 'h-[70px] w-[64px]' : 'h-[92px] w-[84px]'}`}
       style={state === 'current' ? { filter: `drop-shadow(0 0 16px ${withAlpha(color, 0.55)})` } : undefined}
     >
       {state === 'current' && (
@@ -87,8 +91,8 @@ export const HexNode: React.FC<{
           className={`pointer-events-none absolute inset-[7px] ${locked || add ? 'bg-black/[0.03] dark:bg-white/[0.03]' : 'bg-white/15'}`}
           style={{ clipPath: HEX }}
         />
-        <span className="relative text-[32px] leading-none drop-shadow-[0_2px_0_rgba(0,0,0,0.18)]">
-          {done ? <Check className="h-10 w-10" strokeWidth={4} /> : locked ? <Lock className="h-8 w-8" strokeWidth={2.75} /> : children}
+        <span className={`relative leading-none ${compact ? 'text-[24px]' : 'text-[32px]'} drop-shadow-[0_2px_0_rgba(0,0,0,0.18)]`}>
+          {done ? <Check className={compact ? 'h-7 w-7' : 'h-10 w-10'} strokeWidth={4} /> : locked ? <Lock className={compact ? 'h-6 w-6' : 'h-8 w-8'} strokeWidth={2.75} /> : children}
         </span>
       </span>
       {badge}
@@ -110,13 +114,15 @@ export const PathCard: React.FC<{
   open: boolean;
   onToggle: () => void;
   children?: React.ReactNode;
-}> = ({ state, color, caption, title, meta, status, open, onToggle, children }) => {
+  /** Takes the whole width of its column (the list road). */
+  wide?: boolean;
+}> = ({ state, color, caption, title, meta, status, open, onToggle, children, wide }) => {
   const current = state === 'current';
   const locked = state === 'locked';
   const accent = state === 'done' ? PATH_GOLD : locked || state === 'add' ? null : color;
   return (
     <div
-      className={`relative w-full max-w-[340px] overflow-hidden rounded-2xl border bg-white shadow-xs transition dark:bg-[#111A36] ${
+      className={`relative w-full ${wide ? '' : 'max-w-[340px]'} overflow-hidden rounded-2xl border bg-white shadow-xs transition dark:bg-[#111A36] ${
         current ? '' : 'border-slate-200/90 dark:border-[#232D52]'
       } ${state === 'add' ? 'border-dashed' : ''} ${open ? 'shadow-lg' : 'hover:-translate-y-0.5 hover:shadow-md'}`}
       style={current ? { borderColor: withAlpha(color, 0.6), boxShadow: `0 10px 30px -12px ${withAlpha(color, 0.55)}` } : undefined}
@@ -133,7 +139,7 @@ export const PathCard: React.FC<{
           <p className={`text-[11px] font-black uppercase tracking-[0.12em] ${locked ? 'text-slate-400 dark:text-slate-500' : ''}`} style={locked || !accent ? undefined : { color: tint(accent, -0.1) }}>
             {caption}
           </p>
-          <p className={`mt-0.5 truncate text-[15px] font-extrabold leading-tight ${locked ? 'text-slate-400 dark:text-slate-500' : 'text-slate-800 dark:text-white'}`}>
+          <p className={`mt-0.5 text-[15px] max-sm:line-clamp-2 sm:truncate font-extrabold leading-tight ${locked ? 'text-slate-400 dark:text-slate-500' : 'text-slate-800 dark:text-white'}`}>
             {title}
           </p>
           {meta && <div className="mt-1 truncate text-xs font-bold text-slate-500 dark:text-slate-400">{meta}</div>}
@@ -141,7 +147,7 @@ export const PathCard: React.FC<{
         {status}
         <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} strokeWidth={3} />
       </button>
-      {open && children && <div className="relative border-t border-slate-100 px-4 py-3.5 dark:border-[#1E2848]">{children}</div>}
+      {open && children && <div className={`relative border-t border-slate-100 dark:border-[#1E2848] ${wide ? 'p-3 pl-4 sm:px-4 sm:pl-5' : 'px-4 py-3.5'}`}>{children}</div>}
     </div>
   );
 };
@@ -191,10 +197,36 @@ export const PathRow: React.FC<{
   node: React.ReactNode;
   card: React.ReactNode;
   aside?: React.ReactNode;
-}> = ({ index, color, walked, last, raised, node, card, aside }) => {
+  /** Every badge on the left edge and the card over the rest of the width. */
+  list?: boolean;
+}> = ({ index, color, walked, last, raised, node, card, aside, list }) => {
   const right = index % 2 === 0;
+  if (list)
+    return (
+      // On a phone an opened card goes under its badge and takes the full width.
+      <div
+        className={`relative grid grid-cols-[64px_minmax(0,1fr)] items-start gap-x-3 sm:gap-x-5 ${raised ? 'max-sm:grid-rows-[70px_auto] max-sm:gap-y-3' : ''}`}
+      >
+        <div className={`relative col-start-1 row-start-1 self-stretch ${raised ? 'max-sm:row-end-3' : ''}`}>
+          {!last && (
+            <span
+              className={`absolute left-1/2 w-[5px] -translate-x-1/2 rounded-full ${walked ? '' : 'bg-slate-200 dark:bg-[#1C2648]'}`}
+              style={{
+                top: LIST_NODE_CENTER,
+                bottom: -(LIST_ROW_GAP + LIST_NODE_CENTER),
+                ...(walked ? { background: `linear-gradient(180deg, ${PATH_GOLD}, ${color})` } : {}),
+              }}
+            />
+          )}
+          <div className="relative">{node}</div>
+        </div>
+        <div className={`relative flex min-h-[70px] min-w-0 items-center ${raised ? 'max-sm:col-span-2 max-sm:col-start-1 max-sm:row-start-2 sm:col-start-2 sm:row-start-1' : 'col-start-2 row-start-1'}`}>
+          {card}
+        </div>
+      </div>
+    );
   return (
-    <div className="relative grid grid-cols-[84px_1fr] items-start gap-x-4 sm:grid-cols-[1fr_84px_1fr] sm:gap-x-6" style={{ zIndex: raised ? 20 : 1 }}>
+    <div className="relative grid grid-cols-[84px_minmax(0,1fr)] items-start gap-x-4 sm:grid-cols-[1fr_84px_1fr] sm:gap-x-6" style={{ zIndex: raised ? 20 : 1 }}>
       <div className="relative col-start-1 row-start-1 flex justify-center self-stretch sm:col-start-2">
         {!last && (
           <span
@@ -221,8 +253,8 @@ export const PathRow: React.FC<{
 };
 
 /** The column of rows, spaced so the line runs from one badge to the next. */
-export const PathRoad: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="relative flex flex-col pb-10 pt-6" style={{ rowGap: ROW_GAP, fontFamily: "'Nunito', sans-serif" }}>
+export const PathRoad: React.FC<{ children: React.ReactNode; list?: boolean }> = ({ children, list }) => (
+  <div className={`relative flex flex-col ${list ? 'pb-4 pt-2' : 'pb-10 pt-6'}`} style={{ rowGap: list ? LIST_ROW_GAP : ROW_GAP, fontFamily: "'Nunito', sans-serif" }}>
     {children}
   </div>
 );

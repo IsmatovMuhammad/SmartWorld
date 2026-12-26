@@ -131,67 +131,201 @@ function chunks(text: string, max = 220): string[] {
   return out;
 }
 
+/** Languages a text can be read in: no browser has a Tajik voice, so the Russian one reads Tajik. */
+export type ReadingLanguage = AiLanguage | 'tg';
+
+const TAJIK_LETTERS: Record<string, string> = { ҳ: 'х', қ: 'к', ғ: 'г', ӣ: 'и', ӯ: 'у', ҷ: 'дж' };
+
+export function readable(text: string, language: ReadingLanguage) {
+  const plain = text.replace(/[`*#]/g, ' ');
+  return language === 'tg' ? plain.replace(/[ҳқғӣӯҷ]/gi, (c) => TAJIK_LETTERS[c.toLowerCase()]) : plain;
+}
+
 export interface Reading {
-  stop: () => void;
+  /** Stops and returns the place it was at, so the reading can continue from there later. */
+  stop: () => number;
 }
 
 /**
- * Reads a long text aloud piece by piece. onProgress gets (piece, total) as it goes; onEnd runs at the end
- * or when stopped. Returns a handle to stop it.
+ * Reads a text aloud piece by piece. When muted, or when the computer has no voice, it only waits as long as the
+ * reading would take, so whatever follows the voice keeps its pace. onEnd runs at the end, not after stop().
  */
 export function readAloud(
   text: string,
-  language: AiLanguage,
-  handlers: { onProgress?: (done: number, total: number) => void; onEnd?: () => void } = {},
+  language: ReadingLanguage,
+  options: { from?: number; rate?: number; muted?: boolean; onEnd?: () => void; onNoVoice?: () => void } = {},
 ): Reading {
-  const parts = chunks(text);
-  let stopped = false;
-  let index = 0;
-  const finish = () => {
-    if (!stopped) {
-      stopped = true;
-      handlers.onEnd?.();
-    }
+  const { from = 0, rate = 1 } = options;
+  const voiceLanguage: AiLanguage = language === 'en' ? 'en' : 'ru';
+  const parts = chunks(readable(text, language));
+  let index = from;
+  let silent = !!options.muted;
+  let timer: number | undefined;
+  /** Each piece gets a number, so late events of a stopped piece are ignored. */
+  let run = 0;
+
+  const noVoice = () => {
+    silent = true;
+    options.onNoVoice?.();
   };
+  if (!silent && (!canTalk || (window.speechSynthesis.getVoices().length > 0 && !hasVoice(voiceLanguage)))) noVoice();
+
   const next = () => {
-    if (stopped) return;
-    if (index >= parts.length) return finish();
-    handlers.onProgress?.(index, parts.length);
-    const u = new SpeechSynthesisUtterance(parts[index]);
-    const voice = pickVoice(language);
-    if (voice) u.voice = voice;
-    u.lang = voice?.lang ?? LOCALE[language];
-    u.onend = () => {
-      index++;
-      next();
-    };
-    u.onerror = (e) => {
-      if ((e as SpeechSynthesisErrorEvent).error === 'interrupted' || (e as SpeechSynthesisErrorEvent).error === 'canceled') finish();
-      else {
-        index++;
-        next();
-      }
-    };
-    window.speechSynthesis.speak(u);
+    index++;
+    read();
   };
-  if (!canTalk || parts.length === 0) {
-    finish();
-  } else {
-    window.speechSynthesis.cancel();
-    next();
-  }
+  const read = () => {
+    const my = ++run;
+    window.clearTimeout(timer);
+    if (index >= parts.length) {
+      options.onEnd?.();
+      return;
+    }
+    const ms = readingTime(parts[index], rate);
+    if (silent) {
+      timer = window.setTimeout(next, ms);
+      return;
+    }
+    const u = new SpeechSynthesisUtterance(parts[index]);
+    const voice = pickVoice(voiceLanguage);
+    if (voice) u.voice = voice;
+    u.lang = voice?.lang ?? LOCALE[voiceLanguage];
+    u.rate = rate;
+    const giveUp = () => {
+      if (my !== run) return;
+      noVoice();
+      window.speechSynthesis.cancel();
+      read();
+    };
+    let started = false;
+    u.onstart = () => {
+      if (my !== run) return;
+      started = true;
+      // Some voices never report the end; do not wait for them forever.
+      window.clearTimeout(timer);
+      timer = window.setTimeout(next, ms * 3 + 10000);
+    };
+    // Before the first click on a page the browser may "end" a text without reading it.
+    u.onend = () => my === run && (started ? next() : giveUp());
+    u.onerror = giveUp;
+    // Chrome sometimes drops a piece spoken in the same tick as cancel().
+    timer = window.setTimeout(() => {
+      window.speechSynthesis.speak(u);
+      timer = window.setTimeout(giveUp, 6000);
+    }, 60);
+  };
+
+  if (canTalk) window.speechSynthesis.cancel();
+  read();
   return {
     stop: () => {
-      if (stopped) return;
+      run++;
+      window.clearTimeout(timer);
+      if (canTalk) window.speechSynthesis.cancel();
+      return index;
+    },
+  };
+}
+
+/** The part of a saved voice that explains one step: seconds from..to of a WAV file. */
+export interface Recording {
+  url: string;
+  from: number;
+  to: number;
+}
+
+/** The server sends 24 000 samples a second, 2 bytes each, after a header of 44 bytes. */
+const SAMPLE_RATE = 24000;
+const HEADER = 44;
+
+/**
+ * Finds the part of each text in one recording of all of them. A text takes about as much of the time as of the letters;
+ * the exact place is the pause nearest to that. The sound itself is not cut, so no sentence can be lost.
+ */
+export async function toRecordings(wav: Blob, texts: string[]): Promise<Recording[]> {
+  const url = URL.createObjectURL(wav);
+  const bytes = await wav.arrayBuffer();
+  const samples = new Int16Array(bytes, HEADER, Math.floor((bytes.byteLength - HEADER) / 2));
+  const duration = samples.length / SAMPLE_RATE;
+  const pauses = findPauses(samples);
+  const letters = texts.reduce((sum, text) => sum + text.length, 0);
+  const starts = [0];
+  let before = 0;
+  for (const text of texts.slice(0, -1)) {
+    before += text.length;
+    const guess = (duration * before) / letters;
+    // A longer pause may be a little farther away: it is more likely the end of a step.
+    const cost = (p: Pause) => Math.abs(p.at - guess) - 4 * p.length;
+    const later = pauses.filter((p) => p.at > starts[starts.length - 1]);
+    starts.push(later.length ? later.reduce((best, p) => (cost(p) < cost(best) ? p : best)).at : guess);
+  }
+  return starts.map((from, i) => ({ url, from, to: starts[i + 1] ?? duration }));
+}
+
+interface Pause {
+  /** Its middle, in seconds. */
+  at: number;
+  length: number;
+}
+
+function findPauses(samples: Int16Array): Pause[] {
+  const step = SAMPLE_RATE / 50;
+  const pauses: Pause[] = [];
+  let quietFrom = -1;
+  for (let i = 0; i < samples.length; i += step) {
+    let loudest = 0;
+    for (let j = i; j < i + step && j < samples.length; j++) loudest = Math.max(loudest, Math.abs(samples[j]));
+    if (loudest < 300) {
+      if (quietFrom < 0) quietFrom = i;
+    } else if (quietFrom >= 0) {
+      const length = (i - quietFrom) / SAMPLE_RATE;
+      if (length >= 0.2) pauses.push({ at: (quietFrom + i) / 2 / SAMPLE_RATE, length });
+      quietFrom = -1;
+    }
+  }
+  return pauses;
+}
+
+/** Plays the part of a recording. stop() returns the second of the part it was at; onBlocked runs when the browser wants a click first. */
+export function playRecording(
+  recording: Recording,
+  options: { from?: number; rate?: number; muted?: boolean; onEnd?: () => void; onBlocked?: () => void } = {},
+): Reading {
+  if (canTalk) window.speechSynthesis.cancel();
+  const audio = new Audio(recording.url);
+  let stopped = false;
+  audio.currentTime = recording.from + (options.from ?? 0);
+  audio.defaultPlaybackRate = options.rate ?? 1;
+  audio.playbackRate = options.rate ?? 1;
+  audio.muted = !!options.muted;
+  const end = () => {
+    if (stopped) return;
+    stopped = true;
+    window.clearInterval(timer);
+    audio.pause();
+    options.onEnd?.();
+  };
+  // The next step begins right after this one in the same file.
+  const timer = window.setInterval(() => audio.currentTime >= recording.to && end(), 30);
+  audio.onended = end;
+  audio.play().catch(() => !stopped && options.onBlocked?.());
+  return {
+    stop: () => {
       stopped = true;
-      window.speechSynthesis.cancel();
-      handlers.onEnd?.();
+      window.clearInterval(timer);
+      audio.pause();
+      return audio.currentTime - recording.from;
     },
   };
 }
 
 /** About how many letters a voice reads per second at normal speed; used to show time and seek by it. */
 const CHARS_PER_SECOND = 15;
+
+/** Milliseconds a voice needs to read the text. */
+export function readingTime(text: string, rate = 1) {
+  return (text.length / (CHARS_PER_SECOND * rate)) * 1000;
+}
 
 export interface PlayerState {
   /** Seconds read so far and the whole length, at the current speed (an estimate from the text length). */

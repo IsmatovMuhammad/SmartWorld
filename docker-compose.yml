@@ -1,7 +1,8 @@
-# SmartWorld in Docker: the database, the API and the website.
+# Learning in Docker: the database, the API and the website.
 #   docker compose up -d --build     start (and rebuild after code changes)
 #   docker compose down              stop (data stays in the volumes)
 # Settings and secrets come from the .env file next to this one (see .env.example).
+# Keep the old name: Docker finds the volumes with the real data by it.
 name: smartworld
 
 services:
@@ -35,11 +36,11 @@ services:
       App__FrontendUrl: ${SITE_URL:-http://localhost}
       Cors__AllowedOrigins__0: ${SITE_URL:-http://localhost}
       Uploads__Path: /app/App_Data/uploads
-      # The neural network runs in Ollama on this computer, outside Docker.
-      Ai__BaseUrl: ${OLLAMA_URL:-http://host.docker.internal:11434}
-      Ai__Model: ${OLLAMA_MODEL:-qwen3.5:4b}
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      # The neural network: Google Gemini. Without a key the site works, only the AI is off.
+      Ai__ApiKey: ${GEMINI_API_KEY:-}
+      Ai__Model: ${GEMINI_MODEL:-gemini-3.8-flash}
+      # Topping up the balance with Alif: the number students send money to.
+      ALIF_NUMBER: ${ALIF_NUMBER:-}
     volumes:
       - uploads:/app/App_Data
 

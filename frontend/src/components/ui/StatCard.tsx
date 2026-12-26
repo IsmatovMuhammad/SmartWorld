@@ -32,18 +32,13 @@ export const StatCard: React.FC<StatCardProps> = ({
   return (
     <Card className="flex flex-col justify-between gap-3 transition hover:shadow-md">
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
-            {title}
-          </p>
-          <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            {value}
-          </p>
-        </div>
+        <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">{title}</p>
         <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accentClasses[accent])}>
           {icon}
         </div>
       </div>
+      {/* The whole width, so that a long sum stays on one line. */}
+      <p className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{value}</p>
       {(subtitle || trend) && (
         <div className="flex items-center justify-between gap-2 text-xs">
           {subtitle && <span className="text-slate-500 dark:text-slate-400">{subtitle}</span>}

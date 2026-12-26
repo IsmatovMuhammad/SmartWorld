@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { authApi, tokenStorage } from '../lib/axios';
+import { authApi, isServerUnavailable, tokenStorage } from '../lib/axios';
 import { languageFromServer, readStoredLanguage } from '../i18n';
 import { useLanguage } from './LanguageContext';
 import type { UserProfile, UserRole } from '../types';
@@ -32,8 +32,6 @@ export function getDefaultRouteForRole(role: UserRole): string {
       return '/superadmin/overview';
     case 'Admin':
       return '/admin/dashboard';
-    case 'Teacher':
-      return '/teacher/dashboard';
     case 'Student':
     default:
       return '/student/dashboard';
@@ -64,9 +62,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const profile = await authApi.getMe();
       tokenStorage.setUser(profile);
       setUser(profile);
-    } catch {
-      tokenStorage.clear();
-      setUser(null);
+    } catch (err) {
+      // A server that does not answer for a moment must not sign the user out.
+      if (!isServerUnavailable(err)) {
+        tokenStorage.clear();
+        setUser(null);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -78,8 +79,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const handleExpired = () => {
       setUser(null);
     };
-    window.addEventListener('smartworld:session-expired', handleExpired);
-    return () => window.removeEventListener('smartworld:session-expired', handleExpired);
+    window.addEventListener('learning:session-expired', handleExpired);
+    return () => window.removeEventListener('learning:session-expired', handleExpired);
   }, [refreshProfile]);
 
   const login = async (email: string, password: string): Promise<UserProfile> => {

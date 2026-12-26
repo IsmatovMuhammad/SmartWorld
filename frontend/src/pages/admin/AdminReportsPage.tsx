@@ -19,9 +19,6 @@ export const AdminReportsPage: React.FC = () => {
               <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
                 {[
                   [t('stat.students'), fmt.number(d.studentsCount)],
-                  [t('stat.teachers'), fmt.number(d.teachersCount)],
-                  [t('stat.groups'), fmt.number(d.groupsCount)],
-                  [t('stat.courses'), fmt.number(d.coursesCount)],
                   [t('stat.payments'), fmt.number(d.finance.paymentsCount)],
                   [t('finance.revenue'), fmt.currency(d.finance.totalRevenue)],
                   [t('finance.netProfit'), fmt.currency(d.finance.netProfit)],

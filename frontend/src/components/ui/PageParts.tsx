@@ -1,5 +1,4 @@
 import React from 'react';
-import { DEFAULT_COURSE_COLOR, withAlpha } from '../../lib/format';
 import { ErrorState } from './ErrorState';
 import { PageSkeleton } from './Skeleton';
 
@@ -82,30 +81,3 @@ export const Checkbox: React.FC<{ label: string; checked: boolean; onChange: (v:
   </label>
 );
 
-/** Progress bar, optionally in the course's color. */
-export const ProgressBar: React.FC<{ percent: number; color?: string | null }> = ({ percent, color }) => (
-  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-[#1A2142]">
-    <div
-      className="h-full rounded-full transition-all"
-      style={{ width: `${Math.max(0, Math.min(100, percent))}%`, backgroundColor: color || DEFAULT_COURSE_COLOR }}
-    />
-  </div>
-);
-
-/** A badge tinted with the course color. */
-export const CourseBadge: React.FC<{ color?: string | null; children: React.ReactNode; className?: string }> = ({
-  color,
-  children,
-  className,
-}) => {
-  const c = color || DEFAULT_COURSE_COLOR;
-  return (
-    <span
-      className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${className ?? ''}`}
-      style={{ backgroundColor: withAlpha(c, 0.12), borderColor: withAlpha(c, 0.35), color: c }}
-    >
-      <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: c }} />
-      <span className="truncate">{children}</span>
-    </span>
-  );
-};

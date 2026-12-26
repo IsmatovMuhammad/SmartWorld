@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import {
   LANG_STORAGE_KEY,
   NUMBER_LOCALE,
-  readStoredLanguage,
+  DEFAULT_LANGUAGE, readStoredLanguage,
   setCurrentLanguage,
   translate,
   type TParams,
@@ -37,7 +37,7 @@ interface LanguageContextValue {
 const LanguageContext = createContext<LanguageContextValue | undefined>(undefined);
 
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [language, setLanguageState] = useState<LanguageCode>(() => readStoredLanguage() ?? 'en');
+  const [language, setLanguageState] = useState<LanguageCode>(() => readStoredLanguage() ?? DEFAULT_LANGUAGE);
 
   const setLanguage = useCallback((lang: LanguageCode) => {
     setCurrentLanguage(lang);
@@ -82,7 +82,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       },
       number: (v, maxFractionDigits = 0) =>
         new Intl.NumberFormat(NUMBER_LOCALE[language], { maximumFractionDigits: maxFractionDigits }).format(v),
-      // All money in SmartWorld is in Tajik somoni.
+      // All money in Learning is in Tajik somoni.
       currency: (v) =>
         `${new Intl.NumberFormat(NUMBER_LOCALE[language], { maximumFractionDigits: 2 }).format(v)} ${translate(language, 'currency.somoni')}`,
       monthYear: (ym) => {

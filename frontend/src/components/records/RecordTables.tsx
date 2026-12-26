@@ -1,9 +1,7 @@
 import React from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import type {
-  ExamRecord,
   ExpenseRecord,
-  HomeworkRecord,
   PaymentRecord,
 } from '../../types';
 import { Badge } from '../ui/Badge';
@@ -22,49 +20,6 @@ interface TableProps<T> {
 function withActions<T>(columns: Column<T>[], header: string, actions?: (row: T) => React.ReactNode): Column<T>[] {
   return actions ? [...columns, { key: 'actions', header, render: actions }] : columns;
 }
-
-export const HomeworkTable: React.FC<TableProps<HomeworkRecord> & { studentView?: boolean }> = ({ data, empty, studentView, actions, toolbarExtra }) => {
-  const { t, tx, fmt } = useLanguage();
-  const columns: Column<HomeworkRecord>[] = [
-    { key: 'title', header: t('col.homework'), render: (h) => <div><p className="font-medium">{h.title}</p><p className="text-xs text-slate-500">{h.description}</p></div> },
-    { key: 'group', header: t('col.group'), render: (h) => h.groupName },
-    { key: 'due', header: t('col.due'), render: (h) => fmt.date(h.dueDate) },
-    studentView
-      ? {
-          key: 'status',
-          header: t('col.status'),
-          render: (h) =>
-            (h.levelsTotal ?? 0) > 0 && h.status !== 'Graded' ? (
-              <Badge variant={h.levelsDone ? 'sky' : 'amber'}>{t('homework.levelsDone', { done: h.levelsDone ?? 0, total: h.levelsTotal ?? 0 })}</Badge>
-            ) : (
-              <Badge variant={h.status === 'Graded' ? 'emerald' : 'amber'}>{tx(`enum.homework.${h.status ?? 'Assigned'}`)}</Badge>
-            ),
-        }
-      : { key: 'subs', header: t('col.submissions'), render: (h) => fmt.number(h.submissionsCount) },
-    { key: 'score', header: t('col.score'), render: (h) => `${h.score ?? t('common.dash')} / ${h.maxScore}` },
-  ];
-  return <DataTable data={data} columns={withActions(columns, t('col.actions'), actions)} keyExtractor={(h) => h.id} empty={empty} toolbarExtra={toolbarExtra} />;
-};
-
-export const ExamsTable: React.FC<TableProps<ExamRecord> & { studentView?: boolean }> = ({ data, empty, studentView, actions, toolbarExtra }) => {
-  const { t, tx, fmt } = useLanguage();
-  const columns: Column<ExamRecord>[] = [
-    { key: 'title', header: t('col.exam'), render: (e) => <span className="font-medium">{e.title}</span> },
-    { key: 'course', header: t('col.course'), render: (e) => e.courseTitle },
-    { key: 'group', header: t('col.group'), render: (e) => e.groupName ?? t('common.dash') },
-    { key: 'type', header: t('col.type'), render: (e) => tx(`enum.exam.${e.type}`) },
-    { key: 'date', header: t('col.scheduled'), render: (e) => fmt.dateTime(e.scheduledAt) },
-    ...(studentView
-      ? [{
-          key: 'result',
-          header: t('col.result'),
-          render: (e: ExamRecord) =>
-            e.percentage != null ? <Badge variant={e.isPassed ? 'emerald' : 'rose'}>{Math.round(e.percentage)}%</Badge> : t('common.dash'),
-        }]
-      : [{ key: 'results', header: t('col.results'), render: (e: ExamRecord) => e.resultsCount }]),
-  ];
-  return <DataTable data={data} columns={withActions(columns, t('col.actions'), actions)} keyExtractor={(e) => e.id} empty={empty} toolbarExtra={toolbarExtra} />;
-};
 
 export const paymentStatusVariant = (status: string, daysOverdue = 0): 'emerald' | 'amber' | 'rose' =>
   status === 'Paid' ? 'emerald' : status === 'Overdue' || daysOverdue > 0 ? 'rose' : 'amber';
@@ -87,7 +42,6 @@ export const PaymentsTable: React.FC<
           t('common.dash')
         ),
     },
-    { key: 'course', header: t('col.course'), render: (p) => <div><p>{p.courseTitle}</p>{p.groupName && <p className="text-xs text-slate-500">{p.groupName}</p>}</div> },
     { key: 'billed', header: t('col.billed'), render: (p) => fmt.currency(p.totalCoursePrice) },
     { key: 'paid', header: t('col.paid'), render: (p) => fmt.currency(p.paidAmount) },
     {
@@ -121,7 +75,7 @@ export const PaymentsTable: React.FC<
       columns={columns}
       keyExtractor={(p) => p.id}
       searchPlaceholder={showStudent ? t('admin.payments.search') : undefined}
-      searchFilter={showStudent ? (p, q) => p.studentName.toLowerCase().includes(q) || p.receiptNumber.toLowerCase().includes(q) || (p.groupName ?? '').toLowerCase().includes(q) : undefined}
+      searchFilter={showStudent ? (p, q) => p.studentName.toLowerCase().includes(q) || p.receiptNumber.toLowerCase().includes(q) : undefined}
       toolbarExtra={toolbarExtra}
       empty={empty}
     />

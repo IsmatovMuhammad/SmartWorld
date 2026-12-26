@@ -1,10 +1,11 @@
 import React from 'react';
-import { BookOpen, DollarSign, FolderKanban, GraduationCap, Users } from 'lucide-react';
+import { DollarSign, GraduationCap, TrendingUp } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { adminApi } from '../../lib/api';
 import { useApi } from '../../lib/useApi';
 import { StatCard } from '../../components/ui/StatCard';
 import { AsyncView, PageHeader } from '../../components/ui/PageParts';
+import { PendingTopUpsNotice } from '../../components/records/PendingTopUpsNotice';
 import { FinanceChart } from '../../components/records/FinanceChart';
 
 export const AdminDashboardPage: React.FC = () => {
@@ -16,16 +17,12 @@ export const AdminDashboardPage: React.FC = () => {
       <AsyncView state={state}>
         {(d) => (
           <>
+            <PendingTopUpsNotice count={d.finance.pendingTopUps} />
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard title={t('stat.students')} value={fmt.number(d.studentsCount)} icon={<GraduationCap className="h-5 w-5" />} />
-              <StatCard title={t('stat.teachers')} value={fmt.number(d.teachersCount)} icon={<Users className="h-5 w-5" />} accent="sky" />
-              <StatCard title={t('stat.groups')} value={fmt.number(d.groupsCount)} icon={<FolderKanban className="h-5 w-5" />} accent="emerald" />
-              <StatCard title={t('stat.courses')} value={fmt.number(d.coursesCount)} icon={<BookOpen className="h-5 w-5" />} accent="amber" />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-3">
               <StatCard title={t('finance.revenue')} value={fmt.currency(d.finance.totalRevenue)} icon={<DollarSign className="h-5 w-5" />} accent="emerald" />
               <StatCard title={t('finance.expenses')} value={fmt.currency(d.finance.totalExpenses)} icon={<DollarSign className="h-5 w-5" />} accent="rose" />
-              <StatCard title={t('finance.debt')} value={fmt.currency(d.finance.outstandingDebt)} icon={<DollarSign className="h-5 w-5" />} accent="amber" />
+              <StatCard title={t('finance.netProfit')} value={fmt.currency(d.finance.netProfit)} icon={<TrendingUp className="h-5 w-5" />} accent="sky" />
             </div>
             <FinanceChart data={d.finance.monthly} />
           </>

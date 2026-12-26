@@ -1,22 +1,41 @@
 import React, { useState } from 'react';
-import { Lock, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Lock, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import type { TranslationKey } from '../../i18n';
-import type { CourseSection, LessonCourseDetail } from '../../types';
+import type { AiCommand } from '../../lib/aiCommands';
+import { hasCode } from '../../lib/courseCategories';
+import type { CourseCategory, CourseSection, LessonCourseDetail } from '../../types';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Modal } from '../ui/Modal';
 import { shade } from './LessonCourseParts';
 
-/** Section names offered with one tap when adding a section; the admin can type any other. */
-const SECTION_SUGGESTIONS: TranslationKey[] = [
-  'lessonCourses.sectionLecture',
-  'lessonCourses.sectionLesson',
-  'lessonCourses.sectionPractice',
-];
+interface SectionSuggestion {
+  key: TranslationKey;
+  isAiPractice?: boolean;
+}
+
+const LECTURE: SectionSuggestion = { key: 'lessonCourses.sectionLecture' };
+const LESSON: SectionSuggestion = { key: 'lessonCourses.sectionLesson' };
+
+/** Section names offered with one tap when adding a section, the same for every subject outside programming; the admin can type any other. */
+const suggestionsFor = (category: CourseCategory): SectionSuggestion[] => {
+  if (hasCode(category)) return [LECTURE, LESSON, { key: 'lessonCourses.sectionAiPractice', isAiPractice: true }];
+  return [LECTURE, LESSON, { key: 'lessonCourses.sectionTests' }];
+};
 
 /** A lecture section ("Lecture", "Лекция", "Лексия"…): only there a lesson gets an AI voice-over. */
 export const isLectureSection = (title: string) => /lectur|лекци|лексия|лексияҳо/i.test(title.trim());
+
+/** The "Практика с AI" section: only its lessons have the example that the AI writes and explains. */
+export const isAiPracticeSection = (section: CourseSection) => section.isAiPractice && !isLectureSection(section.title);
+
+/** Where the assistant's order puts its result; undefined for a voice-over, which stays in the lecture, or when the course has no such section. */
+export const sectionFor = (command: AiCommand, course: LessonCourseDetail): CourseSection | undefined => {
+  if (command === 'practice') return course.sections.find(isAiPracticeSection);
+  if (command === 'lesson') return course.sections.find((s) => !isLectureSection(s.title) && !isAiPracticeSection(s));
+  return undefined;
+};
 
 /** The section a student should see first: the one with their next lesson, else the first. */
 export function startSectionId(course: LessonCourseDetail): string | null {
@@ -96,7 +115,15 @@ export const SectionHeader: React.FC<{ section: CourseSection; onRename: () => v
   const { t } = useLanguage();
   return (
     <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 dark:border-[#232D52] dark:bg-[#141C36]">
-      <p className="truncate text-lg font-extrabold text-slate-800 dark:text-white">{section.title}</p>
+      <div className="min-w-0">
+        <p className="truncate text-lg font-extrabold text-slate-800 dark:text-white">{section.title}</p>
+        {section.isAiPractice && (
+          <p className="flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400">
+            <Sparkles className="h-3.5 w-3.5" />
+            {t('lessonCourses.isAiPractice')}
+          </p>
+        )}
+      </div>
       <div className="flex shrink-0 gap-1">
         <button
           type="button"
@@ -121,42 +148,60 @@ export const SectionHeader: React.FC<{ section: CourseSection; onRename: () => v
   );
 };
 
-/** Name a new section, or rename one. Offers "Лекция", "Урок", "Практика" with one tap. */
+/** Name a new section, or rename one. Offers the usual names for the category of the course with one tap. */
 export const SectionNameModal: React.FC<{
   open: boolean;
+  category: CourseCategory;
   initial: string;
+  initialIsAiPractice: boolean;
   editing: boolean;
   saving: boolean;
-  onSubmit: (title: string) => void;
+  onSubmit: (title: string, isAiPractice: boolean) => void;
   onClose: () => void;
-}> = ({ open, initial, editing, saving, onSubmit, onClose }) => {
+}> = ({ open, category, initial, initialIsAiPractice, editing, saving, onSubmit, onClose }) => {
   const { t } = useLanguage();
   const [title, setTitle] = useState(initial);
+  const [isAiPractice, setIsAiPractice] = useState(initialIsAiPractice);
   React.useEffect(() => {
-    if (open) setTitle(initial);
-  }, [open, initial]);
+    if (!open) return;
+    setTitle(initial);
+    setIsAiPractice(initialIsAiPractice);
+  }, [open, initial, initialIsAiPractice]);
   return (
     <Modal open={open} onClose={onClose} title={editing ? t('lessonCourses.renameSection') : t('lessonCourses.addSection')} maxWidth="sm">
       <form
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          if (title.trim()) onSubmit(title.trim());
+          if (title.trim()) onSubmit(title.trim(), isAiPractice);
         }}
       >
         <Input label={t('lessonCourses.sectionName')} value={title} maxLength={80} required autoFocus onChange={(e) => setTitle(e.target.value)} />
         <div className="flex flex-wrap gap-2">
-          {SECTION_SUGGESTIONS.map((key) => (
+          {suggestionsFor(category).map(({ key, isAiPractice: ai = false }) => (
             <button
               key={key}
               type="button"
-              onClick={() => setTitle(t(key))}
+              onClick={() => {
+                setTitle(t(key));
+                setIsAiPractice(ai);
+              }}
               className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-bold text-slate-600 hover:border-indigo-300 hover:text-indigo-700 dark:border-[#2C3866] dark:bg-[#0F1530] dark:text-slate-300 dark:hover:text-white"
             >
               {t(key)}
             </button>
           ))}
         </div>
+        {/* An old section that has it keeps the box, so it can be turned off. */}
+        {(hasCode(category) || initialIsAiPractice) && <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200">
+          <input
+            type="checkbox"
+            checked={isAiPractice}
+            onChange={(e) => setIsAiPractice(e.target.checked)}
+            className="h-4 w-4 shrink-0 accent-indigo-600"
+          />
+          {t('lessonCourses.isAiPractice')}
+        </label>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
             {t('common.cancel')}

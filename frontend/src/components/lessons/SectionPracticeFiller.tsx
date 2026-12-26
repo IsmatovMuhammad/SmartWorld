@@ -4,8 +4,11 @@ import { useLanguage } from '../../context/LanguageContext';
 import { adminApi } from '../../lib/api';
 import { extractApiError } from '../../lib/axios';
 import { writePractice } from '../../lib/practiceWriter';
-import type { AiLanguage, CourseSection, LessonCourseDetail } from '../../types';
-import { AiLanguageSwitch } from '../../pages/admin/AdminAiAssistantPage';
+import { useInstalledLanguages } from '../../lib/useInstalledLanguages';
+import { hasCode } from '../../lib/courseCategories';
+import type { ContentLanguage, CourseCategory, CourseSection, LessonCourseDetail } from '../../types';
+import { AiLanguageSwitch, CONTENT_LANGUAGES } from '../../pages/admin/AdminAiAssistantPage';
+import { CodeRunnerWarning } from './CodeRunnerWarning';
 
 const TASKS_PER_LESSON = 3;
 
@@ -15,14 +18,16 @@ const TASKS_PER_LESSON = 3;
  * its tasks are ready, so closing the page midway keeps what is done).
  */
 export const SectionPracticeFiller: React.FC<{
+  category: CourseCategory;
   section: CourseSection;
   onChanged: (course: LessonCourseDetail) => void;
-}> = ({ section, onChanged }) => {
+}> = ({ category, section, onChanged }) => {
   const { t } = useLanguage();
   const [running, setRunning] = useState(false);
-  const [language, setLanguage] = useState<AiLanguage>('ru');
+  const [language, setLanguage] = useState<ContentLanguage>('ru');
   const [log, setLog] = useState<{ ok?: boolean; text: string }[]>([]);
   const empty = section.lessons.filter((l) => l.exercises.length === 0);
+  const runner = useInstalledLanguages(hasCode(category) && empty.length > 0);
 
   if (!running && log.length === 0 && empty.length === 0) return null;
 
@@ -72,6 +77,7 @@ export const SectionPracticeFiller: React.FC<{
           </div>
         </div>
       )}
+      {hasCode(category) && !running && empty.length > 0 && <CodeRunnerWarning runner={runner} />}
       <div className="flex flex-wrap items-center gap-3">
         {empty.length > 0 && (
           <button
@@ -84,7 +90,7 @@ export const SectionPracticeFiller: React.FC<{
             {running ? t('practice.fill.running') : t('practice.fill.button', { n: empty.length })}
           </button>
         )}
-        {!running && empty.length > 0 && <AiLanguageSwitch value={language} onChange={setLanguage} />}
+        {!running && empty.length > 0 && <AiLanguageSwitch languages={CONTENT_LANGUAGES} value={language} onChange={setLanguage} />}
         {!running && log.length > 0 && (
           <button type="button" onClick={() => setLog([])} className="text-xs font-bold text-slate-500 hover:text-slate-700 dark:text-slate-400">
             {t('practice.fill.hideLog')}

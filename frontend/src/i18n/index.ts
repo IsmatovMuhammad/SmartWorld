@@ -16,6 +16,9 @@ export const LANGUAGES: Array<{ code: LanguageCode; label: string; short: string
   { code: 'tg', label: 'Тоҷикӣ', short: 'TJ', serverValue: 3 },
 ];
 
+/** The language before the user picks one: most students speak Tajik. */
+export const DEFAULT_LANGUAGE: LanguageCode = 'tg';
+
 export const LANG_STORAGE_KEY = 'smartworld_lang';
 
 /** Locale used for numbers and money. Tajik uses the same separators as Russian (1 234,5). */
@@ -35,7 +38,7 @@ export function languageFromServer(value: number | undefined | null): LanguageCo
 }
 
 // The active language, readable outside React (e.g. by the API error helper).
-let currentLanguage: LanguageCode = readStoredLanguage() ?? 'en';
+let currentLanguage: LanguageCode = readStoredLanguage() ?? DEFAULT_LANGUAGE;
 export const getLanguage = (): LanguageCode => currentLanguage;
 export const setCurrentLanguage = (lang: LanguageCode) => {
   currentLanguage = lang;

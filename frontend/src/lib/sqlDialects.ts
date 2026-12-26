@@ -15,6 +15,8 @@ export const SQL_DIALECTS: { id: SqlDialect; name: string; native: boolean }[] =
   { id: 'oracle', name: 'Oracle', native: false },
 ];
 
+export const isSqlDialect = (d: string): d is SqlDialect => SQL_DIALECTS.some((x) => x.id === d);
+
 export const dialectName = (d: string) => SQL_DIALECTS.find((x) => x.id === d)?.name ?? 'PostgreSQL';
 
 /** Functions of the other dialects, kept in their own schema so they never show among the practice tables. */

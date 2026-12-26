@@ -143,6 +143,16 @@ const LessonPlayer: React.FC<{ level: PathLevelDetail }> = ({ level }) => {
   const [elapsed, setElapsed] = useState(0);
   const [result, setResult] = useState<PathLevelResult | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  /** Sends the finished level; when it fails, the result screen offers to send it again. */
+  const saveResult = useCallback(() => {
+    setResult(null);
+    setSaveError(null);
+    studentApi
+      .completePathLevel(level.id, mistakes)
+      .then(setResult)
+      .catch((err) => setSaveError(extractApiError(err)));
+  }, [level.id, mistakes]);
+
   // On the result screen the leopard cheers once, then keeps dancing.
   const [cheer, setCheer] = useState<MascotState>('victory');
 
@@ -187,12 +197,7 @@ const LessonPlayer: React.FC<{ level: PathLevelDetail }> = ({ level }) => {
       return;
     }
     if (pos + 1 >= queue.length) {
-      setResult(null);
-      setSaveError(null);
-      studentApi
-        .completePathLevel(level.id, mistakes)
-        .then(setResult)
-        .catch((err) => setSaveError(extractApiError(err)));
+      saveResult();
       setElapsed(Math.round((Date.now() - startedAt.current) / 1000));
       setScreen('finished');
       playSound('finish');
@@ -201,7 +206,7 @@ const LessonPlayer: React.FC<{ level: PathLevelDetail }> = ({ level }) => {
     setPos((p) => p + 1);
     setValue(null);
     setPhase('answer');
-  }, [hearts, level.id, mistakes, phase, pos, queue.length]);
+  }, [hearts, phase, pos, queue.length, saveResult]);
 
   const restart = () => {
     setQueue(level.exercises.map((_, i) => i));
@@ -255,7 +260,14 @@ const LessonPlayer: React.FC<{ level: PathLevelDetail }> = ({ level }) => {
               {t('path.unlockedNew', { n: result.newlyUnlockedLevelIds.length })}
             </p>
           )}
-          {saveError && <p className="mt-4 max-w-md rounded-2xl bg-[#FFE4E6] px-4 py-2 text-sm font-bold text-[#E11D48]">{saveError}</p>}
+          {saveError && (
+            <div className="mt-4 max-w-md rounded-2xl bg-[#FFE4E6] px-4 py-2 text-sm font-bold text-[#E11D48]">
+              <p>{saveError}</p>
+              <button type="button" onClick={saveResult} className="mt-1 underline">
+                {t('path.retry')}
+              </button>
+            </div>
+          )}
           <div className="mt-8 grid w-full max-w-md grid-cols-3 gap-3">
             {stats.map((s) => (
               <div key={s.label} className="overflow-hidden rounded-2xl border-2" style={{ borderColor: s.color, backgroundColor: s.color }}>

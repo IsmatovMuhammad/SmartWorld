@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Bot, CheckCircle2, ChevronDown, ChevronRight, Code2, Database, Eye, EyeOff, Lightbulb, Loader2, Table2, XCircle } from 'lucide-react';
+import { Bot, CheckCircle2, ChevronDown, ChevronRight, Code2, Database, Lightbulb, Loader2, Table2, XCircle } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import type { RunOutcome, TableInfo } from '../../lib/runners';
 import type { SqlResult } from '../../lib/sql';
@@ -17,8 +17,15 @@ export interface WorkbenchProps {
   onDraft: (text: string) => void;
   /** Task buttons (1, 2, 3…). */
   nav: React.ReactNode;
+  /** TJ / RU / EN for the text of the task. */
+  languageSwitch: React.ReactNode;
   /** Shown once every task is solved. */
   footer: React.ReactNode;
+  /** The place in the window's header where the workbench puts its menu. */
+  menuSlot: HTMLElement | null;
+  onNext?: () => void;
+  onPrevious?: () => void;
+  onClose: () => void;
 }
 
 const cellText = (v: unknown): string => {
@@ -101,13 +108,13 @@ export const DifficultyBadge: React.FC<{ level: number }> = ({ level }) => {
 /** "Верно!" or what is wrong, with the line of the error first. */
 export const Verdict: React.FC<{ session: PracticeSession }> = ({ session }) => {
   const { t } = useLanguage();
-  const { outcome, difference, correct, playground } = session;
+  const { outcome, difference, correct } = session;
   if (!outcome) return null;
   if (correct)
     return (
       <div className="flex items-center gap-2 rounded-xl bg-emerald-500/15 px-4 py-2.5 text-sm font-bold text-emerald-300">
         <CheckCircle2 className="h-5 w-5 shrink-0" />
-        {playground ? t('practice.playground.ran') : t('practice.correct')}
+        {t('practice.correct')}
       </div>
     );
   const text = !outcome.ok ? describeError(outcome, t) : difference ? describeDifference(difference, t) : '';
@@ -142,7 +149,7 @@ export const TutorCard: React.FC<{ session: PracticeSession; onJump?: (line: num
           {t('practice.tutor.thinking')}
         </p>
       ) : tutor.state === 'failed' ? (
-        <p className="text-sm text-slate-400">{t('practice.tutor.failed')}</p>
+        <p className="text-sm text-slate-400">{tutor.limited ? tutor.text : t('practice.tutor.failed')}</p>
       ) : (
         <p className="whitespace-pre-wrap text-sm leading-relaxed text-indigo-50">{tutor.text}</p>
       )}
@@ -150,48 +157,43 @@ export const TutorCard: React.FC<{ session: PracticeSession; onJump?: (line: num
   );
 };
 
-/** The task text with "Подсказка" and "Показать решение". */
-export const TaskCard: React.FC<{ task: LessonExercise; solved: boolean; broken: boolean; onUseSolution: () => void }> = ({ task, solved, broken, onUseSolution }) => {
+/** The task text with "Подсказка". The model solution is not shown to the student. */
+export const TaskCard: React.FC<{
+  task: LessonExercise;
+  solved: boolean;
+  broken: boolean;
+  /** Is the hint open? The Help menu opens it too, so the workbench keeps it. */
+  hint: boolean;
+  onHint: (open: boolean) => void;
+  languageSwitch: React.ReactNode;
+}> = ({ task, solved, broken, hint, onHint, languageSwitch }) => {
   const { t } = useLanguage();
-  const [hint, setHint] = useState(false);
-  const [solution, setSolution] = useState(false);
   const sql = task.kind === 'sql';
   return (
     <>
-      <div className={`${panel} p-4`}>
+      <div>
         <div className="mb-2 flex flex-wrap items-center gap-1.5">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-slate-300">
             {sql ? <Database className="h-3 w-3" /> : <Code2 className="h-3 w-3" />}
-            {sql ? `SQL · ${languageLabel(task.codeLanguage || 'postgresql')}` : languageLabel(task.codeLanguage)}
+            {sql ? `SQL · ${languageLabel(task.codeLanguage || 'postgresql')}` : task.kind === 'text' ? t('practice.kindText') : languageLabel(task.codeLanguage)}
           </span>
           <DifficultyBadge level={task.difficulty} />
           {solved && <CheckCircle2 className="h-4 w-4 text-emerald-400" />}
         </div>
+        {languageSwitch}
         <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-slate-100">{task.prompt}</p>
         {sql && task.codeLanguage && task.codeLanguage !== 'postgresql' && (
           <p className="mt-2 text-[11px] text-slate-500">{t('practice.dialectNote', { name: languageLabel(task.codeLanguage) })}</p>
         )}
         {broken && <p className="mt-3 text-sm text-rose-300">{t('practice.brokenTask')}</p>}
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" onClick={() => setHint((v) => !v)} className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 py-2.5 text-xs font-bold text-slate-200 hover:bg-white/15">
+      <div>
+        <button type="button" onClick={() => onHint(!hint)} className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 py-2.5 text-xs font-bold text-slate-200 hover:bg-white/15">
           <Lightbulb className="h-4 w-4" />
           {t('practice.hint')}
         </button>
-        <button type="button" onClick={() => setSolution((v) => !v)} className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 py-2.5 text-xs font-bold text-slate-200 hover:bg-white/15">
-          {solution ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          {solution ? t('practice.sql.hideSolution') : t('practice.sql.solution')}
-        </button>
       </div>
       {hint && <p className="rounded-xl bg-amber-400/10 p-3 text-sm text-amber-200">💡 {task.hint || t('practice.noHint')}</p>}
-      {solution && (
-        <div className="rounded-xl bg-black/50 p-3">
-          <pre className="max-h-64 overflow-auto whitespace-pre font-mono text-[13px] text-sky-200">{task.solution}</pre>
-          <button type="button" onClick={onUseSolution} className="mt-2 text-[11px] font-bold text-indigo-300 hover:text-indigo-200">
-            {t('practice.sql.useSolution')}
-          </button>
-        </div>
-      )}
     </>
   );
 };

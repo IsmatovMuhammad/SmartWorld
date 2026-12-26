@@ -2,57 +2,40 @@ import { api } from './axios';
 import type {
   AdminDashboard,
   AiChatMessage,
+  AiConversation,
+  AiConversationDetail,
   AiLanguage,
+  ContentLanguage,
   AiExplanation,
+  TaskTranslation,
   AiLessonDraft,
   GenerateExercisesPayload,
   AiStatus,
   GenerateLessonsPayload,
+  IncludedCourse,
   ApiResponse,
   AuditLogRecord,
   Branch,
   BranchPayload,
-  CoinTransaction,
-  CoinWallet,
   DebtorRecord,
   PaymentTransactionRecord,
   RecordPaymentPayload,
   StudentPaymentResult,
-  Course,
-  CoursePayload,
   CreateUserPayload,
-  ExamRecord,
   ExpenseRecord,
   FinanceSummary,
-  Group,
-  GroupPayload,
-  HomeworkRecord,
   ManagedUser,
   PaymentRecord,
-  StudentCourse,
   StudentDashboard,
-  StudentLookup,
   StudentProfile,
-  StudentJournal,
   StudentProgress,
   SuperAdminOverview,
-  StudentCoins,
-  SystemSettingRecord,
+  StudentBalance,
   SystemUser,
-  TeacherDashboard,
   UpdateUserPayload,
-  GroupJournal,
-  JournalWeek,
-  JournalWeekPayload,
   LearningPath,
   PathLevelDetail,
   PathLevelResult,
-  HomeworkPayload,
-  HomeworkSubmission,
-  HomeworkSubmissions,
-  ExamPayload,
-  ExamResults,
-  SaveExamResultsPayload,
   ExpensePayload,
   WordsProgressDto,
   LeoStoredMessage,
@@ -61,8 +44,11 @@ import type {
   LessonCourse,
   LessonCourseDetail,
   LessonCoursePayload,
+  TopUp,
+  TopUpPage,
   CourseLessonPayload,
   LessonExercise,
+  LessonExample,
 } from '../types';
 
 async function get<T>(url: string, params?: Record<string, string>): Promise<T> {
@@ -91,11 +77,6 @@ export const superAdminApi = {
   deleteAdmin: (id: string) => del(`/superadmin/admins/${id}`),
   users: () => get<SystemUser[]>('/superadmin/users'),
   auditLogs: () => get<AuditLogRecord[]>('/superadmin/audit-logs'),
-  settings: () => get<SystemSettingRecord[]>('/superadmin/settings'),
-  updateSetting: (id: string, value: string) => put<SystemSettingRecord>(`/superadmin/settings/${id}`, { value }),
-  studentCoins: (q: string, field: 'firstName' | 'lastName' | 'email') =>
-    get<StudentCoins[]>(`/superadmin/coins?field=${field}&q=${encodeURIComponent(q)}`),
-  resetCoins: (studentId: string) => post<StudentCoins>(`/superadmin/coins/${studentId}/reset`, {}),
 };
 
 export const branchApi = {
@@ -112,29 +93,14 @@ export const adminApi = {
   createStudent: (p: CreateUserPayload) => post<ManagedUser>('/admin/students', p),
   updateStudent: (id: string, p: UpdateUserPayload) => put<ManagedUser>(`/admin/students/${id}`, p),
   deleteStudent: (id: string) => del(`/admin/students/${id}`),
-  teachers: () => get<ManagedUser[]>('/admin/teachers'),
-  createTeacher: (p: CreateUserPayload) => post<ManagedUser>('/admin/teachers', p),
-  updateTeacher: (id: string, p: UpdateUserPayload) => put<ManagedUser>(`/admin/teachers/${id}`, p),
-  deleteTeacher: (id: string) => del(`/admin/teachers/${id}`),
-  courses: () => get<Course[]>('/admin/courses'),
-  createCourse: (p: CoursePayload) => post<Course>('/admin/courses', p),
-  updateCourse: (id: string, p: CoursePayload) => put<Course>(`/admin/courses/${id}`, p),
-  deleteCourse: (id: string) => del(`/admin/courses/${id}`),
-  addLevel: (courseId: string, title?: string) => post<Course>(`/admin/courses/${courseId}/levels`, { title }),
-  updateLevel: (levelId: string, title?: string) => put<Course>(`/admin/levels/${levelId}`, { title }),
-  deleteLevel: (levelId: string) => del<Course>(`/admin/levels/${levelId}`),
-  reorderLevels: (courseId: string, levelIds: string[]) => put<Course>(`/admin/courses/${courseId}/levels/order`, { levelIds }),
-  groups: () => get<Group[]>('/admin/groups'),
-  createGroup: (p: GroupPayload) => post<Group>('/admin/groups', p),
-  updateGroup: (id: string, p: GroupPayload) => put<Group>(`/admin/groups/${id}`, p),
-  deleteGroup: (id: string) => del(`/admin/groups/${id}`),
-  addMember: (groupId: string, studentId: string) => post<Group>(`/admin/groups/${groupId}/students`, { studentId }),
-  removeMember: (groupId: string, studentId: string) => del<Group>(`/admin/groups/${groupId}/students/${studentId}`),
   payments: (studentId?: string) => get<PaymentRecord[]>('/admin/payments', studentId ? { studentId } : undefined),
   debtors: () => get<DebtorRecord[]>('/admin/debtors'),
   paymentTransactions: () => get<PaymentTransactionRecord[]>('/admin/payments/transactions'),
   payInvoice: (paymentId: string, p: RecordPaymentPayload) => post<PaymentRecord>(`/admin/payments/${paymentId}/pay`, p),
   payStudent: (studentId: string, p: RecordPaymentPayload) => post<StudentPaymentResult>(`/admin/students/${studentId}/pay`, p),
+  topUps: () => get<TopUp[]>('/admin/top-ups'),
+  approveTopUp: (id: string, receivedAmount: number) => post<TopUp[]>(`/admin/top-ups/${id}/approve`, { receivedAmount }),
+  rejectTopUp: (id: string, reason?: string) => post<TopUp[]>(`/admin/top-ups/${id}/reject`, { reason }),
   expenses: () => get<ExpenseRecord[]>('/admin/expenses'),
   createExpense: (p: ExpensePayload) => post<ExpenseRecord>('/admin/expenses', p),
   updateExpense: (id: string, p: ExpensePayload) => put<ExpenseRecord>(`/admin/expenses/${id}`, p),
@@ -143,9 +109,19 @@ export const adminApi = {
   lessonCourse: (id: string) => get<LessonCourseDetail>(`/admin/lesson-courses/${id}`),
   createLessonCourse: (p: LessonCoursePayload) => post<LessonCourse>('/admin/lesson-courses', p),
   updateLessonCourse: (id: string, p: LessonCoursePayload) => put<LessonCourse>(`/admin/lesson-courses/${id}`, p),
+  setCoursePublished: (id: string, isPublished: boolean) => put<{ id: string; isPublished: boolean }>(`/admin/lesson-courses/${id}/published`, { isPublished }),
+  reorderLessonCourses: (ids: string[]) => put<LessonCourse[]>('/admin/lesson-courses/order', { ids }),
   deleteLessonCourse: (id: string) => del(`/admin/lesson-courses/${id}`),
-  addCourseSection: (courseId: string, title: string) => post<LessonCourseDetail>(`/admin/lesson-courses/${courseId}/sections`, { title }),
-  updateCourseSection: (sectionId: string, title: string) => put<LessonCourseDetail>(`/admin/lesson-courses/sections/${sectionId}`, { title }),
+  courseIncludes: (courseId: string) => get<IncludedCourse[]>(`/admin/lesson-courses/${courseId}/includes`),
+  addCourseInclude: (courseId: string, childId: string, title: string) =>
+    post<IncludedCourse[]>(`/admin/lesson-courses/${courseId}/includes`, { courseId: childId, title }),
+  renameCourseInclude: (includeId: string, title: string) => put<IncludedCourse[]>(`/admin/lesson-courses/includes/${includeId}`, { title }),
+  reorderCourseIncludes: (courseId: string, ids: string[]) => put<IncludedCourse[]>(`/admin/lesson-courses/${courseId}/includes/order`, { ids }),
+  /** price: null takes the discount away. */
+  setBundlePrice: (courseId: string, price: number | null) => put<LessonCourseDetail>(`/admin/lesson-courses/${courseId}/bundle-price`, { price }),
+  removeCourseInclude: (includeId: string) => del<IncludedCourse[]>(`/admin/lesson-courses/includes/${includeId}`),
+  addCourseSection: (courseId: string, title: string, isAiPractice: boolean) => post<LessonCourseDetail>(`/admin/lesson-courses/${courseId}/sections`, { title, isAiPractice }),
+  updateCourseSection: (sectionId: string, title: string, isAiPractice: boolean) => put<LessonCourseDetail>(`/admin/lesson-courses/sections/${sectionId}`, { title, isAiPractice }),
   deleteCourseSection: (sectionId: string) => del<LessonCourseDetail>(`/admin/lesson-courses/sections/${sectionId}`),
   addCourseLesson: (sectionId: string, p: CourseLessonPayload) => post<LessonCourseDetail>(`/admin/lesson-courses/sections/${sectionId}/lessons`, p),
   updateCourseLesson: (lessonId: string, p: CourseLessonPayload) => put<LessonCourseDetail>(`/admin/lesson-courses/lessons/${lessonId}`, p),
@@ -182,48 +158,14 @@ export const lessonFilesApi = {
   courseImage: async (courseId: string) => (await api.get<Blob>(`/lesson-course-images/${courseId}`, { responseType: 'blob', timeout: 0 })).data,
 };
 
-export const teacherApi = {
-  dashboard: () => get<TeacherDashboard>('/teacher/dashboard'),
-  groups: () => get<Group[]>('/teacher/groups'),
-  journal: (groupId: string) => get<GroupJournal>(`/teacher/groups/${groupId}/journal`),
-  journalWeek: (groupId: string, week?: number) => get<JournalWeek>(`/teacher/groups/${groupId}/journal/${week ?? 'current'}`),
-  saveJournalWeek: (groupId: string, week: number, p: JournalWeekPayload) => put<JournalWeek>(`/teacher/groups/${groupId}/journal/${week}`, p),
-  group: (id: string) => get<Group>(`/teacher/groups/${id}`),
-  addMember: (groupId: string, studentId: string) => post<Group>(`/teacher/groups/${groupId}/students`, { studentId }),
-  removeMember: (groupId: string, studentId: string) => del<Group>(`/teacher/groups/${groupId}/students/${studentId}`),
-  students: () => get<StudentProfile[]>('/teacher/students'),
-  student: (id: string) => get<StudentProfile>(`/teacher/students/${id}`),
-  searchStudents: (q: string) => get<StudentLookup[]>('/teacher/students/search', { q }),
-  homework: () => get<HomeworkRecord[]>('/teacher/homework'),
-  createHomework: (p: HomeworkPayload) => post<HomeworkRecord>('/teacher/homework', p),
-  updateHomework: (id: string, p: HomeworkPayload) => put<HomeworkRecord>(`/teacher/homework/${id}`, p),
-  deleteHomework: (id: string) => del(`/teacher/homework/${id}`),
-  homeworkSubmissions: (id: string) => get<HomeworkSubmissions>(`/teacher/homework/${id}/submissions`),
-  gradeSubmission: (submissionId: string, score: number, feedback?: string) =>
-    put<HomeworkSubmission>(`/teacher/homework/submissions/${submissionId}/grade`, { score, feedback }),
-  exams: () => get<ExamRecord[]>('/teacher/exams'),
-  createExam: (p: ExamPayload) => post<ExamRecord>('/teacher/exams', p),
-  updateExam: (id: string, p: ExamPayload) => put<ExamRecord>(`/teacher/exams/${id}`, p),
-  deleteExam: (id: string) => del(`/teacher/exams/${id}`),
-  examResults: (id: string) => get<ExamResults>(`/teacher/exams/${id}/results`),
-  saveExamResults: (id: string, p: SaveExamResultsPayload) => put<ExamResults>(`/teacher/exams/${id}/results`, p),
-};
-
 export const studentApi = {
   dashboard: () => get<StudentDashboard>('/student/dashboard'),
   activity: (period: ActivityPeriod) => get<StudentActivity>('/student/activity', { period }),
   progress: () => get<StudentProgress>('/student/progress'),
-  journal: () => get<StudentJournal>('/student/journal'),
-  courses: () => get<StudentCourse[]>('/student/courses'),
-  coins: () => get<CoinTransaction[]>('/student/coins'),
-  wallet: () => get<CoinWallet>('/student/coins/wallet'),
-  convertCoins: (coins?: number) => post<CoinWallet>('/student/coins/convert', { coins }),
+  balance: () => get<StudentBalance>('/student/balance'),
   payments: () => get<PaymentRecord[]>('/student/payments'),
-  homework: () => get<HomeworkRecord[]>('/student/homework'),
-  submitHomework: (id: string, answerText: string) => post<HomeworkRecord>(`/student/homework/${id}/submit`, { answerText }),
-  submitHomeworkLevel: (id: string, levelId: string, answers: Record<string, string>) =>
-    post<HomeworkRecord>(`/student/homework/${id}/levels/${levelId}/submit`, { answers }),
-  exams: () => get<ExamRecord[]>('/student/exams'),
+  topUps: () => get<TopUpPage>('/student/top-ups'),
+  createTopUp: (p: { amount: number; transactionNumber: string }) => post<TopUpPage>('/student/top-ups', p),
   words: () => get<WordsProgressDto>('/student/words'),
   answerWord: (word: string, known: boolean, today: string) => post<WordsProgressDto>('/student/words/answer', { word, known, today }),
   importWords: (progress: WordsProgressDto) => post<WordsProgressDto>('/student/words/import', progress),
@@ -235,26 +177,61 @@ export const studentApi = {
   completePathLevel: (id: number, mistakes: number) => post<PathLevelResult>(`/student/path/levels/${id}/complete`, { mistakes }),
   lessonCourses: () => get<LessonCourse[]>('/student/lesson-courses'),
   lessonCourse: (id: string) => get<LessonCourseDetail>(`/student/lesson-courses/${id}`),
-  completeCourseLesson: (lessonId: string) => post<LessonCourseDetail>(`/student/lesson-courses/lessons/${lessonId}/complete`),
+  courseIncludes: (courseId: string) => get<IncludedCourse[]>(`/student/lesson-courses/${courseId}/includes`),
+  /** price: what the student saw and agreed to; the server takes it from the balance once. */
+  enrollInCourse: (courseId: string, price: number) => post<LessonCourseDetail>(`/student/lesson-courses/${courseId}/enroll`, { price }),
+  /** Buys the course and all the courses inside it for the lower price. */
+  buyBundle: (courseId: string, price: number) => post<LessonCourseDetail>(`/student/lesson-courses/${courseId}/bundle`, { price }),
+  completeCourseLesson: (lessonId: string, stars = 0) => post<LessonCourseDetail>(`/student/lesson-courses/lessons/${lessonId}/complete`, { stars }),
 };
 
 
 /** Any signed-in student: the AI tutor that explains a wrong attempt in the lesson practice. */
+/** Programs in the languages the browser cannot run; the server runs them, only on localhost. */
+export const codeApi = {
+  languages: () => get<{ id: string; installed: boolean }[]>('/code/languages'),
+  run: async (language: string, code: string) =>
+    (await api.post<ApiResponse<{ output: string; error: string; errorLine?: number | null }>>('/code/run', { language, code }, { timeout: 2 * 60 * 1000 })).data.data!,
+};
+
 export const tutorApi = {
   explain: async (p: { exerciseId: string; code: string; error?: string; errorLine?: number; difference?: string; language: string }) => {
     const res = await api.post<ApiResponse<AiExplanation>>('/ai/explain', p, { timeout: 2 * 60 * 1000 });
     return res.data.data as AiExplanation;
   },
+  /** The lesson's tasks in another language; the first student who asks waits while the AI translates them. */
+  translateTasks: async (lessonId: string, language: ContentLanguage) => {
+    const res = await api.post<ApiResponse<TaskTranslation[]>>(`/ai/lessons/${lessonId}/exercises/translation`, { language }, { timeout: AI_TIMEOUT });
+    return res.data.data as TaskTranslation[];
+  },
+  /** The lesson's saved example; the first student of a lesson waits while the AI writes it. */
+  openExample: async (lessonId: string, language: string) => {
+    const res = await api.post<ApiResponse<LessonExample>>(`/ai/lessons/${lessonId}/example`, { language }, { timeout: AI_TIMEOUT });
+    return res.data.data as LessonExample;
+  },
+  /** The voice that explains the example, a WAV file. The first time the AI makes it, which takes a minute or two. */
+  exampleVoice: async (lessonId: string, language: string) =>
+    (await api.get<Blob>(`/ai/lessons/${lessonId}/example/voice`, { params: { language }, responseType: 'blob', timeout: AI_TIMEOUT })).data,
+  /** The student did not understand a line: the AI explains it from its saved explanation. */
+  askExample: async (lessonId: string, language: string, question: string, line: number) => {
+    const res = await api.post<ApiResponse<{ reply: string }>>(`/ai/lessons/${lessonId}/example/ask`, { language, question, line }, { timeout: AI_TIMEOUT });
+    return (res.data.data as { reply: string }).reply;
+  },
 };
 
-/** A small model on a laptop can think for a minute or two, far longer than the usual 15 s limit. */
-const AI_TIMEOUT = 5 * 60 * 1000;
+/** Writing lessons and tasks can take minutes. The same limit is in nginx.conf. */
+const AI_TIMEOUT = 10 * 60 * 1000;
 
-/** Admin and SuperAdmin: the local neural network (Ollama on the server). */
+/** Admin and SuperAdmin: the neural network (Gemini). */
 export const aiApi = {
   status: () => get<AiStatus>('/admin/ai/status'),
-  chat: async (messages: AiChatMessage[], language: AiLanguage, lessonId?: string) => {
-    const res = await api.post<ApiResponse<{ reply: string }>>('/admin/ai/chat', { messages, language, lessonId }, { timeout: AI_TIMEOUT });
+  conversations: () => get<AiConversation[]>('/admin/ai/conversations'),
+  conversation: (id: string) => get<AiConversationDetail>(`/admin/ai/conversations/${id}`),
+  createConversation: (question: string, language: AiLanguage) => post<AiConversation>('/admin/ai/conversations', { question, language }),
+  deleteConversation: (id: string) => del(`/admin/ai/conversations/${id}`),
+  /** The last question and its answer are saved to the conversation. With lessonId the AI reads that lesson (text and PDF) first. */
+  chat: async (messages: AiChatMessage[], language: AiLanguage, conversationId: string, lessonId?: string) => {
+    const res = await api.post<ApiResponse<{ reply: string }>>('/admin/ai/chat', { messages, language, conversationId, lessonId }, { timeout: AI_TIMEOUT });
     return (res.data.data as { reply: string }).reply;
   },
   narration: async (lessonId: string, language: AiLanguage) => {
@@ -266,10 +243,16 @@ export const aiApi = {
     return res.data.data as LessonExercise[];
   },
   /** Sends a task whose model answer failed back to the AI with the error, to fix it. */
-  fixExercise: async (exercise: LessonExercise, error: string, deep: boolean, language: AiLanguage) => {
+  fixExercise: async (exercise: LessonExercise, error: string, deep: boolean, language: ContentLanguage) => {
     const res = await api.post<ApiResponse<LessonExercise>>('/admin/ai/fix-exercise', { exercise, error, deep, language }, { timeout: AI_TIMEOUT });
     return res.data.data as LessonExercise;
   },
+  lessonExample: (lessonId: string, language: string) => get<LessonExample | null>(`/admin/ai/lessons/${lessonId}/example`, { language }),
+  writeLessonExample: async (lessonId: string, language: string) => {
+    const res = await api.post<ApiResponse<LessonExample>>(`/admin/ai/lessons/${lessonId}/example`, { language }, { timeout: AI_TIMEOUT });
+    return res.data.data as LessonExample;
+  },
+  deleteLessonExample: (lessonId: string, language: string) => del(`/admin/ai/lessons/${lessonId}/example?language=${language}`),
   generateLessons: async (p: GenerateLessonsPayload) => {
     const res = await api.post<ApiResponse<AiLessonDraft[]>>('/admin/ai/generate-lessons', p, { timeout: AI_TIMEOUT });
     return res.data.data as AiLessonDraft[];

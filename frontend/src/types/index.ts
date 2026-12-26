@@ -1,4 +1,4 @@
-export type UserRole = 'SuperAdmin' | 'Admin' | 'Teacher' | 'Student';
+export type UserRole = 'SuperAdmin' | 'Admin' | 'Student';
 
 export type LanguageCode = 'en' | 'ru' | 'tg';
 
@@ -29,7 +29,6 @@ export interface UserProfile {
   branchId?: string | null;
   branchName?: string | null;
   isActive: boolean;
-  totalCoins?: number | null;
   currentStreak?: number | null;
   createdAt: string;
 }
@@ -56,7 +55,6 @@ export interface ManagedUser {
   parentPhoneNumber?: string | null;
   motherPhoneNumber?: string | null;
   isActive: boolean;
-  groupsCount: number;
   studentsCount: number;
   createdAt: string;
 }
@@ -67,7 +65,6 @@ export interface CreateUserPayload {
   email: string;
   password: string;
   phoneNumber?: string;
-  specialization?: string;
   parentName?: string;
   parentPhoneNumber?: string;
   motherPhoneNumber?: string;
@@ -77,7 +74,6 @@ export interface UpdateUserPayload {
   firstName: string;
   lastName: string;
   phoneNumber?: string;
-  specialization?: string;
   parentName?: string;
   parentPhoneNumber?: string;
   motherPhoneNumber?: string;
@@ -94,12 +90,6 @@ export interface SystemUser {
   createdAt: string;
 }
 
-export interface StudentLookup {
-  id: string;
-  fullName: string;
-  email: string;
-}
-
 export interface Branch {
   id: string;
   name: string;
@@ -109,7 +99,6 @@ export interface Branch {
   email?: string | null;
   isActive: boolean;
   studentsCount: number;
-  teachersCount: number;
 }
 
 export interface BranchPayload {
@@ -121,100 +110,7 @@ export interface BranchPayload {
   isActive: boolean;
 }
 
-export interface Course {
-  id: string;
-  title: string;
-  code: string;
-  description?: string | null;
-  levelTag: CefrLevel;
-  price: number;
-  durationMonths: number;
-  isPublished: boolean;
-  groupsCount: number;
-  color: string;
-  levels: CourseLevelItem[];
-}
-
-export interface CourseLevelItem {
-  id: string;
-  orderIndex: number;
-  /** null = default name, shown translated as "Level {n}" */
-  title?: string | null;
-}
-
-export interface CoursePayload {
-  title: string;
-  code: string;
-  description?: string;
-  levelTag: string;
-  price: number;
-  durationMonths: number;
-  isPublished: boolean;
-  color: string;
-}
-
-export interface GroupMember {
-  studentId: string;
-  fullName: string;
-  email: string;
-  joinedAt: string;
-}
-
-export interface Group {
-  id: string;
-  name: string;
-  courseId: string;
-  courseTitle: string;
-  courseColor: string;
-  teacherId: string;
-  teacherName: string;
-  levelName: string;
-  branchId?: string | null;
-  branchName?: string | null;
-  maxCapacity: number;
-  studentsCount: number;
-  startDate: string;
-  isActive: boolean;
-  members: GroupMember[];
-}
-
-export interface GroupPayload {
-  name: string;
-  courseId: string;
-  teacherId: string;
-  levelName?: string;
-  branchId?: string | null;
-  maxCapacity: number;
-  startDate?: string;
-  isActive: boolean;
-}
-
 // ---------- Learning ----------
-
-export interface StudentCourse {
-  id: string;
-  title: string;
-  code: string;
-  levelTag: CefrLevel;
-  color: string;
-  description?: string | null;
-  groupName: string;
-  teacherName: string;
-  /** Learning-path levels of the course's CEFR level. */
-  totalLevels: number;
-  completedLevels: number;
-  progressPercent: number;
-}
-
-export interface CoinTransaction {
-  id: string;
-  amount: number;
-  type: string;
-  description: string;
-  referenceTitle?: string | null;
-  balanceAfter: number;
-  createdAt: string;
-}
 
 /** One finished learning-path level. */
 export interface AttemptHistory {
@@ -230,7 +126,6 @@ export interface AttemptHistory {
 }
 
 export interface StudentProgress {
-  totalCoins: number;
   currentStreak: number;
   longestStreak: number;
   /** Distinct learning-path levels finished, out of all levels. */
@@ -240,8 +135,15 @@ export interface StudentProgress {
   correctAnswers: number;
   totalAnswers: number;
   accuracyPercent: number;
-  courses: StudentCourse[];
   recentAttempts: AttemptHistory[];
+}
+
+/** A course the student has joined, in the profile the admin sees. */
+export interface ProfileCourse {
+  courseId: string;
+  title: string;
+  completedLessons: number;
+  lessonCount: number;
 }
 
 export interface StudentProfile {
@@ -254,21 +156,12 @@ export interface StudentProfile {
   parentName?: string | null;
   parentPhoneNumber?: string | null;
   motherPhoneNumber?: string | null;
-  groups: ProfileGroup[];
   progress: StudentProgress;
+  somoniBalance: number;
+  courses: ProfileCourse[];
   /** Only for admins. */
   totalDebt?: number | null;
   debts?: ProfileDebt[] | null;
-}
-
-export interface ProfileGroup {
-  groupId: string;
-  groupName: string;
-  courseTitle: string;
-  courseColor: string;
-  level: string;
-  teacherName: string;
-  joinedAt: string;
 }
 
 // ---------- Dashboards ----------
@@ -279,7 +172,6 @@ export interface ActivityBucket {
   key: string;
   isPast: boolean;
   lessons: number;
-  homework: number;
   total: number;
 }
 
@@ -301,26 +193,8 @@ export interface LeoChatMessage {
 
 export interface StudentDashboard {
   progress: StudentProgress;
-  pendingHomework: HomeworkRecord[];
-}
-
-export interface RecentSubmission {
-  studentName: string;
-  homeworkTitle: string;
-  status: string;
-  score?: number | null;
-  maxScore: number;
-  submittedAt: string;
-}
-
-export interface TeacherDashboard {
-  groupsCount: number;
-  studentsCount: number;
-  homeworkCount: number;
-  /** Submissions waiting for the teacher's grade. */
-  toReviewCount: number;
-  gradedCount: number;
-  recentSubmissions: RecentSubmission[];
+  /** The course the student is studying the most lately; null means English. */
+  mainCourseId?: string | null;
 }
 
 export interface MonthlyFinance {
@@ -336,114 +210,31 @@ export interface FinanceSummary {
   netProfit: number;
   outstandingDebt: number;
   paymentsCount: number;
+  /** Top-up requests that wait for an admin. */
+  pendingTopUps: number;
   expensesCount: number;
   monthly: MonthlyFinance[];
 }
 
 export interface AdminDashboard {
   studentsCount: number;
-  teachersCount: number;
-  groupsCount: number;
-  coursesCount: number;
   finance: FinanceSummary;
-}
-
-/** Groups and courses of one branch; branchId null = without a branch. */
-export interface BranchGroups {
-  branchId: string | null;
-  name: string | null;
-  groupsCount: number;
-  coursesCount: number;
 }
 
 export interface SuperAdminOverview {
   adminsCount: number;
-  teachersCount: number;
   studentsCount: number;
-  groupsCount: number;
-  coursesCount: number;
   branchesCount: number;
-  branches?: BranchGroups[];
   finance: FinanceSummary;
 }
 
 // ---------- Read-only records ----------
-
-export interface HomeworkRecord {
-  id: string;
-  title: string;
-  description: string;
-  groupId: string;
-  groupName: string;
-  dueDate: string;
-  maxScore: number;
-  submissionsCount: number;
-  status?: string | null;
-  score?: number | null;
-  answerText?: string | null;
-  teacherFeedback?: string | null;
-  /** Levels of the homework. A student only gets the questions of levels that are open. */
-  levels?: HomeworkLevel[];
-  levelsTotal?: number;
-  /** For students: finished levels. */
-  levelsDone?: number;
-}
-
-export interface HomeworkLevel {
-  id: string;
-  title: string;
-  /** Empty for a student while the level is locked; correctAnswer is only sent to the teacher. */
-  questions: HomeworkQuestion[];
-  questionsCount: number;
-  completed: boolean;
-  locked: boolean;
-  correct?: number | null;
-}
-
-export interface HomeworkQuestion {
-  id: string;
-  prompt: string;
-  /** Teacher, or a student's finished level. */
-  correctAnswer?: string | null;
-  given?: string | null;
-  isCorrect?: boolean | null;
-}
-
-export interface HomeworkQuestionInput {
-  id?: string;
-  prompt: string;
-  correctAnswer: string;
-}
-
-export interface HomeworkLevelInput {
-  id?: string;
-  title: string;
-  questions: HomeworkQuestionInput[];
-}
-
-export interface ExamRecord {
-  id: string;
-  title: string;
-  courseTitle: string;
-  groupId?: string | null;
-  groupName?: string | null;
-  description?: string | null;
-  passingScorePercent: number;
-  resultsCount: number;
-  type: string;
-  durationMinutes: number;
-  scheduledAt: string;
-  percentage?: number | null;
-  isPassed?: boolean | null;
-}
 
 export interface PaymentRecord {
   id: string;
   receiptNumber: string;
   studentId: string;
   studentName: string;
-  courseTitle: string;
-  groupName?: string | null;
   periodStart?: string | null;
   periodEnd?: string | null;
   totalCoursePrice: number;
@@ -463,7 +254,6 @@ export interface DebtorRecord {
   phoneNumber?: string | null;
   parentPhoneNumber?: string | null;
   motherPhoneNumber?: string | null;
-  groups: string[];
   totalDebt: number;
   unpaidMonths: number;
   oldestDueDate: string;
@@ -499,17 +289,46 @@ export interface StudentPaymentResult {
   somoniBalance: number;
 }
 
-export interface CoinWallet {
-  coins: number;
-  somoniPerCoin: number;
-  somoniValue: number;
+export type TopUpStatus = 'Pending' | 'Approved' | 'Rejected';
+
+/** Money a student says they sent through Alif. */
+export interface TopUp {
+  id: string;
+  studentName: string;
+  phoneNumber?: string | null;
+  claimedAmount: number;
+  /** What the admin found in Alif; empty until the request is approved. */
+  receivedAmount?: number | null;
+  transactionNumber: string;
+  status: TopUpStatus;
+  rejectReason?: string | null;
+  createdAt: string;
+}
+
+export interface TopUpPage {
+  /** Empty when topping up is closed. */
+  alifNumber: string;
   somoniBalance: number;
+  requests: TopUp[];
+}
+
+export interface StudentBalance {
   totalDebt: number;
+  somoniBalance: number;
+  movements: BalanceMovement[];
+}
+
+/** One change of the balance: plus when money came, minus when it was spent. */
+export interface BalanceMovement {
+  id: string;
+  date: string;
+  amount: number;
+  /** The course the money was spent on. */
+  spentOn?: string | null;
 }
 
 export interface ProfileDebt {
   paymentId: string;
-  courseTitle: string;
   totalCoursePrice: number;
   paidAmount: number;
   remainingDebt: number;
@@ -530,81 +349,6 @@ export interface ExpenseRecord {
 }
 
 // ---------- Writing records ----------
-
-export interface HomeworkPayload {
-  groupId: string;
-  title: string;
-  description?: string;
-  dueDate: string;
-  maxScore: number;
-  levels?: HomeworkLevelInput[];
-}
-
-export interface HomeworkSubmission {
-  id?: string | null;
-  studentId: string;
-  studentName: string;
-  answerText?: string | null;
-  levelsDone?: number;
-  levelsTotal?: number;
-  correctAnswers?: number;
-  totalQuestions?: number;
-  levels?: HomeworkLevelResult[];
-  submittedAt?: string | null;
-  score?: number | null;
-  teacherFeedback?: string | null;
-  status: string;
-}
-
-export interface HomeworkLevelResult {
-  levelId: string;
-  title: string;
-  completed: boolean;
-  correct: number;
-  total: number;
-  items: Array<{ prompt: string; given?: string | null; correctAnswer: string; isCorrect: boolean }>;
-}
-
-export interface HomeworkSubmissions {
-  homeworkId: string;
-  title: string;
-  maxScore: number;
-  dueDate: string;
-  levelsTotal?: number;
-  students: HomeworkSubmission[];
-}
-
-export interface ExamPayload {
-  groupId: string;
-  title: string;
-  description?: string;
-  type: string;
-  durationMinutes: number;
-  passingScorePercent: number;
-  scheduledAt: string;
-}
-
-export interface ExamResultRow {
-  studentId: string;
-  studentName: string;
-  score?: number | null;
-  maxScore?: number | null;
-  percentage?: number | null;
-  isPassed?: boolean | null;
-  remarks?: string | null;
-}
-
-export interface ExamResults {
-  examId: string;
-  title: string;
-  passingScorePercent: number;
-  students: ExamResultRow[];
-}
-
-export interface SaveExamResultsPayload {
-  maxScore: number;
-  results: Array<{ studentId: string; score: number | null; remarks?: string | null }>;
-}
 
 export interface ExpensePayload {
   title: string;
@@ -637,23 +381,6 @@ export interface AuditLogRecord {
   summary?: string | null;
   ipAddress?: string | null;
   timestamp: string;
-}
-
-export interface StudentCoins {
-  studentId: string;
-  fullName: string;
-  email: string;
-  coins: number;
-  somoniPerCoin: number;
-  somoni: number;
-}
-
-export interface SystemSettingRecord {
-  id: string;
-  key: string;
-  value: string;
-  category: string;
-  description?: string | null;
 }
 
 // ---------- Learning path (Duolingo-style levels, served by /student/path) ----------
@@ -733,90 +460,10 @@ export interface PathLevelResult {
   newlyUnlockedLevelIds: number[];
 }
 
-// ---------- Journal ----------
-
-export interface JournalStudent {
-  studentId: string;
-  name: string;
-}
-
-export interface JournalEntry {
-  studentId: string;
-  week: number;
-  score: number;
-  comment?: string | null;
-}
-
-/** Teacher: the whole gradebook of one group. */
-export interface GroupJournal {
-  groupId: string;
-  groupName: string;
-  currentWeek: number;
-  students: JournalStudent[];
-  entries: JournalEntry[];
-}
-
-export interface JournalDay {
-  /** yyyy-MM-dd */
-  date: string;
-  present: boolean;
-  /** 1–5; null when not marked. */
-  score?: number | null;
-  comment?: string | null;
-}
-
-export interface JournalRow {
-  studentId: string;
-  name: string;
-  days: JournalDay[];
-  bonus: number;
-  exam?: number | null;
-  total?: number | null;
-}
-
-/** Teacher: one week of the journal as a grid. */
-export interface JournalWeek {
-  groupId: string;
-  groupName: string;
-  week: number;
-  currentWeek: number;
-  weekStart: string;
-  days: string[];
-  today: string;
-  maxDayScore: number;
-  maxExam: number;
-  maxBonus: number;
-  rows: JournalRow[];
-}
-
-export interface JournalWeekPayload {
-  rows: Array<{ studentId: string; days: JournalDay[]; bonus: number; exam: number | null }>;
-}
-
-export interface StudentJournalWeek {
-  week: number;
-  weekStart: string;
-  score?: number | null;
-  comment?: string | null;
-  bonus: number;
-  exam?: number | null;
-  days: JournalDay[];
-  groupAverage?: number | null;
-}
-
-export interface StudentJournalGroup {
-  groupId: string;
-  groupName: string;
-  teacherName: string;
-  currentWeek: number;
-  weeks: StudentJournalWeek[];
-}
-
-export interface StudentJournal {
-  groups: StudentJournalGroup[];
-}
-
 // ---------- Courses of lessons (built by admins on the Lessons page) ----------
+
+/** The part of the Lessons page a course is shown in. */
+export type CourseCategory = 'programming' | 'cluster1' | 'cluster2' | 'cluster3' | 'cluster4' | 'cluster5' | 'languages';
 
 export interface LessonCourse {
   id: string;
@@ -824,12 +471,30 @@ export interface LessonCourse {
   description?: string | null;
   emoji: string;
   color: string;
+  category?: CourseCategory;
+  /** What a student pays once to open the course, in somoni. 0: free. */
+  price: number;
+  /** What the course and all the courses inside it cost together. Null: no discount. */
+  bundlePrice?: number | null;
   /** True when the course shows an uploaded picture instead of the emoji. */
   hasImage: boolean;
   imageVersion?: string | null;
   lessonCount: number;
   /** For a student: lessons they have finished. Always 0 for admins. */
   completedLessons: number;
+  /** For a student: whether they have joined the course. */
+  isEnrolled?: boolean;
+  /** False: a draft that new students do not see. */
+  isPublished: boolean;
+  /** True for the first two weeks after the course was created. */
+  isNew?: boolean;
+}
+
+/** A course shown inside another one ("SQL" inside ".NET"). `id` is the link, `title` the name in this place. */
+export interface IncludedCourse {
+  id: string;
+  title: string;
+  course: LessonCourse;
 }
 
 export interface CourseLesson {
@@ -839,6 +504,8 @@ export interface CourseLesson {
   emoji: string;
   orderIndex: number;
   isCompleted: boolean;
+  /** For a student: the best result of the practice, 1 to 3; 0 when there is none. */
+  stars: number;
   /** For a student: closed until every earlier lesson is finished; sent without text and files. */
   isLocked: boolean;
   sectionId: string;
@@ -859,7 +526,7 @@ export interface CourseLesson {
 export interface LessonExercise {
   id?: string;
   kind: ExerciseKind;
-  /** SQL dialect (postgresql, mysql, sqlite, sqlserver, oracle) or python / javascript; empty for "text". */
+  /** SQL dialect (postgresql, mysql, sqlite, sqlserver, oracle) or python / javascript; for "word" and "sentence" the language they are read in; empty for "text". */
   codeLanguage: string;
   environment: PracticeEnvironment;
   /** 1 easy, 2 medium, 3 hard. */
@@ -868,6 +535,15 @@ export interface LessonExercise {
   setup: string;
   solution: string;
   hint: string;
+}
+
+/** The text of a practice task in another language. */
+export interface TaskTranslation {
+  exerciseId: string;
+  prompt: string;
+  hint: string;
+  /** One per line: the four answers of a test in the same order, or the accepted answers of a typed question. */
+  answers: string;
 }
 
 export interface CourseLessonFile {
@@ -882,6 +558,8 @@ export interface CourseSection {
   id: string;
   title: string;
   orderIndex: number;
+  /** "Практика с AI": its lessons have an example that the AI writes and explains. */
+  isAiPractice: boolean;
   lessons: CourseLesson[];
 }
 
@@ -894,6 +572,9 @@ export interface LessonCoursePayload {
   description?: string;
   emoji?: string;
   color?: string;
+  category?: CourseCategory;
+  /** In somoni; left out while the field is empty, then the price stays as it is. */
+  price?: number;
 }
 
 export interface CourseLessonPayload {
@@ -902,7 +583,7 @@ export interface CourseLessonPayload {
   emoji?: string;
 }
 
-// ---------------- Local neural network (Ollama) ----------------
+// ---------------- Neural network (Gemini) ----------------
 
 export interface AiStatus {
   available: boolean;
@@ -914,9 +595,28 @@ export interface AiChatMessage {
   content: string;
 }
 
+/** What the assistant hears and says aloud: the computer has no Tajik voice. */
 export type AiLanguage = 'ru' | 'en';
 
-export type ExerciseKind = 'sql' | 'code' | 'text';
+/** What the AI writes for students: lessons, tasks and examples. */
+export type ContentLanguage = AiLanguage | 'tg';
+
+/** One line of the assistant's history. */
+export interface AiConversation {
+  id: string;
+  title: string;
+  language: AiLanguage;
+  lastMessageAt: string;
+}
+
+export interface AiConversationDetail {
+  id: string;
+  language: AiLanguage;
+  messages: AiChatMessage[];
+}
+
+/** "choice": a test question; setup holds its four answers, one per line, and solution the right one. "word" and "sentence": see lib/studyTasks. */
+export type ExerciseKind = 'sql' | 'code' | 'text' | 'choice' | 'word' | 'sentence';
 /** Online Code Editor, IDE or Code Playground: where the student solves a task. */
 export type PracticeEnvironment = 'editor' | 'ide' | 'playground';
 
@@ -925,18 +625,42 @@ export interface GenerateExercisesPayload {
   count: number;
   kind: ExerciseKind | 'auto';
   codeLanguage?: string;
+  /** Kind "auto": languages the server can run besides Python and JavaScript. */
+  runnableLanguages?: string[];
   environment: PracticeEnvironment;
   startLevel: number;
   total: number;
   previous?: string[];
   setup?: string;
+  /** 1 easy, 2 medium, 3 hard for every task; left out, from easy to hard. */
+  difficulty?: number;
+  /** The admin's wishes, for the topic and style of the tasks. */
+  instruction?: string;
   deep: boolean;
-  language: AiLanguage;
+  language: ContentLanguage;
 }
 
 export interface AiExplanation {
   text: string;
   line?: number | null;
+}
+
+/** What lines firstLine..lastLine of an example do. */
+export interface LessonExampleStep {
+  firstLine: number;
+  lastLine: number;
+  text: string;
+}
+
+/** The saved example of a lesson: code the AI wrote from the lecture, explained step by step. */
+export interface LessonExample {
+  lessonId: string;
+  language: string;
+  /** A SQL dialect, python, javascript, or "text" when the lesson is not about code. */
+  codeLanguage: string;
+  setup: string;
+  code: string;
+  steps: LessonExampleStep[];
 }
 
 /** A lesson suggested by the neural network, reviewed by the admin before it is added. */
@@ -948,10 +672,12 @@ export interface AiLessonDraft {
 export interface GenerateLessonsPayload {
   sourceLessonId?: string;
   sourceText?: string;
+  /** The category of the open course, for a typed topic. */
+  category?: CourseCategory;
   instruction?: string;
   /** How many lessons; left out, the AI decides from the material. */
   count?: number;
   /** Let the model think first: slower, better lessons (on by default). */
   deep?: boolean;
-  language: AiLanguage;
+  language: ContentLanguage;
 }

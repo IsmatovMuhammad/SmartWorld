@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronLeft, ChevronRight, Download, FileText, GalleryVertical, Loader2, Maximize2, Minimize2, NotebookText, SquareTerminal, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Download, FileText, GalleryVertical, Loader2, Maximize2, Minimize2, NotebookText, Sparkles, SquareTerminal, X } from 'lucide-react';
 import * as pdfjs from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
@@ -8,6 +8,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { lessonFilesApi } from '../../lib/api';
 import type { CourseLesson, CourseLessonFile } from '../../types';
 import { ListenButton } from './LessonNarration';
+import { LessonText } from './LessonText';
 import { LessonFileList, isPdf } from './LessonFiles';
 
 // The version mark gives the worker a new address: browsers that cached it when the server sent it with a
@@ -155,9 +156,14 @@ const Thumb: React.FC<{ doc: PDFDocumentProxy; page: number; active: boolean; on
 export const LectureViewer: React.FC<{
   lesson: CourseLesson;
   saving: boolean;
+  /** The button on the right of the footer: finishes the lesson; for a finished one, goes on to the next. */
   onDone: () => void;
+  /** Opens the AI example of the lecture. */
+  onExample?: () => void;
+  /** For a finished lesson with practice tasks: opens them again. */
+  onPracticeAgain?: () => void;
   onClose: () => void;
-}> = ({ lesson, saving, onDone, onClose }) => {
+}> = ({ lesson, saving, onDone, onExample, onPracticeAgain, onClose }) => {
   const { t } = useLanguage();
   const pdfs = lesson.files.filter(isPdf);
   const others = lesson.files.filter((f) => !isPdf(f));
@@ -227,24 +233,24 @@ export const LectureViewer: React.FC<{
     'absolute top-1/2 z-10 hidden h-14 w-14 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/15 backdrop-blur-md transition hover:scale-105 hover:bg-white/20 disabled:pointer-events-none disabled:opacity-0 md:flex';
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#050914]/80 p-2 backdrop-blur-md sm:p-5" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#050914]/80 backdrop-blur-md sm:p-5" onClick={onClose}>
       <div
         ref={frameRef}
         role="dialog"
         aria-modal="true"
         aria-label={lesson.title}
         onClick={(e) => e.stopPropagation()}
-        className={`relative flex h-full w-full max-w-[1600px] flex-col overflow-hidden bg-[#0B1226] text-white shadow-[0_40px_120px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/10 ${fullscreen ? '' : 'rounded-[28px]'}`}
+        className={`relative flex h-full w-full max-w-[1600px] flex-col overflow-hidden bg-[#0B1226] text-white shadow-[0_40px_120px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/10 ${fullscreen ? '' : 'sm:rounded-[28px]'}`}
         style={{
           fontFamily: "'Nunito', sans-serif",
           backgroundImage:
             'radial-gradient(1200px 500px at 50% -10%, rgba(88,204,2,0.10), transparent 60%), radial-gradient(900px 600px at 110% 110%, rgba(99,102,241,0.14), transparent 60%)',
         }}
       >
-        {/* Header */}
-        <div className="flex shrink-0 items-center gap-3 px-4 pb-3 pt-4 sm:px-6">
+        {/* Header. On a phone the buttons go to a second line, so the title keeps its place. */}
+        <div className="flex shrink-0 items-center gap-3 px-4 pb-3 pt-4 max-sm:flex-wrap sm:px-6">
           <div
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white"
+            className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white sm:flex"
             style={{ background: `linear-gradient(160deg, #8B84FF, ${GREEN})`, boxShadow: `0 10px 24px -12px ${GREEN_DARK}` }}
           >
             <FileText className="h-5 w-5" strokeWidth={2.5} />
@@ -275,14 +281,24 @@ export const LectureViewer: React.FC<{
               )}
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1 max-sm:order-last max-sm:w-full max-sm:flex-wrap">
+            {onExample && (
+              <button
+                type="button"
+                onClick={onExample}
+                className="mr-1 inline-flex h-9 items-center gap-1.5 rounded-xl bg-indigo-500/25 px-3 text-xs font-extrabold text-indigo-100 transition hover:bg-indigo-500/40"
+              >
+                <Sparkles className="h-4 w-4" />
+                {t('example.open')}
+              </button>
+            )}
             {lesson.narration && <ListenButton text={lesson.narration} language={lesson.narrationLanguage} variant="dark" className="mr-1" />}
             <button type="button" onClick={() => setRailOpen((o) => !o)} className={`${headerButton(railOpen)} hidden lg:flex`} title={t('lessonCourses.pages')}>
               <GalleryVertical className="h-4 w-4" />
               <span className="hidden xl:inline">{t('lessonCourses.pages')}</span>
             </button>
             {hasNotes && (
-              <button type="button" onClick={() => setNotesOpen((o) => !o)} className={`${headerButton(notesOpen)} hidden sm:flex`}>
+              <button type="button" onClick={() => setNotesOpen((o) => !o)} className={headerButton(notesOpen)} aria-label={t('lessonCourses.lessonNotes')}>
                 <NotebookText className="h-4 w-4" />
                 <span className="hidden xl:inline">{t('lessonCourses.lessonNotes')}</span>
               </button>
@@ -296,22 +312,22 @@ export const LectureViewer: React.FC<{
             <button
               type="button"
               onClick={toggleFullscreen}
-              className={headerButton()}
+              className={`${headerButton()} max-sm:hidden`}
               title={t('lessonCourses.openFullScreen')}
               aria-label={t('lessonCourses.openFullScreen')}
             >
               {fullscreen ? <Minimize2 className="h-[18px] w-[18px]" /> : <Maximize2 className="h-[18px] w-[18px]" />}
             </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="ml-1 flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-slate-200 transition hover:bg-rose-500 hover:text-white"
-              title={t('common.close')}
-              aria-label={t('common.close')}
-            >
-              <X className="h-5 w-5" strokeWidth={2.5} />
-            </button>
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-slate-200 transition hover:bg-rose-500 hover:text-white sm:h-10 sm:w-10"
+            title={t('common.close')}
+            aria-label={t('common.close')}
+          >
+            <X className="h-5 w-5" strokeWidth={2.5} />
+          </button>
         </div>
 
         {/* Progress through the lecture */}
@@ -322,7 +338,7 @@ export const LectureViewer: React.FC<{
           />
         </div>
 
-        <div className="flex min-h-0 flex-1 gap-4 p-3 sm:p-5">
+        <div className="relative flex min-h-0 flex-1 gap-4 p-3 sm:p-5">
           {/* Page previews */}
           {railOpen && doc && (
             <nav
@@ -361,10 +377,10 @@ export const LectureViewer: React.FC<{
 
           {/* Lesson text and other files */}
           {hasNotes && notesOpen && (
-            <aside className="hidden w-80 shrink-0 flex-col gap-4 overflow-y-auto rounded-3xl bg-[#101833] p-5 ring-1 ring-white/5 sm:flex">
+            <aside className="flex shrink-0 flex-col gap-4 overflow-y-auto rounded-3xl bg-[#101833] p-5 ring-1 ring-white/5 max-sm:absolute max-sm:inset-3 max-sm:z-20 sm:w-80">
               <p className="text-xs font-black uppercase tracking-wider text-slate-400">{t('lessonCourses.lessonNotes')}</p>
               {lesson.content.trim() && (
-                <div className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-slate-200">{lesson.content}</div>
+                <LessonText text={lesson.content} className="text-slate-200" />
               )}
               {others.length > 0 && (
                 <div className="space-y-2">
@@ -377,23 +393,23 @@ export const LectureViewer: React.FC<{
         </div>
 
         {/* Footer: page counter in the middle, finishing the lesson on the right. */}
-        <div className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-t border-white/5 bg-[#0E1530]/80 px-4 py-3 sm:px-6">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-white/5 bg-[#0E1530]/80 px-4 py-3 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:px-6">
           <p className="hidden items-center gap-2 text-xs font-bold text-slate-400 sm:flex">
             <kbd className="rounded-md bg-white/10 px-1.5 py-0.5 font-sans text-[11px] text-slate-200">←</kbd>
             <kbd className="rounded-md bg-white/10 px-1.5 py-0.5 font-sans text-[11px] text-slate-200">→</kbd>
             {t('lessonCourses.pageKeysHint')}
           </p>
-          <div className="col-start-2 flex items-center gap-1 rounded-2xl bg-white/[0.06] p-1 ring-1 ring-white/10">
+          <div className="col-start-2 flex items-center gap-1 max-sm:grow max-sm:justify-between rounded-2xl bg-white/[0.06] p-1 ring-1 ring-white/10">
             <button
               type="button"
               onClick={() => go(-1)}
               disabled={page <= 1}
               aria-label={t('lessonCourses.prevPage')}
-              className="flex h-9 w-9 items-center justify-center rounded-xl text-white transition hover:bg-white/10 disabled:opacity-25 disabled:hover:bg-transparent"
+              className="flex h-11 w-11 items-center justify-center rounded-xl sm:h-9 sm:w-9 text-white transition hover:bg-white/10 disabled:opacity-25 disabled:hover:bg-transparent"
             >
               <ChevronLeft className="h-5 w-5" strokeWidth={3} />
             </button>
-            <span className="min-w-[84px] text-center text-sm font-black tabular-nums">
+            <span className="min-w-14 text-center sm:min-w-[84px] text-sm font-black tabular-nums">
               {total ? page : '–'} <span className="font-bold text-slate-500">/ {total || '–'}</span>
             </span>
             <button
@@ -401,17 +417,28 @@ export const LectureViewer: React.FC<{
               onClick={() => go(1)}
               disabled={atEnd || !total}
               aria-label={t('lessonCourses.nextPage')}
-              className="flex h-9 w-9 items-center justify-center rounded-xl text-white transition hover:bg-white/10 disabled:opacity-25 disabled:hover:bg-transparent"
+              className="flex h-11 w-11 items-center justify-center rounded-xl sm:h-9 sm:w-9 text-white transition hover:bg-white/10 disabled:opacity-25 disabled:hover:bg-transparent"
             >
               <ChevronRight className="h-5 w-5" strokeWidth={3} />
             </button>
           </div>
-          <div className="col-start-3 flex justify-end">
+          <div className="col-start-3 flex justify-end gap-2 whitespace-nowrap max-sm:grow max-sm:*:flex-1 max-sm:*:justify-center max-sm:*:px-4">
+            {lesson.isCompleted && onPracticeAgain && lesson.exercises.length > 0 && (
+              <button
+                type="button"
+                onClick={onPracticeAgain}
+                className="inline-flex h-11 items-center gap-2 rounded-2xl bg-[#6C63FF] px-5 text-sm font-black uppercase tracking-wide text-white transition hover:bg-[#7F78FF]"
+              >
+                <SquareTerminal className="h-4 w-4" strokeWidth={2.5} />
+                {t('practice.openAgain')}
+              </button>
+            )}
             {lesson.isCompleted ? (
-              <span className="inline-flex h-11 items-center gap-2 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-400 px-5 text-sm font-black uppercase tracking-wide text-amber-950 shadow-[0_8px_20px_-10px_#B7791F]">
+              <button type="button" onClick={onDone} title={t('lessonCourses.toNext')} className="inline-flex h-11 items-center gap-2 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-400 px-5 text-sm font-black uppercase tracking-wide text-amber-950 shadow-[0_8px_20px_-10px_#B7791F] transition hover:brightness-105 active:scale-[0.98]">
                 <Check className="h-4 w-4" strokeWidth={3.5} />
                 {t('lessonCourses.done')}
-              </span>
+                <ChevronRight className="h-4 w-4" strokeWidth={3.5} />
+              </button>
             ) : (
               <button
                 type="button"

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Outlet, useNavigate } from 'react-router-dom';
+import { Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { Mascot, usePrefersReducedMotion } from '../components/Mascot/Mascot';
@@ -9,8 +9,6 @@ import { SpeechBubble } from '../components/SpeechBubble';
 /** localStorage key with the local date (YYYY-MM-DD) the welcome screen was last shown. */
 export const LAST_WELCOME_DATE_KEY = 'lastWelcomeDate';
 
-/** Where the student goes after the welcome screen (their profile / home page). */
-const STUDENT_PROFILE_PATH = '/student/dashboard';
 /** Inactivity after which the screen moves on by itself (also the fallback when there is no wave video). */
 const AUTO_CONTINUE_MS = 4000;
 const FADE_MS = 400;
@@ -121,11 +119,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ firstName, onDone 
 
 /**
  * Route wrapper for student pages: on the first visit of the day shows the welcome screen
- * over the app, then opens the student's profile page. Other roles never get here.
+ * over the page the student opened. Other roles never get here.
  */
 export const StudentWelcomeGate: React.FC = () => {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const isStudent = user?.role === 'Student';
   const [open, setOpen] = useState(() => isStudent && !wasWelcomedToday());
 
@@ -133,10 +130,8 @@ export const StudentWelcomeGate: React.FC = () => {
     if (open) markWelcomedToday();
   }, [open]);
 
-  const done = useCallback(() => {
-    setOpen(false);
-    navigate(STUDENT_PROFILE_PATH, { replace: true });
-  }, [navigate]);
+  // The page the student came to (a lesson, for example) stays open under the greeting.
+  const done = useCallback(() => setOpen(false), []);
 
   return (
     <>

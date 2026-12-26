@@ -1,19 +1,15 @@
-import React, { useEffect, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  BookMarked,
   BarChart3,
-  BookOpen,
   Building2,
   ClipboardList,
-  Coins,
   CreditCard,
-  FileCheck2,
   FileSpreadsheet,
-  FolderKanban,
   GraduationCap,
   LayoutDashboard,
+  Library,
   LogOut,
   Menu,
   Moon,
@@ -21,7 +17,6 @@ import {
   Settings,
   ShieldCheck,
   Sun,
-  TrendingUp,
   UserCog,
   Users,
   X,
@@ -31,68 +26,48 @@ import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
-import { healthApi } from '../../lib/axios';
 import { cn, getInitials } from '../../lib/format';
 import type { UserRole } from '../../types';
 import type { TranslationKey } from '../../i18n';
+import { BottomNav, type NavItem } from './BottomNav';
 import { LanguageSwitcher } from '../ui/LanguageSwitcher';
 import { BrandLogo } from '../ui/BrandLogo';
+import { ServerStatus } from './ServerStatus';
 
-interface NavItem {
-  to: string;
-  labelKey: TranslationKey;
-  icon: React.ReactNode;
-}
+/** Chats fill the whole screen height, and the keyboard needs the room: no bottom bar there. */
+const FULL_HEIGHT_PAGES = ['/admin/ai', '/student/practice'];
 
 const roleNavMap: Record<UserRole, NavItem[]> = {
   Student: [
-    { to: '/student/dashboard', labelKey: 'nav.dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
-    { to: '/student/courses', labelKey: 'nav.myCourses', icon: <BookOpen className="h-4 w-4" /> },
-    { to: '/student/lessons', labelKey: 'nav.lessons', icon: <GraduationCap className="h-4 w-4" /> },
-    { to: '/student/exams', labelKey: 'nav.exams', icon: <FileCheck2 className="h-4 w-4" /> },
-    { to: '/student/journal', labelKey: 'nav.journal', icon: <BookMarked className="h-4 w-4" /> },
-    { to: '/student/homework', labelKey: 'nav.homework', icon: <ClipboardList className="h-4 w-4" /> },
-    { to: '/student/coins', labelKey: 'nav.coins', icon: <Coins className="h-4 w-4" /> },
+    { to: '/student/dashboard', labelKey: 'nav.dashboard', icon: <LayoutDashboard className="h-4 w-4" />, inBottomNav: true },
+    { to: '/student/lessons', labelKey: 'nav.lessons', icon: <GraduationCap className="h-4 w-4" />, inBottomNav: true },
+    { to: '/student/my-courses', labelKey: 'nav.myCourses', icon: <Library className="h-4 w-4" />, inBottomNav: true },
+    { to: '/student/payments', labelKey: 'nav.payments', icon: <CreditCard className="h-4 w-4" />, inBottomNav: true },
     { to: '/student/profile', labelKey: 'nav.profile', icon: <Settings className="h-4 w-4" /> },
   ],
-  Teacher: [
-    { to: '/teacher/dashboard', labelKey: 'nav.dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
-    { to: '/teacher/groups', labelKey: 'nav.myGroups', icon: <FolderKanban className="h-4 w-4" /> },
-    { to: '/teacher/students', labelKey: 'nav.students', icon: <Users className="h-4 w-4" /> },
-    { to: '/teacher/homework', labelKey: 'nav.homeworkMgmt', icon: <ClipboardList className="h-4 w-4" /> },
-    { to: '/teacher/exams', labelKey: 'nav.examsGrading', icon: <FileCheck2 className="h-4 w-4" /> },
-    { to: '/teacher/journal', labelKey: 'nav.journal', icon: <BookMarked className="h-4 w-4" /> },
-    { to: '/teacher/progress', labelKey: 'nav.studentProgress', icon: <TrendingUp className="h-4 w-4" /> },
-    { to: '/teacher/profile', labelKey: 'nav.profile', icon: <Settings className="h-4 w-4" /> },
-  ],
   Admin: [
-    { to: '/admin/dashboard', labelKey: 'nav.dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
-    { to: '/admin/users', labelKey: 'nav.studentsTeachers', icon: <Users className="h-4 w-4" /> },
+    { to: '/admin/dashboard', labelKey: 'nav.dashboard', icon: <LayoutDashboard className="h-4 w-4" />, inBottomNav: true },
+    { to: '/admin/users', labelKey: 'nav.students', icon: <Users className="h-4 w-4" />, inBottomNav: true },
     { to: '/admin/branches', labelKey: 'nav.branches', icon: <Building2 className="h-4 w-4" /> },
-    { to: '/admin/groups', labelKey: 'nav.groups', icon: <FolderKanban className="h-4 w-4" /> },
-    { to: '/admin/courses', labelKey: 'nav.courses', icon: <BookOpen className="h-4 w-4" /> },
-    { to: '/admin/lessons', labelKey: 'nav.lessons', icon: <GraduationCap className="h-4 w-4" /> },
+    { to: '/admin/lessons', labelKey: 'nav.lessons', icon: <GraduationCap className="h-4 w-4" />, inBottomNav: true },
     { to: '/admin/ai', labelKey: 'nav.aiAssistant', icon: <Bot className="h-4 w-4" /> },
-    { to: '/admin/payments', labelKey: 'nav.payments', icon: <CreditCard className="h-4 w-4" /> },
+    { to: '/admin/payments', labelKey: 'nav.payments', icon: <CreditCard className="h-4 w-4" />, inBottomNav: true },
     { to: '/admin/expenses', labelKey: 'nav.expenses', icon: <Receipt className="h-4 w-4" /> },
     { to: '/admin/reports', labelKey: 'nav.reports', icon: <BarChart3 className="h-4 w-4" /> },
     { to: '/admin/profile', labelKey: 'nav.profile', icon: <Settings className="h-4 w-4" /> },
   ],
   SuperAdmin: [
-    { to: '/superadmin/overview', labelKey: 'nav.systemOverview', icon: <LayoutDashboard className="h-4 w-4" /> },
-    { to: '/admin/users', labelKey: 'nav.studentsTeachers', icon: <Users className="h-4 w-4" /> },
-    { to: '/admin/groups', labelKey: 'nav.groups', icon: <FolderKanban className="h-4 w-4" /> },
-    { to: '/admin/courses', labelKey: 'nav.courses', icon: <BookOpen className="h-4 w-4" /> },
-    { to: '/admin/lessons', labelKey: 'nav.lessons', icon: <GraduationCap className="h-4 w-4" /> },
+    { to: '/superadmin/overview', labelKey: 'nav.systemOverview', icon: <LayoutDashboard className="h-4 w-4" />, inBottomNav: true },
+    { to: '/admin/users', labelKey: 'nav.students', icon: <Users className="h-4 w-4" />, inBottomNav: true },
+    { to: '/admin/lessons', labelKey: 'nav.lessons', icon: <GraduationCap className="h-4 w-4" />, inBottomNav: true },
     { to: '/admin/ai', labelKey: 'nav.aiAssistant', icon: <Bot className="h-4 w-4" /> },
-    { to: '/admin/payments', labelKey: 'nav.payments', icon: <CreditCard className="h-4 w-4" /> },
+    { to: '/admin/payments', labelKey: 'nav.payments', icon: <CreditCard className="h-4 w-4" />, inBottomNav: true },
     { to: '/admin/expenses', labelKey: 'nav.expenses', icon: <Receipt className="h-4 w-4" /> },
     { to: '/superadmin/admins', labelKey: 'nav.adminMgmt', icon: <UserCog className="h-4 w-4" /> },
     { to: '/superadmin/branches', labelKey: 'nav.branchMgmt', icon: <Building2 className="h-4 w-4" /> },
     { to: '/superadmin/users', labelKey: 'nav.usersRoles', icon: <ShieldCheck className="h-4 w-4" /> },
     { to: '/superadmin/finance', labelKey: 'nav.financialStats', icon: <FileSpreadsheet className="h-4 w-4" /> },
     { to: '/superadmin/audit-logs', labelKey: 'nav.auditLogs', icon: <ClipboardList className="h-4 w-4" /> },
-    { to: '/superadmin/settings', labelKey: 'nav.systemSettings', icon: <Settings className="h-4 w-4" /> },
     { to: '/superadmin/profile', labelKey: 'nav.profile', icon: <UserCog className="h-4 w-4" /> },
   ],
 };
@@ -103,28 +78,14 @@ export const AppShell: React.FC = () => {
   const { t } = useLanguage();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [apiOnline, setApiOnline] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    let mounted = true;
-    healthApi
-      .check()
-      .then(() => {
-        if (mounted) setApiOnline(true);
-      })
-      .catch(() => {
-        if (mounted) setApiOnline(false);
-      });
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   if (!user) return null;
 
   const navItems = roleNavMap[user.role] ?? roleNavMap.Student;
+  const showBottomNav = !FULL_HEIGHT_PAGES.includes(pathname);
 
   const handleLogout = async () => {
     await logout();
@@ -148,7 +109,7 @@ export const AppShell: React.FC = () => {
         )}
       </div>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 pb-2 pt-4">
+      <nav className="flex-1 space-y-2 overflow-y-auto px-4 pt-6 pb-2">
         {navItems.map((item) => (
           <NavLink
             key={item.to}
@@ -156,7 +117,7 @@ export const AppShell: React.FC = () => {
             onClick={onNavigate}
             className={({ isActive }) =>
               cn(
-                'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all',
+                'flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all',
                 isActive
                   ? 'bg-indigo-50 text-indigo-700 shadow-2xs dark:bg-[#2A2370] dark:text-[#B9B2FF]'
                   : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-[#8A93B5] dark:hover:bg-[#1A2142] dark:hover:text-white',
@@ -170,25 +131,8 @@ export const AppShell: React.FC = () => {
       </nav>
 
       <div className="border-t border-slate-100 p-3 dark:border-[#232D52]">
-        <div className="mb-2 flex items-center gap-2 px-2 text-[11px] text-slate-500 dark:text-slate-400">
-          <span
-            className={cn(
-              'h-2 w-2 rounded-full',
-              apiOnline === true
-                ? 'bg-emerald-500'
-                : apiOnline === false
-                  ? 'bg-amber-500'
-                  : 'bg-slate-400',
-            )}
-          />
-          <span>
-            {apiOnline === true
-              ? t('shell.apiOnline')
-              : apiOnline === false
-                ? t('shell.apiOffline')
-                : t('shell.apiChecking')}
-          </span>
-        </div>
+        {/* Only for the staff: a student can do nothing with it. */}
+        {user.role !== 'Student' && <ServerStatus />}
         <button
           type="button"
           onClick={handleLogout}
@@ -202,7 +146,7 @@ export const AppShell: React.FC = () => {
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="flex min-h-screen bg-slate-50 text-slate-900 dark:bg-[#0B1024] dark:text-slate-100">
       {/* Desktop Sidebar */}
       {/* Fixed to the viewport, so it never scrolls away when a page grows taller than the screen. */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-68 border-r border-slate-200/80 bg-white lg:block dark:border-[#232D52] dark:bg-[#121A33]">
@@ -240,11 +184,12 @@ export const AppShell: React.FC = () => {
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="rounded-xl p-2 text-slate-600 hover:bg-slate-100 lg:hidden dark:text-slate-300 dark:hover:bg-[#1A2142]"
+              className="-ml-2 flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 lg:hidden dark:text-slate-300 dark:hover:bg-[#1A2142]"
               aria-label={t('shell.openMenu')}
             >
               <Menu className="h-5 w-5" />
             </button>
+            <BrandLogo compact className="sm:hidden" />
             <div className="hidden sm:block">
               <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 {t('shell.workspace', { role: t(`role.${user.role}` as TranslationKey) })}
@@ -281,11 +226,18 @@ export const AppShell: React.FC = () => {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main
+          className={cn(
+            'mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-10',
+            // Room for the bottom bar, so it never covers the end of the page.
+            showBottomNav && 'max-lg:pb-24',
+          )}
+        >
           <Outlet />
         </main>
-
       </div>
+
+      {showBottomNav && <BottomNav items={navItems.filter((item) => item.inBottomNav)} />}
     </div>
   );
 };

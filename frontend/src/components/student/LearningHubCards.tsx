@@ -1,86 +1,168 @@
 import React from 'react';
-import { ArrowRight, BookA, BookOpen } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { ArrowRight, Check, Star } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
+import { studentApi } from '../../lib/api';
+import { cn } from '../../lib/format';
+import { glassSurface } from '../../lib/glass';
+import { useApi } from '../../lib/useApi';
+import { ENTRIES, isLearned } from '../../pages/student/words/wordsStore';
 import leoImage from '../../assets/leo.png';
 
 interface HubCardProps {
+  to: string;
   title: string;
   description: string;
-  action: string;
-  /** Picture on the left: an image or an icon tile. */
-  media: React.ReactNode;
-  /** Soft background tint behind the picture. */
-  tint: string;
-  /** What the button does; without it the button does nothing yet. */
-  onAction?: () => void;
+  /** The picture at the top, and the color behind it. */
+  picture: React.ReactNode;
+  pictureColor: string;
+  /** How far the student is; left out when there is nothing to count or it is still loading. */
+  progress?: { percent: number; text: string; color: string };
+  className?: string;
 }
 
-const HubCard: React.FC<HubCardProps> = ({ title, description, action, media, tint, onAction }) => (
-  <div className="group relative flex items-center gap-4 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md dark:border-[#232D52] dark:bg-[#141C36] dark:hover:border-[#2C3866]">
-    <div className={`relative flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl ${tint}`}>{media}</div>
-    <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
-      <div className="min-w-0">
-        <h3 className="text-base font-bold leading-tight text-slate-900 dark:text-white">{title}</h3>
-        <p className="mt-1 text-xs leading-snug text-slate-500 dark:text-slate-400">{description}</p>
-      </div>
-      <button
-        type="button"
-        onClick={onAction}
-        className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-[#6C63FF] px-4 text-xs font-bold text-white shadow-[0_8px_20px_-10px_#4F46E5] transition-[transform,box-shadow,background-color] duration-100 hover:bg-[#7F78FF] active:scale-[0.98] active:shadow-none focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6C63FF]/30"
-      >
-        {action}
-        <ArrowRight className="h-3.5 w-3.5" />
-      </button>
+/** One big entry card: the whole card is a link, so it is easy to press on a phone. */
+const HubCard: React.FC<HubCardProps> = ({ to, title, description, picture, pictureColor, progress, className }) => (
+  <Link
+    to={to}
+    className={cn(
+      'group flex h-full flex-col overflow-hidden rounded-3xl transition duration-200 hover:-translate-y-1.5 hover:shadow-xl focus-visible:ring-4 focus-visible:ring-indigo-500/40 focus-visible:outline-none',
+      glassSurface,
+      className,
+    )}
+  >
+    <div aria-hidden="true" className={cn('relative h-52 overflow-hidden', pictureColor)}>
+      {picture}
     </div>
-  </div>
+    <div className="flex flex-1 flex-col p-6 sm:p-7">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h3 className="text-xl font-bold text-slate-900 dark:text-white">{title}</h3>
+          <p className="mt-1.5 text-sm text-slate-500 dark:text-[#9AA3C4]">{description}</p>
+        </div>
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FFC83D] text-slate-900 transition-transform duration-200 group-hover:translate-x-1">
+          <ArrowRight className="h-5 w-5" strokeWidth={2.5} />
+        </span>
+      </div>
+      {progress && (
+        <div className="mt-auto pt-6">
+          <p className="text-sm font-semibold text-slate-700 dark:text-[#C3CAE6]">{progress.text}</p>
+          <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-[#232D52]">
+            <motion.div
+              className={cn('h-full rounded-full', progress.color)}
+              initial={{ width: 0 }}
+              animate={{ width: `${progress.percent}%` }}
+              transition={{ duration: 0.9, ease: 'easeOut', delay: 0.3 }}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  </Link>
 );
 
-/** Three entry cards at the top of the student's Lessons page: practice with Leo, lessons, vocabulary. */
+/** Round steps going up, like the lesson path itself. */
+const PathPicture: React.FC = () => (
+  <>
+    <svg viewBox="0 0 320 208" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full">
+      <path d="M-10 190 C 60 190, 50 128, 110 128 S 170 70, 215 74 S 270 30, 335 14" fill="none" stroke="white" strokeOpacity="0.35" strokeWidth="10" strokeLinecap="round" strokeDasharray="0 22" />
+    </svg>
+    <span className="absolute bottom-7 left-[14%] flex h-14 w-14 items-center justify-center rounded-full bg-emerald-400 text-white shadow-lg transition-transform duration-300 group-hover:-translate-y-1">
+      <Check className="h-7 w-7" strokeWidth={3.5} />
+    </span>
+    <span className="absolute top-[72px] left-[40%] flex h-16 w-16 items-center justify-center rounded-full bg-[#FFC83D] text-slate-900 shadow-lg transition-transform delay-75 duration-300 group-hover:-translate-y-2">
+      <Star className="h-8 w-8" fill="currentColor" />
+    </span>
+    <span className="absolute top-6 right-[13%] flex h-14 w-14 items-center justify-center rounded-full bg-white/20 text-2xl shadow-lg transition-transform delay-150 duration-300 group-hover:-translate-y-1">🏆</span>
+  </>
+);
+
+/** Leo with a speech bubble. */
+const LeoPicture: React.FC = () => (
+  <>
+    <img
+      src={leoImage}
+      alt=""
+      draggable={false}
+      className="absolute top-4 left-[8%] w-52 max-w-none transition-transform duration-300 group-hover:scale-105"
+    />
+    <span className="absolute top-9 right-[10%] rounded-3xl rounded-bl-md bg-white px-5 py-3 text-lg font-extrabold text-slate-900 shadow-lg transition-transform duration-300 group-hover:-translate-y-1">
+      Hello! 👋
+    </span>
+  </>
+);
+
+const FLASH_CARDS = [
+  { emoji: '🐶', word: 'dog', place: 'left-[5%] top-14 -rotate-12 group-hover:-rotate-[16deg]' },
+  { emoji: '🚗', word: 'car', place: 'right-[5%] top-14 rotate-12 group-hover:rotate-[16deg]' },
+  { emoji: '🍎', word: 'apple', place: 'left-1/2 top-9 -translate-x-1/2 group-hover:-translate-y-2' },
+];
+
+/** Three word cards laid out like a hand of cards. */
+const WordsPicture: React.FC = () => (
+  <>
+    {FLASH_CARDS.map((c) => (
+      <span key={c.word} className={cn('absolute flex h-32 w-24 flex-col items-center justify-center gap-2 rounded-2xl bg-white shadow-lg transition-transform duration-300', c.place)}>
+        <span className="text-4xl">{c.emoji}</span>
+        <span className="text-sm font-bold text-slate-800">{c.word}</span>
+      </span>
+    ))}
+  </>
+);
+
+const percentOf = (done: number, total: number) => (total ? (done / total) * 100 : 0);
+
+/** The three ways to learn English: the lesson path, talking with Leo, and new words. */
 export const LearningHubCards: React.FC = () => {
   const { t } = useLanguage();
-  const navigate = useNavigate();
+  // Only the progress lines need these: if a request fails, the cards still open their pages.
+  const path = useApi(() => studentApi.learningPath()).data;
+  const words = useApi(() => studentApi.words()).data;
+  const learned = words ? ENTRIES.filter((e) => isLearned(words, e.en)).length : 0;
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-6 md:grid-cols-2 lg:gap-8 xl:grid-cols-3">
       <HubCard
-        title={t('student.lessons.hub.practiceTitle')}
-        description={t('student.lessons.hub.practiceDesc')}
-        action={t('student.lessons.hub.go')}
-        onAction={() => navigate('/student/practice')}
-        tint="bg-gradient-to-br from-sky-50 to-indigo-100 dark:from-sky-950/60 dark:to-indigo-950/60"
-        media={
-          <img
-            src={leoImage}
-            alt="Leo"
-            className="absolute bottom-0 h-[115%] w-auto max-w-none object-contain drop-shadow-md transition-transform duration-300 group-hover:scale-105"
-            draggable={false}
-          />
-        }
-      />
-      <HubCard
+        to="/student/path"
         title={t('student.lessons.hub.lessonsTitle')}
         description={t('student.lessons.hub.lessonsDesc')}
-        action={t('student.lessons.hub.go')}
-        onAction={() => navigate('/student/path')}
-        tint="bg-indigo-50 dark:bg-indigo-950/60"
-        media={
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-sm shadow-indigo-600/30">
-            <BookOpen className="h-7 w-7" />
-          </span>
+        picture={<PathPicture />}
+        pictureColor="bg-[#4B3BD1]"
+        progress={
+          path
+            ? {
+                percent: percentOf(path.completedLevels, path.totalLevels),
+                text: t('student.dashboard.levelsDone', { done: path.completedLevels, total: path.totalLevels }),
+                color: 'bg-indigo-500 dark:bg-[#8B7DFF]',
+              }
+            : undefined
         }
       />
       <HubCard
+        to="/student/words"
         title={t('student.lessons.hub.wordsTitle')}
         description={t('student.lessons.hub.wordsDesc')}
-        action={t('student.lessons.hub.go')}
-        onAction={() => navigate('/student/words')}
-        tint="bg-amber-50 dark:bg-amber-950/40"
-        media={
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-sm shadow-amber-500/30">
-            <BookA className="h-7 w-7" />
-          </span>
+        picture={<WordsPicture />}
+        pictureColor="bg-[#F97352]"
+        progress={
+          words
+            ? {
+                percent: percentOf(learned, ENTRIES.length),
+                text: t('words.learned', { n: learned, total: ENTRIES.length }),
+                color: 'bg-[#F97352]',
+              }
+            : undefined
         }
+      />
+      <HubCard
+        to="/student/practice"
+        title={t('student.lessons.hub.practiceTitle')}
+        description={t('student.lessons.hub.practiceDesc')}
+        picture={<LeoPicture />}
+        pictureColor="bg-[#38B6E8]"
+        // The third card takes the whole second row while there are two in a row.
+        className="md:col-span-2 xl:col-span-1"
       />
     </div>
   );
